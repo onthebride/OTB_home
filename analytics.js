@@ -79,7 +79,7 @@ window.OTB_ADMIN_DEVICE = (function () {
 
 /* ===== 자체 방문 집계 (관리자 '통계' 탭용) =====
  *  구글·클래리티와 별개로, 관리자 화면에서 바로 보기 위해 우리 DB에도 최소한만 기록한다.
- *  저장 항목: 경로(쿼리스트링 제외) · 유입 도메인 · 모바일 여부 · 브라우저 세션 난수.
+ *  저장 항목: 경로(쿼리스트링 제외) · 유입 도메인 · 링크 꼬리표(?src=, 대표가 정한 이름표만) · 모바일 여부 · 브라우저 세션 난수.
  *  IP·UserAgent 원문·쿠키는 저장하지 않는다. 실패해도 화면에 영향이 없도록 전부 무시한다.
  *  ※ 위 (function) 안의 도메인 검사와 동일한 조건에서만 돌도록 여기서도 다시 확인한다.
  */
@@ -107,17 +107,31 @@ window.OTB_ADMIN_DEVICE = (function () {
     }
   } catch (_) {}
 
+  /* 링크 꼬리표 — 대표가 인스타 프로필·유튜브 설명 같은 데 단 링크 끝의 ?src=이름
+     (예: https://onthebride.com/?src=insta). 브라우저는 «바로 직전 사이트» 를 도메인까지만 주고,
+     앱 안에서 연 링크는 그것마저 비어서, 어느 링크에서 왔는지는 이 이름표로만 안다 (2026-11-29).
+     · 영문 소문자·숫자·-·_ 만 30자까지 (서버도 같은 규칙으로 한 번 더 거른다)
+     · 이름표가 없는 방문에는 p_src 를 아예 안 보낸다 — DB 가 아직 옛 판이어도 보통 방문 기록은 그대로 된다
+     · 첫 쪽 주소에만 있으므로, 방문의 이름표는 서버가 «그 방문에서 처음 나온 것» 으로 본다 */
+  var tag = '';
+  try {
+    tag = String(new URLSearchParams(location.search || '').get('src') || '')
+      .toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30);
+  } catch (_) {}
+
   function send(path) {
     try {
+      var body = {
+        p_path: path,
+        p_ref: ref,
+        p_mobile: window.innerWidth <= 860,
+        p_sid: sid,
+      };
+      if (tag) body.p_src = tag;
       fetch(cfg.SUPABASE_URL + '/rest/v1/rpc/log_pageview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_KEY, Authorization: 'Bearer ' + cfg.SUPABASE_KEY },
-        body: JSON.stringify({
-          p_path: path,
-          p_ref: ref,
-          p_mobile: window.innerWidth <= 860,
-          p_sid: sid,
-        }),
+        body: JSON.stringify(body),
         keepalive: true,
       }).catch(function () {});
     } catch (_) {}

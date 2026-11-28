@@ -3906,17 +3906,24 @@ if (dashTabs) {
 let statsDays = 7;
 let statsLoaded = false;
 
-// 유입 도메인을 사람이 읽는 이름으로
-const REF_NAMES = [
-  [/(^|.)naver.com$/, '네이버'], [/(^|.)google./, '구글'], [/(^|.)daum.net$|(^|.)kakao.com$/, '다음·카카오'],
-  [/(^|.)instagram.com$/, '인스타그램'], [/(^|.)facebook.com$|(^|.)fb./, '페이스북'],
-  [/(^|.)youtube.com$|(^|.)youtu.be$/, '유튜브'], [/(^|.)bing.com$/, '빙'], [/(^|.)tistory.com$/, '티스토리'],
+/* 유입 도메인을 사람이 읽는 묶음으로 (2026-11-29 «어디서 들어온 통계 더 디테일하게»)
+   네이버는 검색·블로그·카페가 전혀 다른 곳이라 갈라 센다. 모르는 도메인은 그 이름 그대로 한 묶음.
+   ⚠ 순서가 중요하다 — 네이버 검색·블로그·카페를 «네이버 기타» 보다 앞에 둔다 (먼저 맞는 것이 이긴다) */
+const SRC_GROUPS = [
+  [/(^|\.)search\.naver\.com$/, '네이버 검색'], [/(^|\.)blog\.naver\.com$/, '네이버 블로그'],
+  [/(^|\.)cafe\.naver\.com$/, '네이버 카페'], [/(^|\.)naver\.com$/, '네이버 기타'],
+  [/(^|\.)google\./, '구글'], [/(^|\.)instagram\.com$/, '인스타그램'], [/(^|\.)threads\.(com|net)$/, '쓰레드'],
+  [/(^|\.)facebook\.com$|(^|\.)fb\.com$/, '페이스북'], [/(^|\.)youtube\.com$|(^|\.)youtu\.be$/, '유튜브'],
+  [/(^|\.)daum\.net$|(^|\.)kakao\.com$/, '다음·카카오'], [/(^|\.)bing\.com$/, '빙'], [/(^|\.)tistory\.com$/, '티스토리'],
 ];
-function refLabel(r) {
-  if (!r || r[0] === '(') return r || '(직접 · 즐겨찾기)';
-  for (const [re, nm] of REF_NAMES) if (re.test(r)) return nm + ' (' + r + ')';
-  return r;
+const SRC_NONE = '출처 없음';
+function srcGroupOf(ref) {
+  if (!ref) return SRC_NONE;
+  for (const [re, nm] of SRC_GROUPS) if (re.test(ref)) return nm;
+  return ref;
 }
+/* 대표가 단 링크 꼬리표(?src=) 이름 — 모르는 것은 «?src=이름» 그대로 보인다 */
+const TAG_NAMES = { insta: '인스타그램 프로필 링크', youtube: '유튜브 영상 설명 링크' };
 const HOME_SECTIONS = { about: '소개 · 이야기', gallery: '갤러리', pricing: '상품 가격', event: '이벤트', contact: '문의하기', booking: '예약신청', 'booking-start': '예약신청 시작 버튼 ⭐',
   // 2026-10-05 부터 센다 — 카톡 단추를 키운 뒤 손님이 어느 쪽으로 가는지 (대표 «다 메일로 보내네...»)
   'kakao-chat': '카톡 상담 누름 💬', 'inquiry-sent': '메일 문의 보냄 ✉️' };
@@ -4079,12 +4086,89 @@ async function renderStats() {
     + '<div class="dash-cards st-two">'
     + '<div class="dash-card"><div class="dash-card-head"><h3>📄 많이 본 페이지</h3></div>'
     + list(d.pages, (r) => pathLabel(r.path), (r) => r.views, '아직 기록이 없습니다.') + '</div>'
-    + '<div class="dash-card"><div class="dash-card-head"><h3>🔗 어디서 들어왔나 <small>(방문 수)</small></h3></div>'
-    + list(d.refs, (r) => refLabel(r.ref), (r) => r.visits, '아직 기록이 없습니다.') + '</div>'
+    /* 「어디서 들어왔나」 는 따로 받아 채운다 (admin_sources) — 방문 하나를 한 칸에만 넣고,
+       출처마다 예약 페이지·카톡까지 갔는지를 같이 센다. 여기선 자리만 잡는다 */
+    + '<div class="dash-card st-src-card"><div class="dash-card-head"><h3>🔗 어디서 들어왔나 <small>(방문 · 예약 · 카톡)</small></h3></div>'
+    + '<div id="srcBody"><p class="empty">불러오는 중…</p></div></div>'
     + '</div>'
     + '<div id="clarityBox"></div>'
     + '<p class="st-note">방문 = 브라우저 한 번 열어 둘러본 단위. 구글 애널리틱스 숫자와 몇 % 다를 수 있습니다(광고 차단 사용 등). 기록은 180일 후 자동 삭제됩니다.</p>';
   renderClarity();
+  renderSources(Number(d.days), skipToday);
+}
+
+/* 출처별 묶음 — 도메인 줄들(admin_sources.refs)을 묶음 이름으로 합친다.
+   방문은 한 도메인에만 들어 있으므로 더해도 겹쳐 세지 않는다. */
+function srcRollup(refs) {
+  const g = {};
+  (Array.isArray(refs) ? refs : []).forEach((r) => {
+    const nm = srcGroupOf(r.ref);
+    const o = g[nm] || (g[nm] = { name: nm, visits: 0, booking: 0, kakao: 0, doms: [] });
+    const v = Number(r.visits) || 0;
+    o.visits += v; o.booking += Number(r.booking) || 0; o.kakao += Number(r.kakao) || 0;
+    if (r.ref && r.ref !== nm) o.doms.push({ ref: r.ref, visits: v });
+  });
+  return Object.keys(g).map((k) => g[k]).sort((a, b) => b.visits - a.visits);
+}
+
+/* 「어디서 들어왔나」 — 대표 2026-11-29 «어디서 들어온거 본 통계 더 디테일하게 · 바로직전 싸이트»
+   · 묶음마다 방문 · 예약 페이지까지 간 방문 · 카톡 단추를 누른 방문
+   · 로봇으로 보여 뺀 방문 수를 밝힌다 — 조용히 빼지 않는다
+   · 아래에 대표가 단 링크 꼬리표(?src=) 별 표가 따로 있다
+   ⚠ 기간을 연달아 바꾸면 늦게 온 옛 답이 새 답을 덮을 수 있다 — srcSeq 로 마지막 것만 그린다 */
+let srcSeq = 0;
+async function renderSources(days, skipToday) {
+  const my = ++srcSeq;
+  let got;
+  try { got = await sb.rpc('admin_sources', { p_days: days, p_skip_today: !!skipToday }); }
+  catch (e) { got = { error: { message: String((e && e.message) || e) } }; }
+  if (my !== srcSeq) return;
+  const box = $('srcBody');
+  if (!box) return;
+  if (!got || got.error || !got.data) {
+    box.innerHTML = '<p class="empty">불러오지 못했습니다. (' + esc(got && got.error ? got.error.message : '응답 없음') + ')</p>';
+    return;
+  }
+  const s = got.data;
+  const n = (x) => stNum(x);
+  const num = (x) => '<span class="st-src-v' + (Number(x) ? '' : ' zero') + '">' + n(x) + '</span>';
+  const row = (name, sub, o, top) =>
+    '<div class="st-src-row"><span class="st-row-bar" style="width:' + Math.round(((Number(o.visits) || 0) / (top || 1)) * 100) + '%"></span>'
+    + '<span class="st-src-k"><span class="st-src-name">' + esc(name) + '</span>'
+    + (sub ? '<span class="st-src-sub">' + esc(sub) + '</span>' : '') + '</span>'
+    + num(o.visits) + num(o.booking) + num(o.kakao) + '</div>';
+  const head = '<div class="st-src-head"><span></span><span>방문</span><span>예약</span><span>카톡</span></div>';
+
+  const groups = srcRollup(s.refs);
+  const topG = groups.length ? groups[0].visits : 1;
+  const gHtml = groups.length
+    ? head + groups.map((g) => {
+        let sub = '';
+        if (g.name === SRC_NONE) sub = '카톡·문자 링크 · 앱 안에서 연 것 · 주소 직접 입력이 섞여 있어요';
+        else if (g.doms.length) {
+          g.doms.sort((a, b) => b.visits - a.visits);
+          sub = g.doms.length === 1 ? g.doms[0].ref
+            : g.doms.slice(0, 3).map((x) => x.ref + ' ' + n(x.visits)).join(' · ') + (g.doms.length > 3 ? ' 외 ' + (g.doms.length - 3) : '');
+        }
+        return row(g.name, sub, g, topG);
+      }).join('')
+    : '<p class="empty">아직 기록이 없습니다.</p>';
+
+  const tags = (Array.isArray(s.tags) ? s.tags : []).slice().sort((a, b) => (Number(b.visits) || 0) - (Number(a.visits) || 0));
+  const topT = tags.length ? Number(tags[0].visits) || 1 : 1;
+  const tHtml = '<h4 class="st-src-h">🏷 내가 단 링크 이름표</h4>'
+    + (tags.length
+      ? head + tags.map((t) => TAG_NAMES[t.tag]
+          ? row(TAG_NAMES[t.tag], '?src=' + t.tag, t, topT)
+          : row('?src=' + t.tag, '', t, topT)).join('')
+      : '<p class="empty sm">아직 이 이름표로 들어온 방문이 없습니다.</p>')
+    + '<p class="st-note">링크 끝에 <b>?src=이름</b> 을 붙이면 여기에 나옵니다. 인스타 프로필 <b>https://onthebride.com/?src=insta</b> · 유튜브 설명 <b>https://onthebride.com/?src=youtube</b></p>';
+
+  const bots = Number(s.bots) || 0;
+  box.innerHTML = gHtml
+    + '<p class="st-note">예약 = 예약 페이지까지 간 방문 · 카톡 = 카톡 상담 단추를 누른 방문. 방문 하나는 한 칸에만 들어갑니다(처음 연 쪽 기준).'
+    + (bots ? ' 로봇으로 보이는 방문 ' + n(bots) + '건은 뺐어요(컴퓨터 · 출처 없음 · 한 쪽만 보고 나간 것).' : '') + '</p>'
+    + tHtml;
 }
 
 /* ===== 셀렉 매칭 — 신부가 고른 40장의 RAW 찾아 복사 =====

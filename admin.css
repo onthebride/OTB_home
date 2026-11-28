@@ -1123,6 +1123,22 @@ td .muted { color: var(--ink-soft); }
 .st-row-v { position: relative; min-width: 46px; text-align: right; white-space: nowrap;
   font-variant-numeric: tabular-nums; font-size: .85rem; font-weight: 600; color: var(--gold-deep); }
 .st-note { margin-top: 14px; font-size: .76rem; color: var(--ink-soft); line-height: 1.6; }
+/* 「어디서 들어왔나」 — 방문 · 예약 · 카톡 세 숫자를 이름 오른쪽에 한 줄로 (2026-11-29) */
+.st-src-head, .st-src-row { display: grid; grid-template-columns: minmax(0, 1fr) 48px 40px 40px; align-items: center; gap: 6px; padding: 7px 10px; }
+/* ⚠ 머리줄·본문줄이 나누는 격자는 위 한 줄에만 둔다. 아래는 «.st-src-card …» 로 고르개를 달리해 따로 적는다
+   (같은 고르개를 두 번 쓰면 시험이 앞엣것만 본다 — dupcss) */
+.st-src-card .st-src-head { font-size: .72rem; color: var(--ink-soft); padding-top: 0; padding-bottom: 4px; }
+.st-src-head span + span { text-align: right; }
+.st-src-card .st-src-row { position: relative; overflow: hidden; border-radius: 6px; margin-bottom: 4px; }
+.st-src-k { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.st-src-name { font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 도메인 줄은 폰에서 title 이 안 뜨니 잘라내지 않고 접어서 보인다 */
+.st-src-sub { font-size: .7rem; color: var(--ink-soft); line-height: 1.4; overflow-wrap: anywhere; }
+.st-src-v { position: relative; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
+  font-size: .85rem; font-weight: 600; color: var(--gold-deep); }
+.st-src-v.zero { color: var(--ink-soft); font-weight: 400; }
+.st-src-h { margin: 16px 0 6px; font-size: .88rem; font-weight: 700; }
+.st-src-card .empty { padding: 14px 8px; }
 
 /* ── 예약·매출 (2026-08-23) ── */
 /* 달마다 한 줄. 여섯 칸이 위아래로 딱 맞아야 읽힌다 */
@@ -1266,6 +1282,8 @@ td .muted { color: var(--ink-soft); }
   .st-chart { height: 120px; padding: 8px 10px 0; }
   .st-bar-lbl { font-size: .56rem; }
   .st-bar-lbl.alt { display: none; }  /* 좁은 화면에선 라벨을 절반만 */
+  /* 「어디서 들어왔나」 숫자 자리를 좁힌다 — 위 넓은 화면 규칙보다 «뒤» 라야 이긴다 */
+  .st-src-head, .st-src-row { grid-template-columns: minmax(0, 1fr) 42px 34px 34px; gap: 4px; padding: 7px 8px; }
 }
 
 /* ===== 작가 평가 (촬영 후 설문) ===== */
