@@ -947,6 +947,7 @@ function renderChecks(b, checks) {
       </div>
       ${items ? `<div class="chk-items">${esc(items)}</div>` : ''}
       ${sv}
+      ${c && c.survey_memo ? `<div class="chk-memo"><b>💬 신부님께 남긴 말</b>${esc(c.survey_memo)}</div>` : ''}
       ${c && c.note ? `<div class="chk-note">📝 ${esc(c.note)}</div>` : ''}
     </div>`;
   };

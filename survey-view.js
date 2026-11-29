@@ -175,31 +175,94 @@ const fmtAck = (iso) => {
   return `${ymdDot(d)} ${dPad(d.getHours())}:${dPad(d.getMinutes())}`;
 };
 
+/* 신부님께 남기는 말 (대표 2026-11-29 «버튼만 누르는것 말고도 신부에게 하고싶은 말 메모로 남길 수 있게 하자
+   · 뭐 잘 진행해드리겠습니다 같은 메모»).
+   · 확인하면서 같이 남기거나, 확인한 뒤에 따로 남기고 고치고 지울 수 있다
+   · 신부님 예약 확인 페이지의 담당 작가 아래에 이름과 함께 보인다 — 그래서 화면에서 먼저 알려 준다
+   · 글은 서버(private.survey_memo_clean)가 200자·제어문자까지 거른다. 여기서는 maxlength 만 둔다
+   · 말이 비었으면 p_memo 를 아예 안 보낸다 — 이미 남겨 둔 말을 모르고 지우지 않게 */
+const MEMO_MAX = 200;
+const MEMO_HOLDER = '예) 잘 진행해드리겠습니다. 편하게 말씀해 주세요.';
+
 function renderAck(d) {
   const box = $('ackBox');
   if (!d.can_ack) return;
   box.hidden = false;
-  const draw = (at) => {
-    box.innerHTML = at
-      ? `<p class="sv-ack-done">✓ 확인하셨습니다 <span>${esc(fmtAck(at))}</span></p>`
-      : `<p class="sv-ack-lead">${esc(d.staff_name || '')} 작가님, 위 내용을 확인하셨으면 눌러주세요.</p>`
+  let memo = d.ack_memo || '';       // 지금 남겨 둔 말
+  let ackAt = d.ack_at || null;
+  let editing = false;               // 확인한 뒤 말을 고치는 중인가
+
+  const field = (val) =>
+    '<label class="sv-memo-l" for="memoIn">신부님께 남길 말 <small>(선택)</small></label>'
+    + `<textarea class="sv-memo-in" id="memoIn" rows="4" maxlength="${MEMO_MAX}" placeholder="${esc(MEMO_HOLDER)}">${esc(val)}</textarea>`
+    + '<p class="sv-memo-hint">신부님 예약 확인 페이지에 작가님 이름과 함께 보여요.</p>';
+  const typed = () => { const ta = $('memoIn'); return ta ? String(ta.value || '').trim() : ''; };
+
+  const draw = () => {
+    if (!ackAt) {
+      box.innerHTML = `<p class="sv-ack-lead">${esc(d.staff_name || '')} 작가님, 위 내용을 확인하셨으면 눌러주세요.</p>`
+        + field(memo)
         + '<button type="button" class="sv-ack-btn" id="ackBtn">확인했습니다</button>';
+    } else {
+      const done = `<p class="sv-ack-done">✓ 확인하셨습니다 <span>${esc(fmtAck(ackAt))}</span></p>`;
+      if (editing) {
+        box.innerHTML = done + '<div class="sv-memo-box edit">' + field(memo)
+          + '<div class="sv-memo-acts"><button type="button" class="sv-memo-save" id="memoSave">저장</button>'
+          + '<button type="button" class="sv-memo-link" id="memoCancel">취소</button></div>'
+          + '<p class="sv-memo-hint">글을 비우고 저장하면 남긴 말이 지워져요.</p></div>';
+      } else if (memo) {
+        box.innerHTML = done + '<div class="sv-memo-box"><p class="sv-memo-t">신부님께 남긴 말</p>'
+          + `<p class="sv-memo-v">${esc(memo)}</p>`
+          + '<button type="button" class="sv-memo-link" id="memoEdit">고치기</button></div>';
+      } else {
+        box.innerHTML = done + '<div class="sv-memo-box"><button type="button" class="sv-memo-link" id="memoEdit">신부님께 한마디 남기기</button></div>';
+      }
+    }
+    wire();
+  };
+
+  const wire = () => {
     const btn = $('ackBtn');
-    if (!btn) return;
-    btn.addEventListener('click', async () => {
+    if (btn) btn.addEventListener('click', async () => {
       btn.disabled = true;
       btn.textContent = '저장 중…';
-      const { data, error } = await sb.rpc('survey_ack', { p_booking_id: bookingId, p_staff_id: staffId });
+      const args = { p_booking_id: bookingId, p_staff_id: staffId };
+      const text = typed();
+      if (text) args.p_memo = text;
+      const { data, error } = await sb.rpc('survey_ack', args);
       if (error || !data) {
         btn.disabled = false;
         btn.textContent = '확인했습니다';
+        alert('저장하지 못했어요. 잠시 후 다시 눌러주세요.');   // 쓴 글은 그대로 남아 있다
+        return;
+      }
+      ackAt = data.at;
+      memo = data.memo || '';
+      draw();
+    });
+
+    const edit = $('memoEdit');
+    if (edit) edit.addEventListener('click', () => { editing = true; draw(); });
+    const cancel = $('memoCancel');
+    if (cancel) cancel.addEventListener('click', () => { editing = false; draw(); });
+    const save = $('memoSave');
+    if (save) save.addEventListener('click', async () => {
+      save.disabled = true;
+      save.textContent = '저장 중…';
+      // 빈 글자도 보낸다 — 비우고 저장하면 지우라는 뜻이다
+      const { data, error } = await sb.rpc('survey_memo', { p_booking_id: bookingId, p_staff_id: staffId, p_memo: typed() });
+      if (error || !data) {
+        save.disabled = false;
+        save.textContent = '저장';
         alert('저장하지 못했어요. 잠시 후 다시 눌러주세요.');
         return;
       }
-      draw(data.at);
+      memo = data.memo || '';
+      editing = false;
+      draw();
     });
   };
-  draw(d.ack_at);
+  draw();
 }
 
 async function init() {

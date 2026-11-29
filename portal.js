@@ -73,7 +73,7 @@ const DEMO_INFO = {
   deposit: 10, balance: 79, deposit_paid: true, balance_paid: true,
   download_ready: true, download_link: 'https://example.com/download',
   status: '확정', survey_done: true,
-  photographer: { reveal: true, main_name: '이몽룡', main_phone: '010-1234-5678', sub_name: '성춘향', sub_phone: '010-8765-4321' },
+  photographer: { reveal: true, main_name: '이몽룡', main_phone: '010-1234-5678', main_memo: '안녕하세요, 메인을 맡은 이몽룡입니다. 잘 진행해드리겠습니다. 편하게 말씀해 주세요.', sub_name: '성춘향', sub_phone: '010-8765-4321', sub_memo: null },
   buddy: { state: 'approved', partner_name: '김철수', reward: '할인', my_role: 'requester', id: 'demo' },
   buddies: [{ state: 'approved', partner_name: '김철수', reward: '할인', my_role: 'requester', id: 'demo' }],
   buddy_max: 2,
@@ -105,13 +105,15 @@ function render() {
   // 담당 작가 (예식 일주일 전부터 공개)
   const ph = info.photographer || {};
   let photogHtml;
-  const photogLine = (role, name, phone) =>
-    `<span class="pt-photog-line"><b>${role}</b> ${esc(name)}${phone ? ` <a class="pt-photog-tel" href="tel:${esc(phone)}">${esc(phone)}</a>` : ''}</span>`;
+  // 작가가 설문 확인 때 남긴 말은 그 작가 이름 바로 아래에 (대표 2026-11-29 «신부에게 하고싶은 말 메모»)
+  const photogLine = (role, name, phone, memo) =>
+    `<span class="pt-photog-line"><b>${role}</b> ${esc(name)}${phone ? ` <a class="pt-photog-tel" href="tel:${esc(phone)}">${esc(phone)}</a>` : ''}</span>`
+    + (memo ? `<span class="pt-photog-memo">${esc(memo)}</span>` : '');
   if (!ph.reveal) {
     photogHtml = '<span class="pt-photog-soon">예식 일주일 전 공개</span>';
   } else if (ph.main_name) {
-    photogHtml = photogLine('메인', ph.main_name, ph.main_phone)
-      + (ph.sub_name ? photogLine('서브', ph.sub_name, ph.sub_phone) : '');
+    photogHtml = photogLine('메인', ph.main_name, ph.main_phone, ph.main_memo)
+      + (ph.sub_name ? photogLine('서브', ph.sub_name, ph.sub_phone, ph.sub_memo) : '');
   } else {
     photogHtml = '<span class="pt-photog-soon">배정 중</span>';
   }

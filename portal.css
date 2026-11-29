@@ -55,6 +55,8 @@ body {
 .pt-photog-tel { color: var(--gold-deep); text-decoration: none; font-weight: 500; }
 .pt-photog-line { display: block; line-height: 1.5; }
 .pt-photog-line b { color: var(--ink-soft); font-weight: 600; font-size: .8rem; margin-right: 5px; }
+/* 작가가 설문 확인 때 신부에게 남긴 말 — 그 작가 이름 바로 아래. 줄바꿈은 작가가 친 대로 (2026-11-29) */
+.pt-photog-memo { display: block; margin: 5px 0 8px; padding: 8px 11px; font-size: .85rem; font-weight: 400; line-height: 1.6; color: var(--ink); background: #faf7f2; border-left: 3px solid var(--gold); border-radius: 0 7px 7px 0; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
 
 /* 상품 / 금액 */
 .pt-product { background: #faf7f2; border: 1px solid var(--line); border-radius: 9px; padding: 16px; }

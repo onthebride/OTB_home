@@ -817,6 +817,8 @@ td .muted { color: var(--ink-soft); }
 .chk-sv.ok { color: var(--gold-deep); font-weight: 600; }
 .chk-sv small { font-weight: 400; color: var(--ink-soft); }
 .chk-note { font-size: .82rem; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; margin-top: 5px; }
+.chk-memo { font-size: .82rem; color: var(--ink); background: #faf7f2; border-left: 3px solid var(--gold); border-radius: 0 6px 6px 0; padding: 6px 9px; margin-top: 5px; white-space: pre-line; overflow-wrap: anywhere; }
+.chk-memo b { display: block; font-size: .76rem; font-weight: 600; color: var(--gold-deep); margin-bottom: 2px; }
 .unconf-who { color: #b5462f; font-weight: 600; }
 /* 보낸 지 하루가 넘도록 안 누른 것 (대표 2026-09-08 «하루이상 확인이 안되는거는 홈에서 알려줘»).
    ⚠ 칸을 안 열고 있어도 알아채셔야 해서, 줄과 숫자 둘 다에 표시한다 */

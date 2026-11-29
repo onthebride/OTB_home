@@ -273,6 +273,27 @@ html.no-pull, html.no-pull body { overscroll-behavior: none; }
 .sv-ack-done { margin: 0; font-size: 1rem; font-weight: 600; color: var(--gold-deep); }
 .sv-ack-done span { display: block; margin-top: 5px; font-size: .86rem; font-weight: 400; color: var(--ink-soft); }
 
+/* 신부님께 남길 말 (2026-11-29 대표 «버튼만 누르는것 말고도 신부에게 하고싶은 말 메모로»)
+   ⚠ 글자 크기는 16px 로 둔다 — 그보다 작으면 iOS 가 입력칸을 누를 때 화면을 확대한다.
+     (아래 모바일 규칙은 태그 고르개라 이 클래스 규칙에 눌린다) */
+.sv-memo-l { display: block; margin: 0 0 6px; text-align: left; font-size: .88rem; font-weight: 600; color: var(--ink); }
+.sv-memo-l small { font-weight: 400; color: var(--ink-soft); }
+.sv-memo-in {
+  display: block; width: 100%; min-height: 108px; padding: 11px 12px;
+  font-family: inherit; font-size: 16px; line-height: 1.55; text-align: left; color: var(--ink);
+  background: #fff; border: 1px solid var(--line); border-radius: 6px; resize: vertical;
+}
+.sv-memo-in:focus { outline: none; border-color: var(--gold); }
+.sv-memo-hint { margin: 6px 0 14px; text-align: left; font-size: .8rem; color: var(--ink-soft); word-break: keep-all; }
+.sv-memo-box { margin-top: 18px; padding: 14px 14px 12px; text-align: left; background: #faf7f2; border: 1px solid var(--line); border-radius: 8px; }
+.sv-memo-t { margin: 0 0 6px; font-size: .82rem; color: var(--ink-soft); }
+.sv-memo-v { margin: 0 0 8px; font-size: .96rem; line-height: 1.6; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
+.sv-memo-link { padding: 4px 0; font-family: inherit; font-size: .88rem; color: var(--gold-deep); background: none; border: none; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.sv-memo-acts { display: flex; align-items: center; gap: 18px; }
+.sv-memo-save { padding: 10px 24px; font-family: inherit; font-size: .95rem; font-weight: 600; color: #fff; background: var(--ink); border: 1px solid var(--ink); border-radius: 6px; cursor: pointer; }
+.sv-memo-save:disabled { opacity: .55; cursor: default; }
+.sv-memo-box.edit .sv-memo-hint:last-child { margin: 10px 0 0; }
+
 /* 모바일 입력 시 자동 확대 방지 (iOS) */
 @media (max-width: 640px) {
   input, select, textarea, .sv-field input { font-size: 16px; }
