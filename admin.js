@@ -2393,8 +2393,14 @@ function renderDashboard() {
   const byDate = (a, b) => (wDate(a) || 0) - (wDate(b) || 0);
   // 계약금 미입금: 계약안내(A) 보낸 뒤 ~ 입금 확인 전 ('미입금'으로 분류한 건은 팔로업 목록에서 제외)
   const depUnpaid = allBookings.filter((b) => b.alimtalk_sent && b.alimtalk_sent.A && !b.deposit_paid && notCancelled(b) && b.status !== '미입금').sort(byDate);
-  // 잔금 미입금: 잔금안내(C) 보낸 뒤 ~ 입금 확인 전
-  const balUnpaid = allBookings.filter((b) => b.alimtalk_sent && b.alimtalk_sent.C && !b.balance_paid && notCancelled(b) && b.status !== '미입금').sort(byDate);
+  // 잔금 미입금: 잔금안내(C) 보낸 뒤 ~ 입금 확인 전.
+  // ⚠ C 를 시스템이 안 보낸 예약도 예식이 일주일 안(오늘 포함)이거나 이미 지났으면 같이 올린다 (대표 2026-11-29
+  //   «오늘 ○○○는 잔금 입금 안했는데 왜 미입금 내역에 안뜰까?»). 늦게 확정돼 안내 날을 놓치고 대표가 카톡으로 직접
+  //   보낸 예약은 C 기록이 없어서, 「C 보냄」만 보면 영영 안 뜬다. 예식이 먼 것은 C 날(7일 전)이 와야 뜬다.
+  //   계약금부터 안 낸 예약은 위 계약금 칸에 이미 있으니 여기엔 또 안 올린다 (C 를 보낸 것은 예전 그대로)
+  const balSoon = new Date(); balSoon.setHours(0, 0, 0, 0); balSoon.setDate(balSoon.getDate() + 7);
+  const balUnpaid = allBookings.filter((b) => !b.balance_paid && notCancelled(b) && b.status !== '미입금'
+    && ((b.alimtalk_sent && b.alimtalk_sent.C) || (b.deposit_paid && wDate(b) && wDate(b) <= balSoon))).sort(byDate);
   const nowMs = Date.now();
   const unpaidItem = (b, kind) => {
     const amt = kind === 'deposit' ? won(10) : (effBalance(b) != null ? won(effBalance(b)) : '-');
