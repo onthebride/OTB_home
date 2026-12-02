@@ -437,14 +437,18 @@ function renderIndex(posts) {
      ⚠ 없으면 **억지로 아무 사진이나 넣지 않는다.** 그 글만 글자로 남는다 —
        관계없는 사진을 걸면 들어와서 「이 사진 어디 있지?」가 된다.
      ⚠ 목록은 첫 화면에 여럿 뜬다. 전부 lazy 로 받는다 */
+  /* 영상 표지는 maxresdefault(16:9, 띠 없음) — 썸네일이 커져서(2026-12-02) hqdefault(4:3)의 위아래 검은 띠가 보인다.
+     ⚠ 영상에 따라 maxres 가 없으면 404 가 난다 → 글 화면의 영상 표지처럼 hqdefault 로 떨어진다 */
   const thumbOf = (p) => p.thumb || p.cover
-    || (p.videoId ? `https://i.ytimg.com/vi/${p.videoId}/hqdefault.jpg` : '');
+    || (p.videoId ? `https://i.ytimg.com/vi/${p.videoId}/maxresdefault.jpg` : '');
   const cards = posts.map((p) => {
     const th = thumbOf(p);
+    const fall = /\/maxresdefault\.jpg$/.test(th) && /i\.ytimg\.com/.test(th)
+      ? ` onerror="this.onerror=null;this.src='${attr(th.replace('maxresdefault', 'hqdefault'))}'"` : '';
     return `
       <li class="blog-card${th ? '' : ' no-cover'}">
         <a href="/blog/posts/${p.slug}">${th ? `
-          <span class="bc-cover"><img src="${attr(th)}" alt="${attr(p.title)}" loading="lazy" /></span>` : ''}
+          <span class="bc-cover"><img src="${attr(th)}" alt="${attr(p.title)}" loading="lazy"${fall} /></span>` : ''}
           <span class="bc-body">
             ${(p.tags && p.tags[0]) ? `<span class="bc-tag">#${esc(p.tags[0])}</span>` : ''}${
               // 영상 글은 목록에서 바로 알아보게 (대표 2026-09-22). 글인 줄 알고 들어가지 않게

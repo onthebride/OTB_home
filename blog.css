@@ -72,14 +72,17 @@ img { max-width: 100%; height: auto; display: block; }
 .blog-hero h1 { font-family: var(--kserif); font-weight: 600; font-size: clamp(1.7rem, 5vw, 2.4rem); margin: 0 0 14px; }
 .blog-hero-sub { color: var(--ink-soft); margin: 0; font-size: .98rem; }
 .blog-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 26px; }
-.blog-card a { display: grid; grid-template-columns: 104px 1fr; gap: 16px; align-items: start; color: inherit; }
+.blog-card a { display: grid; grid-template-columns: 240px 1fr; gap: 20px; align-items: center; color: inherit; }
 .blog-card.no-cover a { grid-template-columns: 1fr; }
 .blog-card a:hover { text-decoration: none; }
 .blog-card a:hover .bc-title { color: var(--gold-deep); }
-/* ⚠ align-self 가 없으면 글 높이만큼 **세로로 늘어난다** — 비율이 안 먹고 커 보인다.
-   center 로 두면 비율은 지키면서 글 옆 가운데에 선다 (대표 2026-09-23 «썸네일 중간으로 내려줘») */
-.bc-cover { overflow: hidden; border-radius: 8px; background: var(--cream); aspect-ratio: 4/3; align-self: center; }
-.bc-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+/* 썸네일 크기 (대표 2026-12-02 «썸네일을 그 목록이랑 요약본 높이만큼 크게» → 글 높이만큼 늘렸더니 «너무 크네 조금만 줄일까»).
+   · 영상 표지는 16:9 그대로 — 240px 면 높이 135px. 글 덩어리보다 조금 낮게 두고 글 옆 **가운데**에 세운다
+     (9/23 «썸네일 중간으로 내려줘» 와 같은 자리)
+   · 글 높이만큼 늘이는(stretch) 방식은 영상 표지에 박힌 글자가 잘렸다 — 비율을 지킨다
+   · 영상 표지는 maxresdefault(띠 없음). 없으면 hqdefault 로 떨어진다 (build-blog) */
+.bc-cover { overflow: hidden; border-radius: 8px; background: var(--cream); aspect-ratio: 16 / 9; align-self: center; }
+.bc-cover img { width: 100%; height: 100%; object-fit: cover; object-position: 20% center; transition: transform .4s; }
 .blog-card a:hover .bc-cover img { transform: scale(1.04); }
 .bc-body { display: flex; flex-direction: column; gap: 7px; padding: 4px 0; }
 .bc-tag { color: var(--gold); font-size: .76rem; font-weight: 600; }
@@ -200,7 +203,8 @@ img { max-width: 100%; height: auto; display: block; }
 
 /* ---- 모바일 ---- */
 @media (max-width: 640px) {
-  .blog-card a { grid-template-columns: 84px 1fr; gap: 12px; }
+  /* 폰은 사진을 120px(가로) 로 — 16:9 라 높이 약 68px. 옛 84px 보다 크고, 글 칸은 아직 넉넉하다 (넓은 화면 규칙보다 뒤에 둔다) */
+  .blog-card a { grid-template-columns: 120px 1fr; gap: 12px; }
   .bc-title { font-size: 1.04rem; }
   .post-body { font-size: 1.0rem; }
 }
