@@ -259,9 +259,29 @@ function renderDownload() {
    맺은 짝꿍마다 한 칸 — 칸마다 혜택 고르개가 따로 있다. 두 분이 안 찼으면 아래에 등록 칸을 하나 더 둔다.
    ⚠ 칸이 둘이라 고르개·단추 id 에 순번을 붙이고, 혜택을 바꿀 때 그 짝꿍 id 를 같이 보낸다
      (id 없이 보내면 서버가 최근 짝꿍을 바꾼다 — 앞 칸을 고쳤는데 뒷 칸이 바뀐다)
-   두 번째 짝꿍은 예약 일주일 안의 새 예약 고객만 (대표 2026-11-09) — 막는 것은 DB 의 buddy_register 가 하고,
-   여기는 두 번째 등록 칸 위에 안내 한 줄만 단다. */
+   두 분과 맺으려면 그중 한 분은 예약 일주일 안의 새 예약 고객 (대표 2026-11-09) — 막는 것은 DB 의 buddy_register 가 하고,
+   여기는 안내만 단다. 순서는 안 본다 (대표 2026-12-07 «2번 짝궁을 먼저 할 수 있지?» — 손님이 「1번과 2번 순서를
+   바꿀 수 있을까요?」 하고 물었다):
+   · 두 번째 등록 칸 위 — 이미 맺은 분이 맺을 때 새 예약 고객이었으면(partner_new) 「이번 분은 아니어도 괜찮아요」
+   · 맨 위 — 이 손님이 아직 새 예약 고객이면 그 마지막 날(buddy_new_until)을 미리 알린다
+     (대표 «일주일 내 해야해서 사전에 안내가 되야할거 같아»)
+   · 승인 전 짝꿍은 손님이 취소할 수 있다 (대표 «짝궁 취소버튼 넣어줘») — 보낸 신청은 보낸 분만, 매칭은 두 분 다.
+     승인된 것은 혜택이 이미 들어가서 대표가 관리자 화면에서 끈다 (막는 것은 DB 의 buddy_cancel) */
 const BUDDY_MAX = 2;
+
+// 「12월 13일(일)」
+const buddyDay = (d) => {
+  const dt = new Date(String(d).slice(0, 10) + 'T00:00:00');
+  if (isNaN(dt)) return String(d);
+  return `${dt.getMonth() + 1}월 ${dt.getDate()}일(${'일월화수목금토'[dt.getDay()]})`;
+};
+
+// 승인 전 짝꿍 취소 단추 — 칸마다 순번
+const buddyCancelHtml = (i, label) => `
+      <div class="pt-buddy-cancel">
+        <button type="button" class="pt-btn ghost sm" id="buddyCancel_${i}">${label}</button>
+        <p class="pt-status" id="buddyCancelStatus_${i}"></p>
+      </div>`;
 
 function buddyList() {
   if (Array.isArray(info.buddies)) return info.buddies;
@@ -274,7 +294,7 @@ function buddyItemHtml(b, i) {
   // 내 혜택 선택 줄 (승인 후에도 변경 가능)
   const rewardRow = `<div class="pt-reward-row"><span class="pt-reward-lbl">내 혜택</span>${rewardSelect('bd_reward_sel_' + i, b.reward)}</div>`;
   if (b.state === 'sent_waiting') {
-    return `<div class="pt-state wait"><b>${who}</b>님께 짝꿍 신청을 보냈어요.<br>상대가 확인하면 매칭됩니다.</div>${rewardRow}`;
+    return `<div class="pt-state wait"><b>${who}</b>님께 짝꿍 신청을 보냈어요.<br>상대가 확인하면 매칭됩니다.</div>${rewardRow}${buddyCancelHtml(i, '신청 취소')}`;
   }
   if (b.state === 'incoming_confirm') {
     return `
@@ -287,7 +307,7 @@ function buddyItemHtml(b, i) {
       <p class="pt-status" id="buddyConfirmStatus_${i}"></p>`;
   }
   if (b.state === 'matched') {
-    return `<div class="pt-state wait"><b>${who}</b>님과 짝꿍 매칭 완료! <b>관리자 승인</b>을 기다리고 있어요.</div>${rewardRow}`;
+    return `<div class="pt-state wait"><b>${who}</b>님과 짝꿍 매칭 완료! <b>관리자 승인</b>을 기다리고 있어요.</div>${rewardRow}${buddyCancelHtml(i, '짝꿍 취소')}`;
   }
   // approved — 관리자가 직접 넣은 짝꿍은 상대 이름이 없다
   return `<div class="pt-state good">🎉 ${b.partner_name ? `<b>${who}</b>님과 ` : ''}짝꿍 이벤트 참여 완료!</div>${rewardRow}`;
@@ -315,14 +335,23 @@ function renderBuddy() {
   // 짝꿍이 하나라도 있으면 칸마다 순번을 단다 — 다음 칸이 그 뒤에 붙는다
   const numbered = list.length > 0;
   const room = list.length < max;
-  box.innerHTML = list.map((b, i) => `
+  // 이 손님이 아직 새 예약 고객이면 그 마지막 날을 미리 — 짝꿍이 이미 한 분 있는 분과는 이 날까지만 맺을 수 있다
+  const until = room && info.buddy_new_until;
+  const newLine = until
+    ? `<p class="pt-buddy-new">📅 회원님은 <b>${esc(buddyDay(until))}</b>까지 신규 예약 고객이에요.<br>이 날까지 신청하시면 짝꿍이 이미 한 분 있는 분과도 맺으실 수 있어요.</p>`
+    : '';
+  // 두 번째 등록 칸 위 — 이미 맺은 분이 맺을 때 새 예약 고객이었으면 이번 분은 아니어도 된다 (순서 안 봄)
+  const cond = list[0] && list[0].partner_new
+    ? '<p class="pt-buddy-cond">짝꿍 1이 신규 예약 고객이라 이번 분은 <b>신규 예약 고객이 아니어도</b> 괜찮아요.</p>'
+    : '<p class="pt-buddy-cond">이번 분은 <b>예약하신 지 일주일 이내</b>인 신규 예약 고객이어야 해요.</p>';
+  box.innerHTML = newLine + list.map((b, i) => `
     <div class="pt-buddy-item">
       ${numbered ? `<p class="pt-buddy-no">짝꿍 ${i + 1}</p>` : ''}
       ${buddyItemHtml(b, i)}
     </div>`).join('') + (room ? `
     <div class="pt-buddy-item">
       ${numbered ? `<p class="pt-buddy-no">짝꿍 ${list.length + 1}<span> · 한 분 더 맺으실 수 있어요</span></p>
-      <p class="pt-buddy-cond">두 번째 짝꿍은 <b>예약하신 지 일주일 이내</b>인 신규 예약 고객만 가능해요.</p>` : ''}
+      ${cond}` : ''}
       ${buddyFormHtml()}
     </div>` : '');
   list.forEach((b, i) => {
@@ -333,6 +362,8 @@ function renderBuddy() {
     }
     const sel = $('bd_reward_sel_' + i);
     if (sel) sel.addEventListener('change', () => setBuddyReward(b.id, sel.value));
+    const cx = $('buddyCancel_' + i);
+    if (cx) cx.addEventListener('click', () => cancelBuddy(b.id, b.partner_name, i));
   });
   if (room) $('bd_submit').addEventListener('click', registerBuddy);
 }
@@ -353,6 +384,15 @@ async function registerBuddy() {
 async function setBuddyReward(id, reward) {
   const { error } = await sb.rpc('buddy_set_reward', { p_booking: bookingId, p_reward: reward, p_buddy_id: id });
   if (error) { alert('혜택 변경 실패: ' + error.message); return; }
+  await reload();
+}
+
+async function cancelBuddy(id, name, i) {
+  if (!confirm(`${name ? name + '님과의 ' : ''}짝꿍 신청을 취소할까요?`)) return;
+  const st = $('buddyCancelStatus_' + i), btn = $('buddyCancel_' + i);
+  st.className = 'pt-status'; st.textContent = '취소 중…'; btn.disabled = true;
+  const { error } = await sb.rpc('buddy_cancel', { p_buddy_id: id, p_booking: bookingId });
+  if (error) { st.className = 'pt-status err'; st.textContent = error.message.replace(/^.*?:s*/, ''); btn.disabled = false; return; }
   await reload();
 }
 

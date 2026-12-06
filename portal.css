@@ -140,7 +140,8 @@ body {
 .pt-event-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .pt-event-no { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; color: var(--gold); font-weight: 600; }
 .pt-event-head h3 { font-size: 1rem; font-weight: 700; }
-.pt-event-desc { color: var(--ink-soft); font-size: .86rem; margin-bottom: 12px; }
+/* 폰에서 낱말 중간에 안 끊기게 (2026-12-07 짝꿍 설명이 「일/주일」 「하나/씩」 으로 끊겼다) */
+.pt-event-desc { color: var(--ink-soft); font-size: .86rem; margin-bottom: 12px; word-break: keep-all; }
 
 .pt-state {
   border-radius: 8px; padding: 12px 14px; font-size: .9rem;
@@ -181,6 +182,18 @@ body {
 /* 두 번째 짝꿍은 예약 일주일 안의 새 예약 고객만 (대표 2026-11-09) — 두 번째 등록 칸 위 안내 */
 .pt-buddy-cond { margin: -2px 0 10px; font-size: .8rem; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
 .pt-buddy-cond b { color: var(--gold-deep); font-weight: 600; }
+/* 새 예약 고객 마지막 날 미리 알림 (대표 2026-12-07 «일주일 내 해야해서 사전에 안내가 되야할거 같아») — 짝꿍 칸 맨 위 */
+.pt-buddy-new {
+  margin: 0 0 14px; padding: 10px 12px; border-radius: 8px;
+  background: #faf4ea; border: 1px solid #ecdcc3;
+  font-size: .84rem; line-height: 1.6; color: var(--ink); word-break: keep-all;
+}
+.pt-buddy-new b { color: var(--gold-deep); font-weight: 700; }
+/* 승인 전 짝꿍 취소 (대표 2026-12-07 «짝궁 취소버튼 넣어줘») — 작게, 오른쪽에. 누르면 한 번 더 묻는다 */
+.pt-buddy-cancel { margin-top: 8px; text-align: right; }
+.pt-buddy-cancel .pt-status { margin-top: 4px; }
+.pt-buddy-cancel .pt-status:empty { display: none; }
+.pt-btn.sm { padding: 7px 14px; font-size: .82rem; }
 
 /* 다운로드 링크가 올라오면 박스를 최상단으로 (인사 바로 아래) */
 #portalMain { display: flex; flex-direction: column; }
