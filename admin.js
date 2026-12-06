@@ -2513,6 +2513,38 @@ function renderDashboard() {
     // 오래 묵은 것을 위로 (대표 2026-09-08). 아래로 밀리면 못 보신다
     .sort((a, b) => (b[2] ? 1 : 0) - (a[2] ? 1 : 0));
   unconfDraw('dcUnconfAs', 'listUnconfAs', unconfAs, '배정을 모두 확인했어요 👍');
+  /* 확인한 지 하루가 안 된 것은 그 아래에 ✓ 확인함 으로 남긴다 (대표 2026-12-06
+       «지정 들어간건 홈에 배정확인이 안뜨네?» → «응 하루만 보이게 해줘»).
+     지정 예약은 접수와 동시에 배정·알림이 가서, 계약금을 확인하실 즈음엔 작가가 이미 눌러 둔 일이 많다 —
+     그러면 이 칸에 한 번도 안 떠서 「안 간 건가?」 로 보였다.
+     ⚠ 칸 옆 숫자는 그대로 **안 누른 것만** 센다. 확인한 것까지 세면 할 일이 남은 것처럼 보인다
+     ⚠ 하루는 서버가 센다(admin_assign_ack 의 *_seen_hrs) — 브라우저 시계로 재지 않는다
+     ⚠ 한 사람이라도 아직이면 위(미확인)에 있다. 여기는 남은 사람이 없는 예식만 */
+  const seenWho = (u) => {
+    const a = assignAck[u.booking_id];
+    if (!a) return [];
+    const fresh = (h) => h != null && Number(h) < 24;
+    const who = [];
+    if (u.assignee_id && a.main_ok && fresh(a.main_seen_hrs))
+      who.push('메인 ' + staffName(u.assignee_id) + (a.main_at ? ' ' + a.main_at : ''));
+    if (u.sub_assignee_id && a.sub_ok && fresh(a.sub_seen_hrs))
+      who.push('서브 ' + staffName(u.sub_assignee_id) + (a.sub_at ? ' ' + a.sub_at : ''));
+    return who;
+  };
+  const asIds = new Set(unconfAs.map(([u]) => u.booking_id));
+  const seenAs = allUnconfirmed
+    .filter((u) => !asIds.has(u.booking_id))
+    .map((u) => [u, seenWho(u)])
+    .filter(([, who]) => who.length);
+  if (seenAs.length && $('listUnconfAs')) {
+    $('listUnconfAs').insertAdjacentHTML('beforeend', seenAs.slice(0, 40).map(([u, who]) =>
+      `<div class="dl-item seen" data-id="${u.booking_id}">
+        <div class="dl-main">
+          <span class="dl-name">${esc(u.contractor_name || '-')}<span class="ackm ok">✓ 확인함</span></span>
+          <span class="dl-meta">${esc(fmtDate(u.wedding_date))} ${esc(kTimeShort(u.wedding_time))} · ${esc(u.wedding_venue || '-')} · ${who.map((w) => `<span class="seen-who">${esc(w)}</span>`).join(', ')}</span>
+        </div>
+      </div>`).join(''));
+  }
   /* 하루 넘은 것이 있으면 칸 이름 옆 숫자를 붉게 (대표 «홈에서 알려줘»).
      ⚠ 그 칸을 안 열고 있어도 보여야 한다 — 숫자만으로도 눈에 들어오게 */
   {

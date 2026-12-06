@@ -786,9 +786,10 @@ td .muted { color: var(--ink-soft); }
 .md-asg-label { font-size: .8rem; color: var(--ink-soft); font-weight: 600; white-space: nowrap; }
 .md-sel { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: .85rem; background: #fff; color: var(--ink); }
 .md-sel:focus { outline: none; border-color: var(--gold); }
-/* 배정을 작가가 확인했나 — 배정 이력 줄에만 붙는다
+/* 배정을 작가가 확인했나 — 배정 이력 줄과 홈 「배정 확인」 칸(하루만)에 붙는다
    (대표 2026-09-08 «확인을 거기 넣지 말고 배정이력에 넣어».
-    처음엔 예약 상세와 날짜 카드에 붙였다가 물리셨다) */
+    처음엔 예약 상세와 날짜 카드에 붙였다가 물리셨다 — 그 둘에는 여전히 안 붙인다.
+    홈 칸은 2026-12-06 «응 하루만 보이게 해줘») */
 .ackm { display: inline-flex; align-items: baseline; gap: 4px; margin-left: 6px;
   font-size: .74rem; font-weight: 600; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
 .ackm.ok { color: #3f7040; background: #f2f7f1; border: 1px solid #cfe0cd; }
@@ -833,6 +834,10 @@ td .muted { color: var(--ink-soft); }
 .lateb { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
   font-size: .7rem; font-weight: 700; color: #fff; background: #b5462f; white-space: nowrap; }
 .dash-count.late { background: #b5462f; }
+/* 확인한 지 하루가 안 된 배정 — 「배정 확인」 칸 아래에 ✓ 확인함 으로 남는다
+   (대표 2026-12-06 «응 하루만 보이게 해줘»). 할 일이 아니라 소식이라 붉은 글자를 쓰지 않는다 */
+.dl-item.seen { border-color: #dfe9dd; background: #f8fbf7; }
+.seen-who { color: #3f7040; font-weight: 600; white-space: nowrap; }  /* 「메인 홍길동 12/06 13:52」 를 한 덩이로 — 폰에서 이름 중간에 안 끊기게 */
 
 /* 커스텀 옵션 */
 .custom-opts { display: flex; flex-direction: column; gap: 6px; }
