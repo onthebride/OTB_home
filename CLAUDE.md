@@ -86,7 +86,11 @@
      (대표 「그 작가가 안된다고하면 그 옵션을 취소도 할 수 있게 해줘」).
      **배정은 안 건드린다.** 작가를 바꾸는 것은 대표가 하셔야 이력에 그렇게 남는다
    · 자동으로 **비우지는** 않는다. 이 예외는 「채우는」 쪽 한 방향뿐이다
-   시험: `.backups/tests/pgrun/pinassign.test.mjs`
+   · **작가에게는 계약금 확인 전까지 안 보인다** (2026-12-06 대표 «지정일 경우 계약 확정까지 되야 작가 캘린더로» → 1번).
+     배정은 접수 때 그대로 하고(그날은 잡힌다), 작가 쪽 화면·알림·톡만 `private.pick_hold(pick_pin, deposit_paid)` 로 거른다.
+     계약금을 확인하는 순간 `private.pick_release_notify`(trg_pick_release)가 배정 알림을 그때 보낸다.
+     작가 쪽 함수를 새로 만들거나 고칠 때 `status <> '취소'` 옆에 이 판정을 같이 붙인다 — 빠지면 거기로 샌다
+   시험: `.backups/tests/pgrun/pinassign.test.mjs` · `pickhold.test.mjs`
 
 3. **감시 장치를 끄거나 우회하지 않는다.**
    - `trg_assignment_audit_upd`·`trg_assignment_audit_del` — 배정이 바뀌면 누가 바꾸든 기록이 남는다
