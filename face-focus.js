@@ -14,9 +14,19 @@
      assets/face/ 에 둔다. OpenCV 처럼 사진을 그대로(32 의 배수로 오른쪽·아래만 0 채움) 넣는다.
    ⚠ onnxruntime-web 은 **올릴 때만** 받는다 (약 11MB, 한 번 받으면 브라우저가 기억한다).
      관리자 화면을 여는 것만으로는 안 받는다.
-   ⚠ 무엇이든 실패하면 null — 사진 올리기는 막지 않는다. 그 사진은 예전처럼 가운데로 잘린다 */
+   ⚠ 무엇이든 실패하면 null — 사진 올리기는 막지 않는다. 그 사진은 예전처럼 가운데로 잘린다
+
+   뒤쪽 일꾼(웹 워커) — 대표 2026-12-08 «관리자에 갤러리 올리는데 브라우저가 너무 버벅되는데».
+   사진 줄이기(원본 → 1400)와 얼굴 찾기를 화면 일꾼이 하니, 느린 컴퓨터에서는 올리는 내내 화면이 굳었다
+   (CPU 4배 늦춰 원본 6장: 5초 중 4.7초가 0.4~0.8초씩 멈춤 — .backups/shots/gallery_bench.mjs).
+   이 파일이 그대로 워커가 된다 — 관리자 화면이 new Worker(이 파일 주소) 로 띄우면 아래 onmessage 가 받는다.
+   규칙·엔진이 한 파일이라 화면에서 하던 것과 같은 답이 나온다. 워커를 못 쓰면 admin.js 가 예전처럼 화면에서 한다 */
 (function (root) {
   'use strict';
+  // 워커 안인가 (화면도 node 도 아니다)
+  var IN_WORKER = typeof document === 'undefined' && typeof importScripts === 'function';
+  // 이 파일 주소 (도장 ?v= 까지) — 워커를 같은 파일로 띄운다
+  var SELF = !IN_WORKER && typeof document !== 'undefined' && document.currentScript ? document.currentScript.src : null;
   var ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/';
   var MODEL = '/assets/face/yunet-2023mar-dyn.onnx';
   var W = 900;          // 옛 사진도 폭 900 으로 줄여서 봤다 (홈 썸네일이 받는 가장 큰 폭)
@@ -109,6 +119,11 @@
   var ortP = null, sessP = null;
   function loadOrt() {
     if (root.ort) return Promise.resolve(root.ort);
+    if (IN_WORKER) {
+      // 워커에는 <script> 가 없다 — importScripts 로 받는다 (다른 주소에서도 받을 수 있다)
+      try { importScripts(ORT + 'ort.wasm.min.js'); } catch (e) { return Promise.reject(new Error('ort 못 받음')); }
+      return root.ort ? Promise.resolve(root.ort) : Promise.reject(new Error('ort 없음'));
+    }
     if (!ortP) ortP = new Promise(function (ok, no) {
       var s = document.createElement('script');
       s.src = ORT + 'ort.wasm.min.js';
@@ -127,6 +142,14 @@
     return sessP;
   }
 
+  // 그림판 — 화면에서는 예전 그대로 <canvas>, 워커에는 document 가 없어 OffscreenCanvas
+  function canvasOf(w, h) {
+    if (IN_WORKER) return new OffscreenCanvas(w, h);
+    var cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    return cv;
+  }
+
   // 사진(img · ImageBitmap · canvas) → { w, h, faces } — 폭 900 으로 줄여서 본다
   function detect(img) {
     return session().then(function (sess) {
@@ -134,8 +157,7 @@
       var k = Math.min(1, W / iw);
       var w = Math.round(iw * k), h = Math.round(ih * k);
       var padW = Math.ceil(w / 32) * 32, padH = Math.ceil(h / 32) * 32;
-      var cv = document.createElement('canvas');
-      cv.width = w; cv.height = h;
+      var cv = canvasOf(w, h);
       var cx = cv.getContext('2d');
       cx.drawImage(img, 0, 0, w, h);
       var px = cx.getImageData(0, 0, w, h).data;
@@ -170,7 +192,104 @@
     });
   }
 
-  var api = { focusOf: focusOf, decode: decode, detect: detect, focusForImage: focusForImage, MODEL: MODEL, ORT: ORT };
+  /* ── 워커 쪽: 원본 사진 → 줄인 JPG + 자를 자리 ──
+     admin.js 의 resizeImage(원본, 1400, 0.82) 와 같은 셈 — 긴 변 1400 넘으면 줄이고 JPG 로.
+     사진 돌림(EXIF 방향)은 <img> 처럼 따른다. 얼굴은 화면에서 하던 것처럼 **줄인 JPG 를 다시 읽어서** 찾는다 */
+  function shrink(file, maxDim, quality) {
+    return createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (bm) {
+      var w = bm.width, h = bm.height;
+      if (w > maxDim || h > maxDim) {
+        if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+      }
+      var cv = new OffscreenCanvas(w, h);
+      cv.getContext('2d').drawImage(bm, 0, 0, w, h);
+      if (bm.close) bm.close();
+      return cv.convertToBlob({ type: 'image/jpeg', quality: quality });
+    }, function () { throw new Error('이미지를 읽을 수 없습니다'); });
+  }
+  /* 대기 목록 미리보기 — 원본을 짧은 변 size 로 줄인 작은 JPG.
+     대표 2026-12-08 «파일 드래그드롭 하고 나면 다 느리네 글자도 안쳐지고» — 72px 네모에 카메라 원본(수천만 화소)을
+     그대로 띄워 두니 글자 하나 칠 때마다 큰 그림을 다시 그렸다 */
+  function thumbOf(file, size) {
+    return createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (bm) {
+      var k = Math.min(1, size / Math.min(bm.width, bm.height));
+      var w = Math.max(1, Math.round(bm.width * k)), h = Math.max(1, Math.round(bm.height * k));
+      var cv = new OffscreenCanvas(w, h), cx = cv.getContext('2d');
+      cx.imageSmoothingQuality = 'high';
+      cx.drawImage(bm, 0, 0, w, h);
+      if (bm.close) bm.close();
+      return cv.convertToBlob({ type: 'image/jpeg', quality: 0.8 });
+    });
+  }
+  if (IN_WORKER) {
+    root.onmessage = function (e) {
+      var d = e.data || {};
+      if (d.type === 'thumb') {
+        thumbOf(d.file, d.size || 144).then(function (blob) { root.postMessage({ id: d.id, blob: blob }); },
+          function (err) { root.postMessage({ id: d.id, error: String((err && err.message) || err) }); });
+        return;
+      }
+      shrink(d.file, d.max || 1400, d.q || 0.82).then(function (blob) {
+        return createImageBitmap(blob).then(function (bm) {
+          return focusForImage(bm, d.ms).then(function (f) {
+            if (bm.close) bm.close();
+            return { blob: blob, focus: f };
+          });
+        }, function () { return { blob: blob, focus: null }; });
+      }).then(function (r) {
+        root.postMessage({ id: d.id, blob: r.blob, focus: r.focus });
+      }, function (err) {
+        root.postMessage({ id: d.id, error: String((err && err.message) || err) });
+      });
+    };
+  }
+
+  /* ── 화면 쪽: prepare(원본) → { blob, focus } 를 워커에 맡긴다 ──
+     워커는 처음 부를 때 한 번 띄우고 계속 쓴다 (얼굴 엔진도 워커 안에 한 번만 받는다).
+     워커를 못 띄우면 · 워커가 죽으면 거절 — 그러면 admin.js 가 예전처럼 화면에서 한다 */
+  var wk = null, wkDead = false, seq = 0, pend = {};
+  function failAll(msg) {
+    Object.keys(pend).forEach(function (k) { var p = pend[k]; delete pend[k]; p.no(new Error(msg)); });
+  }
+  function worker() {
+    if (wk || wkDead) return wk;
+    if (!SELF || typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function') { wkDead = true; return null; }
+    try { wk = new Worker(SELF); } catch (e) { wkDead = true; return null; }
+    wk.onmessage = function (e) {
+      var m = e.data || {}, p = pend[m.id];
+      if (!p) return;
+      delete pend[m.id];
+      if (m.error) p.no(new Error(m.error)); else p.ok({ blob: m.blob, focus: m.focus || null });
+    };
+    wk.onerror = function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      wkDead = true;
+      try { wk.terminate(); } catch (x) { /* 이미 죽었다 */ }
+      wk = null;
+      failAll('워커가 멈췄다');
+    };
+    return wk;
+  }
+  function ask(msg) {
+    var w = worker();
+    if (!w) return Promise.reject(new Error('워커 없음'));
+    return new Promise(function (ok, no) {
+      msg.id = ++seq;
+      pend[msg.id] = { ok: ok, no: no };
+      w.postMessage(msg);
+    });
+  }
+  // 올릴 사진 → { blob: 줄인 JPG, focus: 자를 자리 또는 null }
+  function prepare(file, maxDim, quality, ms) {
+    return ask({ type: 'prep', file: file, max: maxDim, q: quality, ms: ms });
+  }
+  // 대기 목록 미리보기 → 작은 JPG blob
+  function thumb(file, size) {
+    return ask({ type: 'thumb', file: file, size: size }).then(function (r) { return r.blob; });
+  }
+
+  var api = { focusOf: focusOf, decode: decode, detect: detect, focusForImage: focusForImage, prepare: prepare, thumb: thumb, MODEL: MODEL, ORT: ORT };
   root.OTBFace = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

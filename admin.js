@@ -6724,34 +6724,62 @@ async function eventAction(kind, id, action) {
   renderDashboard();
 }
 
-let glQueue = []; // [{ file, url }] — 하나씩 누적
+/* 대기 목록 — [{ file, url }] 하나씩 누적. url 은 **작게 줄인** 미리보기 (아직 만드는 중이면 null).
+   대표 2026-12-08 «파일 드래그드롭 하고 나면 다 느리네 글자도 안쳐지고» — 전에는 72px 네모에 카메라 원본을
+   그대로 띄워(URL.createObjectURL(원본)) 글자 하나 칠 때마다 수천만 화소 그림을 다시 그렸다.
+   이제 face-focus.js 워커가 뒤에서 짧은 변 144px 로 줄여 준다. 워커를 못 쓰는 브라우저만 예전처럼 원본 */
+let glQueue = [];
 const glFiles = $('glFiles');
 const glDrop = document.querySelector('.gl-upload');
+const GQ_THUMB = 144;   // 72px 네모 × 화면 배율 2
 
 function renderQueue() {
   const q = $('glQueue');
   if (!q) return;
   q.innerHTML = glQueue
-    .map((it, i) => `<div class="gq-item"><img src="${it.url}" alt="" /><button type="button" class="gq-x" data-i="${i}" aria-label="빼기">×</button></div>`)
+    .map((it, i) => `<div class="gq-item">${it.url ? `<img src="${it.url}" alt="" />` : '<span class="gq-wait"></span>'}<button type="button" class="gq-x" data-i="${i}" aria-label="빼기">×</button></div>`)
     .join('');
   q.querySelectorAll('.gq-x').forEach((b) =>
     b.addEventListener('click', () => {
       const i = Number(b.dataset.i);
-      URL.revokeObjectURL(glQueue[i].url);
+      if (glQueue[i].url) URL.revokeObjectURL(glQueue[i].url);
       glQueue.splice(i, 1);
       renderQueue();
     })
   );
   $('glFileLabel').textContent = glQueue.length ? glQueue.length + '장 대기 중 · 더 추가 가능' : '사진 선택 / 드래그앤드롭';
 }
+// 미리보기를 한 장씩 만든다 (한꺼번에 하면 원본 여러 장이 동시에 메모리에 풀린다)
+let glThumbBusy = false;
+async function glMakeThumbs() {
+  if (glThumbBusy) return;
+  glThumbBusy = true;
+  try {
+    for (;;) {
+      const it = glQueue.find((x) => !x.url && !x.tried);
+      if (!it) break;
+      it.tried = true;
+      let url = null;
+      try {
+        if (window.OTBFace && window.OTBFace.thumb) url = URL.createObjectURL(await window.OTBFace.thumb(it.file, GQ_THUMB));
+      } catch (e) { url = null; }
+      if (!url) url = URL.createObjectURL(it.file);   // 워커를 못 쓰면 예전처럼 원본
+      if (glQueue.includes(it)) { it.url = url; renderQueue(); }
+      else URL.revokeObjectURL(url);                  // 그새 뺀 사진
+    }
+  } finally {
+    glThumbBusy = false;
+  }
+}
 function addFiles(files) {
   Array.from(files)
     .filter((f) => f.type.startsWith('image/'))
-    .forEach((f) => glQueue.push({ file: f, url: URL.createObjectURL(f) }));
+    .forEach((f) => glQueue.push({ file: f, url: null }));
   renderQueue();
+  glMakeThumbs();
 }
 function clearQueue() {
-  glQueue.forEach((it) => URL.revokeObjectURL(it.url));
+  glQueue.forEach((it) => { if (it.url) URL.revokeObjectURL(it.url); });
   glQueue = [];
   renderQueue();
 }
@@ -6779,11 +6807,13 @@ function setGlStatus(msg, type) {
   s.className = 'gl-status' + (type ? ' ' + type : '');
 }
 
-// 클라이언트에서 리사이즈 (용량 작게)
+// 클라이언트에서 리사이즈 (용량 작게) — 워커를 못 쓸 때만 화면에서 한다 (glPrepare)
 function resizeImage(file, maxDim, quality) {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    const src = URL.createObjectURL(file);
     img.onload = () => {
+      URL.revokeObjectURL(src);
       let w = img.width, h = img.height;
       if (w > maxDim || h > maxDim) {
         if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
@@ -6794,8 +6824,8 @@ function resizeImage(file, maxDim, quality) {
       cv.getContext('2d').drawImage(img, 0, 0, w, h);
       cv.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('이미지 변환 실패'))), 'image/jpeg', quality);
     };
-    img.onerror = () => reject(new Error('이미지를 읽을 수 없습니다'));
-    img.src = URL.createObjectURL(file);
+    img.onerror = () => { URL.revokeObjectURL(src); reject(new Error('이미지를 읽을 수 없습니다')); };
+    img.src = src;
   });
 }
 
@@ -6818,6 +6848,26 @@ async function glFocusOf(blob) {
   }
 }
 
+/* 올릴 사진 하나 → { blob: 1400 으로 줄인 JPG, focus: 자를 자리 또는 null }
+   대표 2026-12-08 «브라우저가 너무 버벅되는데» — 줄이기·얼굴 찾기를 face-focus.js 워커(뒤쪽 일꾼)에서 한다.
+   화면에서 하던 것과 같은 셈이다(같은 파일). 워커를 못 쓰거나 실패하면 예전처럼 화면에서 한다 —
+   사진을 못 읽는 것도 화면 쪽이 예전 그대로 「이미지를 읽을 수 없습니다」 로 알린다 */
+async function glPrepare(file) {
+  if (window.OTBFace && window.OTBFace.prepare) {
+    try {
+      const r = await window.OTBFace.prepare(file, 1400, 0.82);
+      if (r && r.blob) {
+        if (r.focus) glFaceReady = true;
+        return { blob: r.blob, focus: r.focus || null };
+      }
+    } catch (e) {
+      if (window.console) console.warn('뒤에서 줄이기 실패 — 화면에서 한다', e && e.message);
+    }
+  }
+  const blob = await resizeImage(file, 1400, 0.82);
+  return { blob, focus: await glFocusOf(blob) };
+}
+
 async function uploadGallery() {
   const files = glQueue.map((it) => it.file);
   const venue = $('glVenue').value.trim();
@@ -6826,12 +6876,15 @@ async function uploadGallery() {
   if (!files.length) { setGlStatus('사진을 선택해 주세요.', 'err'); return; }
   const btn = $('glUploadBtn');
   btn.disabled = true;
+  // 한 장을 올리는 동안 다음 한 장을 미리 줄여 둔다 (올리는 순서는 그대로 한 장씩)
+  let next = glPrepare(files[0]);
   try {
     for (let i = 0; i < files.length; i++) {
       // 처음 한 장은 얼굴 찾는 엔진을 받느라 조금 걸린다 (한 번 받으면 브라우저가 기억한다)
       setGlStatus(i === 0 && !glFaceReady ? '얼굴 찾기 준비 중... (처음 한 번만 조금 걸려요)' : '업로드 중... (' + (i + 1) + '/' + files.length + ')');
-      const blob = await resizeImage(files[i], 1400, 0.82);
-      const focus = await glFocusOf(blob);
+      const { blob, focus } = await next;
+      next = i + 1 < files.length ? glPrepare(files[i + 1]) : null;
+      if (next) next.catch(() => {});   // 여기서 멈추면 다음 장 실패는 아무도 안 받는다 — 경고만 막는다
       setGlStatus('업로드 중... (' + (i + 1) + '/' + files.length + ')');
       const path = Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
       const up = await sb.storage.from('gallery').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
