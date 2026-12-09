@@ -801,6 +801,22 @@ async function savePricing(row) {
   setTimeout(() => { msg.textContent = ''; }, 2000);
 }
 // 수정폼 → line_items 스냅샷 (총액은 recalcEdit 사용, 항목은 이 배열)
+/* 수정 폼의 작가 지정 줄 (2026-12-09).
+   전에는 수정 폼이 「작가 지정 · 이름」 줄을 몰랐다 — 지정 예약을 수정해서 저장하면 그 줄이 빠지고
+   총액이 지정비만큼 줄었다 (pick_pin·pick_fee_won 은 남아 돈만 어긋난다).
+   ⚠ 여기서는 못 끄게 잠근다. 지정을 없애는 것은 상세 화면의 「지정 취소」 다 — 그래야 pick_pin 도 같이 빠진다.
+   ⚠ 잠긴 체크도 :checked 라 합계(recalcEdit)에 들어간다.
+   줄이 없던 옛 예약이면 pick_fee_won 으로 줄을 만든다 — 수정 폼은 줄을 통째로 새로 쓰기 때문이다 */
+function editPickRow(b) {
+  if (!b || !b.pick_pin) return '';
+  const line = (Array.isArray(b.line_items) ? b.line_items : [])
+    .find((x) => x && String(x.name || '').startsWith('작가 지정'));
+  const price = line ? (Number(line.price) || 0) : Math.round((Number(b.pick_fee_won) || 0) / 10000);
+  const name = line ? String(line.name) : '작가 지정 · ' + pickName(b.pick_pin);
+  return `<label class="eopt eopt-pick" style="margin-top:8px"><input type="checkbox" id="e_pick" data-price="${price}" data-name="${esc(name)}" checked disabled />`
+    + `<span>📌 ${esc(name)} <small>· 빼려면 상세의 「지정 취소」</small></span><b>+${price}만원</b></label>`;
+}
+
 function buildEditLineItems() {
   const items = [];
   const two = $('e_photographer') && $('e_photographer').value === '2인 촬영';
@@ -817,6 +833,9 @@ function buildEditLineItems() {
   });
   if (two) items.push({ group: '옵션', name: '2인 촬영', price: Number($('e_photographer').selectedOptions[0].dataset.price) || 0 });
   if ($('e_rep') && $('e_rep').checked) items.push({ group: '옵션', name: '대표지정', price: Number($('e_rep').dataset.price) || 0 });
+  // 작가 지정 줄 — 수정 폼에서는 못 끄고 그대로 싣는다 (editPickRow 참고)
+  const _pk = $('e_pick');
+  if (_pk && _pk.checked) items.push({ group: '옵션', name: _pk.dataset.name, price: Number(_pk.dataset.price) || 0 });
   document.querySelectorAll('#customOpts .co-row').forEach((r) => {
     const nm = r.querySelector('.co-name').value.trim();
     if (nm) items.push({ group: '옵션', name: nm, price: Number(r.querySelector('.co-price').value) || 0 });
@@ -1229,6 +1248,57 @@ function renderView(b, flash) {
       : `지정을 취소했어요 (${won(data.fee / 10000)} 뺌).`);
   });
 
+  /* 지정으로 바꾸기 (대표 2026-12-09) — 지정·지정비·메인 배정·작가 알림을 한 번에.
+     ⚠ 배정이 바뀌는 자리다. 대표가 고르고 누르고 한 번 더 확인하셔야 바뀐다. 서버 UPDATE 라 배정 이력에 남는다 */
+  if ($('mPickSet')) $('mPickSet').addEventListener('click', async () => {
+    const box = $('mPickBox');
+    if (!box) return;
+    if (!box.hidden) { box.hidden = true; return; }      // 다시 누르면 닫힌다
+    box.hidden = false;
+    box.innerHTML = '<p class="mpb-note">작가 목록 불러오는 중…</p>';
+    const { data, error } = await sb.rpc('admin_pick_choices', { p_id: b.id });
+    if (error || !data || !data.ok) {
+      box.innerHTML = '<p class="mpb-note">목록을 못 불러왔어요. ' + esc((error && error.message) || (data && data.reason) || '') + '</p>';
+      return;
+    }
+    const list = data.list || [];
+    box.innerHTML = pickSetBox(b, list);
+    const pick = () => list.find((s) => s.id === $('mPickSel').value) || null;
+    $('mPickSel').addEventListener('change', () => {
+      const s = pick();
+      $('mPickGo').disabled = !s;
+      $('mPickNote').innerHTML = s ? pickSetLines(b, s).map((l) => '· ' + esc(l)).join('<br>')
+        : '고르시면 무엇이 바뀌는지 여기 적어 드려요.';
+    });
+    $('mPickNo').addEventListener('click', () => { box.hidden = true; });
+    $('mPickGo').addEventListener('click', async () => {
+      const s = pick();
+      if (!s) return;
+      if (!confirm(`${s.name} 작가님 지정으로 바꿉니다.\n\n` + pickSetLines(b, s).map((l) => '· ' + l).join('\n'))) return;
+      $('mPickGo').disabled = true;
+      const r = await sb.rpc('admin_set_pick', { p_id: b.id, p_staff: s.id });
+      if (r.error) { $('mPickGo').disabled = false; alert('지정으로 바꾸지 못했어요: ' + r.error.message); return; }
+      const d = r.data || {};
+      if (!d.ok) {
+        $('mPickGo').disabled = false;
+        alert((PICK_SET_WHY[d.reason] || '지정으로 바꾸지 못했어요.')
+          + (d.why ? `\n(${d.name || ''} 작가님 — ${d.why})` : '') + (d.reason ? `\n[${d.reason}]` : ''));
+        return;
+      }
+      const nb = d.b || b;
+      const i = allBookings.findIndex((x) => x.id === b.id);
+      if (i >= 0) allBookings[i] = nb;
+      invalidateConf();                                    // 메인이 바뀌었을 수 있다 — 겹침표가 옛것이 된다
+      render();
+      renderDashboard();
+      renderCalendar();
+      renderView(nb);
+      toast(d.held
+        ? `${d.name} 작가님 지정으로 바꿨어요 (${won(d.fee / 10000)} 더함). 계약금 확인 때 작가님께 알림이 가요.`
+        : `${d.name} 작가님 지정으로 바꿨어요 (${won(d.fee / 10000)} 더함). 작가님께 지정 촬영 알림이 가요.`);
+    });
+  });
+
   // 계약금/잔금 입금 토글 (잘못 누르면 다시 눌러 해제)
   $('modalCard').querySelectorAll('.pay-toggle').forEach((btn) =>
     btn.addEventListener('click', async () => {
@@ -1530,6 +1600,7 @@ function renderEdit(b) {
       </select>
     </div>
     <label class="eopt" style="margin-top:8px"><input type="checkbox" id="e_rep" data-price="${editPrice(b, '대표지정', 'rep')}" ${ck(b.rep_designation)} /><span>대표지정</span><b>+${editPrice(b, '대표지정', 'rep')}만원</b></label>
+    ${editPickRow(b)}
     <label class="eopt" style="margin-top:8px"><input type="checkbox" id="e_usage" data-price="${usageDcPrice(b)}" ${ck(b.photo_usage_agree)} /><span>촬영본 사용동의 (YES)</span><b>${usageDcPrice(b) ? usageDcPrice(b) + '만원' : ''}</b></label>
 
     <h5 class="eg">커스텀 옵션 <small>(예전·비표준 옵션)</small></h5>
@@ -5352,12 +5423,60 @@ function pickLine(b) {
       + '<em>' + (b.pick_fee_won ? won(b.pick_fee_won / 10000) + ' 받았습니다. ' : '')
       + (on ? '이 작가님으로 배정해 두었습니다' : '이 작가님으로 배정해 주세요') + '</em></p>';
   }
+  /* 일반 → 지정으로 바꾸기 (대표 2026-12-09 «일반으로 예약했다가 작가 지정으로 바꾸고 싶은 고객은 어떻게 해?»
+       → «만들어야해 배정하고 작가한테 바로 알림이가고 지정이라는것도 알려야하니까 커스텀으로 추가하는건 안되»).
+     누르면 아래 상자에 고르개가 열린다. 고르고 「지정하기」 → 한 번 묻고 → admin_set_pick.
+     ⚠ 취소된 예약·지난 예식에는 안 단다 (서버도 막는다) */
   const w = Array.isArray(b.pick_wish) ? b.pick_wish : [];
-  if (!w.length) return '';
+  const can = b.status !== '취소' && !!wDate(b) && wDate(b) >= startOfToday();
+  const btn = can ? '<button type="button" class="md-pick-x" id="mPickSet">📌 지정으로 바꾸기</button>' : '';
+  const box = can ? '<div class="md-pick-box" id="mPickBox" hidden></div>' : '';
+  if (!w.length) return can ? '<p class="md-pick none">작가 지정 없음' + btn + '</p>' + box : '';
   return '<p class="md-pick wish">📋 <b>작가 우선순위</b> — '
     + w.map((id, i) => (i + 1) + '. ' + esc(pickName(id))).join(' · ')
-    + '<em>무료이고 약속은 아닙니다. 가능하면 맞춰 주세요</em></p>';
+    + btn
+    + '<em>무료이고 약속은 아닙니다. 가능하면 맞춰 주세요</em></p>' + box;
 }
+
+/* 지정으로 바꾸기 — 고르개 상자. 목록은 서버가 준다(admin_pick_choices): 손님 예약 폼과 같은 사람만,
+   그날 안 되는 분은 까닭을 붙여 잠근다. ⚠ 고르는 것만으로는 아무것도 안 바뀐다 — 「지정하기」 를 눌러야 한다 */
+function pickSetBox(b, list) {
+  const opts = list.map((s) => {
+    const tag = (s.is_rep ? ' (대표)' : '') + ' · 지정비 ' + won(s.fee / 10000)
+      + (s.main ? ' · 지금 메인' : '') + (s.why ? ' · ' + s.why : '');
+    return `<option value="${esc(s.id)}"${s.why ? ' disabled' : ''}>${esc(s.name)}${esc(tag)}</option>`;
+  }).join('');
+  return '<p class="mpb-t">어느 작가님으로 지정할까요?</p>'
+    + `<select id="mPickSel"><option value="">작가 고르기</option>${opts}</select>`
+    + '<p class="mpb-note" id="mPickNote">고르시면 무엇이 바뀌는지 여기 적어 드려요.</p>'
+    + '<div class="mpb-acts"><button type="button" class="btn-sm btn-primary-sm" id="mPickGo" disabled>지정하기</button>'
+    + '<button type="button" class="btn-sm" id="mPickNo">닫기</button></div>';
+}
+/* 고른 분으로 바꾸면 무엇이 바뀌나 — 상자 안 글과 마지막 확인 창이 같은 말을 한다 */
+function pickSetLines(b, s) {
+  const fee = s.fee / 10000;
+  const tot = Number(b.total_price) || 0;
+  const w = Array.isArray(b.pick_wish) ? b.pick_wish : [];
+  const held = !b.deposit_paid;
+  return [
+    `지정비 ${won(fee)}이 총액에 더해집니다 (${won(tot)} → ${won(tot + fee)})`,
+    b.assignee_id === s.id ? `메인작가는 ${s.name} 작가님 그대로입니다`
+      : b.assignee_id ? `메인작가가 ${pickName(b.assignee_id)} → ${s.name} 작가님으로 바뀝니다 (${pickName(b.assignee_id)} 작가님께는 배정 해제 알림)`
+        : `메인작가로 ${s.name} 작가님을 배정합니다`,
+    held ? '계약금 확인 전이라 작가님께는 계약금을 확인할 때 「지정 촬영」 알림이 갑니다'
+      : `${s.name} 작가님께 「지정 촬영」 알림이 바로 갑니다`,
+    ...(w.length ? ['작가 우선순위(' + w.map(pickName).join(' · ') + ')는 비웁니다'] : []),
+  ];
+}
+const PICK_SET_WHY = {
+  already: '이미 작가 지정 예약이에요.',
+  busy: '그날 안 되는 작가님이에요.',
+  is_sub: '이 예식 서브작가님이에요. 서브를 먼저 바꿔 주세요.',
+  not_pickable: '지정을 받지 않는 작가님이에요.',
+  cancelled: '취소된 예약이에요.',
+  past: '지난 예식이에요.',
+  no_booking: '예약을 찾지 못했어요.',
+};
 
 async function renderAudit() {
   const wrap = $('tab-audit');

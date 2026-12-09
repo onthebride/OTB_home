@@ -1962,6 +1962,20 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
   white-space: nowrap; cursor: pointer; opacity: .72; }
 .md-pick-x:hover { opacity: 1; background: rgba(0, 0, 0, .05); }
 
+/* 일반 → 지정으로 바꾸기 (대표 2026-12-09 «만들어야해 배정하고 작가한테 바로 알림이가고 지정이라는것도 알려야하니까»).
+   지정이 없는 예약은 조용한 한 줄로만 둔다 — 단추만 보이면 된다.
+   ⚠ 고르개 상자는 폰에서 줄을 통째로 쓴다. 단추 둘은 반씩 */
+.md-pick.none { background: #faf8f5; border: 1px dashed #e0d6ca; color: #8a7a6a; padding: 7px 13px; }
+.md-pick.none .md-pick-x { margin-top: 0; }
+.md-pick-box { margin: -4px 0 12px; padding: 10px 12px; border: 1px solid #e6cdb8; border-radius: 8px; background: #fffaf6; }
+.md-pick-box .mpb-t { margin: 0 0 6px; font-size: .86rem; font-weight: 700; color: #8a5a2b; }
+.md-pick-box select { width: 100%; min-width: 0; }
+.md-pick-box .mpb-note { margin: 8px 0 0; font-size: .8rem; line-height: 1.6; color: #6b5a4a; }
+.md-pick-box .mpb-acts { display: flex; gap: 8px; margin-top: 10px; }
+.md-pick-box .mpb-acts .btn-sm { flex: 1 1 0; }
+/* 수정 폼의 지정 줄 — 잠겨 있다 (빼는 것은 상세의 「지정 취소」) */
+.eopt-pick small { font-weight: 400; opacity: .7; }
+
 /* 배정 「확인」 단추 (대표 2026-09-17 «내가 메인작가 를 선택하고 확인 눌러야 저장되게 해줘»).
    고르는 순간 저장되면 손이 스쳐도 배정이 바뀌고 작가 폰까지 울린다.
    ⚠ 줄을 통째로 차지한다 — 고르개 옆에 끼우면 폰에서 셋이 한 줄에 안 들어간다 (올리기 전 점검 ①)
