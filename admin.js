@@ -1263,12 +1263,20 @@ function renderView(b, flash) {
     }
     const list = data.list || [];
     box.innerHTML = pickSetBox(b, list);
-    const pick = () => list.find((s) => s.id === $('mPickSel').value) || null;
-    $('mPickSel').addEventListener('change', () => {
-      const s = pick();
-      $('mPickGo').disabled = !s;
-      $('mPickNote').innerHTML = s ? pickSetLines(b, s).map((l) => '· ' + esc(l)).join('<br>')
-        : '고르시면 무엇이 바뀌는지 여기 적어 드려요.';
+    let cur = null;                                         // 지금 누른 작가 — 카드는 하나만 눌린다
+    const pick = () => cur;
+    box.querySelectorAll('.mpb-opt').forEach((el) => el.addEventListener('click', () => {
+      cur = list.find((s) => s.id === el.dataset.id) || null;
+      box.querySelectorAll('.mpb-opt').forEach((x) => x.setAttribute('aria-pressed', String(x === el)));
+      $('mPickGo').disabled = !cur;
+      $('mPickNote').classList.toggle('on', !!cur);
+      $('mPickNote').innerHTML = cur ? pickSetLines(b, cur).map((l) => '<span>· ' + esc(l) + '</span>').join('') : MPICK_HINT;
+    }));
+    if ($('mPickMore')) $('mPickMore').addEventListener('click', () => {
+      const off = $('mPickOff');
+      off.hidden = !off.hidden;
+      $('mPickMore').setAttribute('aria-expanded', String(!off.hidden));
+      $('mPickMore').querySelector('span').textContent = off.hidden ? '∨' : '∧';   // 누르면 벌어질 일
     });
     $('mPickNo').addEventListener('click', () => { box.hidden = true; });
     $('mPickGo').addEventListener('click', async () => {
@@ -5439,18 +5447,31 @@ function pickLine(b) {
 }
 
 /* 지정으로 바꾸기 — 고르개 상자. 목록은 서버가 준다(admin_pick_choices): 손님 예약 폼과 같은 사람만,
-   그날 안 되는 분은 까닭을 붙여 잠근다. ⚠ 고르는 것만으로는 아무것도 안 바뀐다 — 「지정하기」 를 눌러야 한다 */
+   그날 안 되는 분은 까닭을 붙여 잠근다. ⚠ 고르는 것만으로는 아무것도 안 바뀐다 — 「지정하기」 를 눌러야 한다.
+   눌러 고르는 카드로 둔다 (대표 2026-12-09 «다운 리스트 라고 하나? 저거 디자인좀 해줘») —
+   아이폰 기본 고르개는 회색 알약이고, 열면 「이름 · 지정비 · 까닭」 이 길어 잘렸다.
+   그날 안 되는 분은 접어 두고 몇 명인지만 보인다 (∨ 누르면 펴진다). 고를 분이 없으면 펴 둔다 */
+const MPICK_HINT = '작가님을 누르면 바뀌는 것을 여기 보여 드려요.';
 function pickSetBox(b, list) {
-  const opts = list.map((s) => {
-    const tag = (s.is_rep ? ' (대표)' : '') + ' · 지정비 ' + won(s.fee / 10000)
-      + (s.main ? ' · 지금 메인' : '') + (s.why ? ' · ' + s.why : '');
-    return `<option value="${esc(s.id)}"${s.why ? ' disabled' : ''}>${esc(s.name)}${esc(tag)}</option>`;
-  }).join('');
+  const on = list.filter((s) => !s.why);
+  const off = list.filter((s) => s.why);
+  const card = (s) => `<button type="button" class="mpb-opt" data-id="${esc(s.id)}" aria-pressed="false">`
+    + `<span class="mpb-nm">${esc(s.name)}${s.is_rep ? '<small>대표</small>' : ''}`
+    + `${s.main ? '<i>지금 메인작가</i>' : ''}</span>`
+    + `<span class="mpb-fee">지정비 ${esc(won(s.fee / 10000))}</span></button>`;
+  const shut = on.length > 0;
   return '<p class="mpb-t">어느 작가님으로 지정할까요?</p>'
-    + `<select id="mPickSel"><option value="">작가 고르기</option>${opts}</select>`
-    + '<p class="mpb-note" id="mPickNote">고르시면 무엇이 바뀌는지 여기 적어 드려요.</p>'
+    + (on.length ? `<div class="mpb-list">${on.map(card).join('')}</div>`
+      : '<p class="mpb-empty">그날 지정할 수 있는 작가님이 없어요.</p>')
+    + (off.length
+      ? `<button type="button" class="mpb-more" id="mPickMore" aria-expanded="${!shut}">`
+        + `그날 안 되는 작가님 ${off.length}명 <span>${shut ? '∨' : '∧'}</span></button>`
+        + `<ul class="mpb-off" id="mPickOff"${shut ? ' hidden' : ''}>`
+        + off.map((s) => `<li><b>${esc(s.name)}</b><span>${esc(s.why)}</span></li>`).join('') + '</ul>'
+      : '')
+    + `<p class="mpb-note" id="mPickNote">${MPICK_HINT}</p>`
     + '<div class="mpb-acts"><button type="button" class="btn-sm btn-primary-sm" id="mPickGo" disabled>지정하기</button>'
-    + '<button type="button" class="btn-sm" id="mPickNo">닫기</button></div>';
+    + '<button type="button" class="btn-sm mpb-no" id="mPickNo">닫기</button></div>';
 }
 /* 고른 분으로 바꾸면 무엇이 바뀌나 — 상자 안 글과 마지막 확인 창이 같은 말을 한다 */
 function pickSetLines(b, s) {

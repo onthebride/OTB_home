@@ -1969,10 +1969,41 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 .md-pick.none .md-pick-x { margin-top: 0; }
 .md-pick-box { margin: -4px 0 12px; padding: 10px 12px; border: 1px solid #e6cdb8; border-radius: 8px; background: #fffaf6; }
 .md-pick-box .mpb-t { margin: 0 0 6px; font-size: .86rem; font-weight: 700; color: #8a5a2b; }
-.md-pick-box select { width: 100%; min-width: 0; }
-.md-pick-box .mpb-note { margin: 8px 0 0; font-size: .8rem; line-height: 1.6; color: #6b5a4a; }
+/* 작가 카드 — 누르면 그 분이 골라진다(동그라미가 찬다). 폰 손가락 크기로 한 줄에 한 분 */
+.md-pick-box .mpb-list { display: grid; gap: 6px; }
+.md-pick-box .mpb-opt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 9px 12px;
+  border: 1px solid #ead9c8; border-radius: 10px; background: #fff; color: var(--ink); font: inherit; text-align: left;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s, background .15s; }
+.md-pick-box .mpb-opt::before { content: ""; flex: 0 0 18px; height: 18px; box-sizing: border-box; border-radius: 50%;
+  border: 1.5px solid #cfb79f; background: #fff; transition: border-width .15s, border-color .15s; }
+.md-pick-box .mpb-opt:hover { border-color: #d8b898; }
+.md-pick-box .mpb-opt[aria-pressed="true"] { border-color: #a0713f; background: #fdf3ec; box-shadow: inset 0 0 0 1px #a0713f; }
+.md-pick-box .mpb-opt[aria-pressed="true"]::before { border: 5.5px solid #a0713f; }
+.md-pick-box .mpb-nm { flex: 1 1 auto; min-width: 0; font-size: .92rem; font-weight: 600; line-height: 1.35; }
+.md-pick-box .mpb-nm small { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+  background: #f3e7da; color: #8a5a2b; font-size: .68rem; font-weight: 600; vertical-align: 2px; }
+.md-pick-box .mpb-nm i { display: block; margin-top: 1px; font-style: normal; font-size: .74rem; font-weight: 400; color: #9a8573; }
+.md-pick-box .mpb-fee { flex: 0 0 auto; font-size: .8rem; font-weight: 600; color: #8a5a2b; }
+.md-pick-box .mpb-empty { margin: 0; padding: 10px 12px; border: 1px dashed #e6d4c2; border-radius: 10px;
+  background: #fff; font-size: .82rem; color: #8a7a6a; }
+/* 그날 안 되는 분 — 접어 둔다. 펴면 이름과 까닭만 흐리게 */
+.md-pick-box .mpb-more { display: inline-flex; align-items: center; gap: 5px; margin: 8px 0 0; padding: 4px 2px;
+  border: 0; background: none; color: #8a7a6a; font: inherit; font-size: .78rem; cursor: pointer; }
+.md-pick-box .mpb-more span { font-size: .7rem; }
+.md-pick-box .mpb-off { list-style: none; margin: 2px 0 0; padding: 0 2px; }
+.md-pick-box .mpb-off li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 2px;
+  border-top: 1px dashed #eee2d5; font-size: .8rem; color: #a99a8b; }
+.md-pick-box .mpb-off li b { font-weight: 500; color: #8f8070; }
+.md-pick-box .mpb-off li span { text-align: right; }
+.md-pick-box .mpb-note { margin: 10px 0 0; font-size: .8rem; line-height: 1.6; color: #8a7a6a; }
+.md-pick-box .mpb-note.on { padding: 9px 11px; border: 1px solid #efdfcf; border-radius: 8px; background: #fff; color: #5a4836; }
+.md-pick-box .mpb-note.on span { display: block; padding-left: .8em; text-indent: -.8em; }
 .md-pick-box .mpb-acts { display: flex; gap: 8px; margin-top: 10px; }
-.md-pick-box .mpb-acts .btn-sm { flex: 1 1 0; }
+.md-pick-box .mpb-acts .btn-sm { flex: 1 1 0; padding: 11px 12px; border-radius: 8px; font-size: .88rem; }
+/* 아이폰은 단추에 글자색을 안 주면 파랗게 칠한다 (대표 화면의 「닫기」) */
+.md-pick-box .mpb-acts .mpb-no { color: var(--ink-soft); }
+/* 아직 안 골랐으면 「지정하기」 는 흐리게 — 눌러도 안 된다는 것이 보이게 */
+.md-pick-box .mpb-acts .btn-primary-sm:disabled { background: #d8cdc1; border-color: #d8cdc1; color: #fff; cursor: default; }
 /* 수정 폼의 지정 줄 — 잠겨 있다 (빼는 것은 상세의 「지정 취소」) */
 .eopt-pick small { font-weight: 400; opacity: .7; }
 
