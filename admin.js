@@ -1613,6 +1613,7 @@ function renderEdit(b) {
 
     <h5 class="eg">커스텀 옵션 <small>(예전·비표준 옵션)</small></h5>
     <div id="customOpts" class="custom-opts"></div>
+    <p class="co-note">「메인 작가에게 보이기」를 켜거나 끄고 저장하면, 배정된 작가님 폰으로도 알려 드려요.</p>
     <button type="button" class="btn-sm" id="addCustom" style="margin-top:8px">+ 옵션 추가</button>
 
     <h5 class="eg">작가 배정 · 입금</h5>
@@ -1771,7 +1772,8 @@ async function cancelBooking(id) {
 /* 직접 넣은 옵션 한 줄. 「작가에게도 보이기」(.co-staff-ck)를 켠 것만 작가 화면에 이름이 간다
    (대표 2026-11-22 — 얼리스타트처럼 작가가 알아야 하는 것). 값(만원)은 작가에게 안 간다.
    ⚠ 그 예약의 **메인 작가에게만** 간다. 서브에게는 안 간다 — 얼리스타트는 메인만 하는 일이다 (대표 2026-11-22).
-   ⚠ 끄면 안 보인다. 새 줄은 꺼진 채로 시작한다 — 플러스·할인·출장비는 작가가 볼 것이 아니다 */
+   ⚠ 끄면 안 보인다. 새 줄은 꺼진 채로 시작한다 — 플러스·할인·출장비는 작가가 볼 것이 아니다
+   ⚠ 이미 배정된 메인 작가께는 켜거나 끄고 저장할 때 폰 알림도 간다 (대표 2026-12-10 — DB private.booking_change_notify) */
 function addCustomRow(name, price, staff) {
   const wrap = $('customOpts');
   if (!wrap) return;
@@ -6518,6 +6520,24 @@ async function abRenderList() {
 }
 
 /* ── 통계 ── */
+/* 「전체 미결제」 — 위 넉 칸은 **고른 달만** 센다. 그래서 지난달 발주를 결제완료로 체크해도 이번 달 칸은 그대로라
+   미결제가 잘못 세어지는 것처럼 보였다 (대표 2026-12-01 «미결제가 제대로 계산이 안됨» → 12-10 «가자»).
+   달마다 미결제는 서버가 이미 주고 있다 (by_month 의 unpaid) — 여기서는 더하기만 한다.
+   누르면 아래 내역이 「모든 달 · 미결제」 로 바뀌고 그리로 내려간다 (abShowUnpaid) */
+function abUnpaidAll(byMonth) {
+  const list = (byMonth || []).filter((x) => Number(x.unpaid) > 0)
+    .sort((x, y) => (x.m < y.m ? -1 : 1));               // 오래 밀린 달이 앞
+  const sum = list.reduce((n, x) => n + Number(x.unpaid), 0);
+  const head = '<span class="st-k">전체 미결제 <small>모든 달</small></span>';
+  if (!sum) return '<div class="st-card ab-allun">' + head + '<strong>0원</strong><span class="st-sub">밀린 결제가 없습니다</span></div>';
+  const y = abThisMonth().slice(0, 4);
+  const mon = (m) => (m.slice(0, 4) === y ? '' : m.slice(2, 4) + '년 ') + Number(m.slice(5)) + '월';
+  return '<button type="button" class="st-card ab-allun" data-aball="1">' + head
+    + '<strong class="ab-no">' + abWon(sum) + '</strong>'
+    + '<span class="st-sub">' + list.map((x) => '<span>' + esc(mon(x.m)) + ' ' + Number(x.unpaid).toLocaleString('ko-KR') + '</span>').join('') + '</span>'
+    + '<span class="ab-allun-go">목록 보기 ↓</span></button>';
+}
+
 async function abRenderStats() {
   const box = $('abStatCards');
   if (!box) return;
@@ -6530,8 +6550,9 @@ async function abRenderStats() {
     + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</strong><span class="st-sub">' + (sub || '') + '</span></div>';
   box.innerHTML = card('총매입', abWon(s.total))
     + card('결제완료', abWon(s.paid), '', 'ab-ok')
-    + card('미결제', abWon(s.unpaid), '', Number(s.unpaid) > 0 ? 'ab-no' : '')
-    + card('건수', (s.count || 0) + '건', (s.people || 0) + '명');
+    + card(Number(String(data.month).slice(5)) + '월 미결제', abWon(s.unpaid), '', Number(s.unpaid) > 0 ? 'ab-no' : '')
+    + card('건수', (s.count || 0) + '건', (s.people || 0) + '명')
+    + abUnpaidAll(data.by_month);
 
   const bm = data.by_month || [];
   const bmMax = Math.max(1, ...bm.map((x) => Number(x.total) || 0));
@@ -6676,6 +6697,19 @@ function abStatMove(d) {
   const t = new Date(y, m - 1 + d, 1);
   abStatMonth = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0');
   abRenderStats();
+}
+if ($('abStatCards')) $('abStatCards').addEventListener('click', (e) => {
+  if (e.target.closest('[data-aball]')) abShowUnpaid();
+});
+/* 「전체 미결제」 를 누르면 — 내역을 모든 달 · 미결제만으로 바꾸고 그리로 내려간다.
+   찾던 이름이 남아 있으면 그 사람 것만 나와 합계가 안 맞는다 → 비운다 */
+async function abShowUnpaid() {
+  abListMonth = 'all'; abPaid = 'unpaid'; abQ = '';
+  if ($('abQ')) $('abQ').value = '';
+  document.querySelectorAll('.ab-paid button').forEach((x) => x.classList.toggle('active', x.dataset.paid === 'unpaid'));
+  await abRenderList();
+  $('abList').scrollTop = 0;
+  $('abListCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 if ($('abByMonth')) $('abByMonth').addEventListener('click', (e) => {
   const r = e.target.closest('[data-abstat]');

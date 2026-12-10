@@ -8,6 +8,10 @@
 [hidden] { display: none !important; }
 body { font-family: var(--sans); color: var(--ink); background: var(--cream); line-height: 1.6; -webkit-font-smoothing: antialiased; }
 input, button, select, textarea { font-family: inherit; font-size: 1rem; }
+/* 아이폰은 단추·고르개·날짜 칸의 기본 글자색이 파랑이다. 색을 안 준 작은 단추들이 폰에서만 파랗게 보였다 (대표 2026-12-10).
+   ⚠ 무게가 0 이라(where) 색을 따로 준 단추는 어디에 적혀 있든 그쪽이 이긴다 — 여기 한 줄이면 된다
+   ⚠ 눌리는 것만(enabled). 잠긴 단추까지 칠하면 브라우저가 흐리게 그려 주던 것이 사라져 눌리는 것처럼 보인다 */
+:where(button:enabled, select:enabled, input[type="date"]:enabled, input[type="time"]:enabled) { color: var(--ink); }
 
 .field { margin-bottom: 16px; text-align: left; }
 .field label { display: block; font-size: .82rem; color: var(--ink-soft); margin-bottom: 6px; }
@@ -854,6 +858,9 @@ td .muted { color: var(--ink-soft); }
 .co-row .co-staff { flex: 0 0 100%; display: flex; align-items: center; gap: 7px; margin: 0 0 6px 2px; font-size: .8rem; color: var(--ink-soft); cursor: pointer; }
 .co-row .co-staff input { width: 16px; height: 16px; accent-color: var(--gold-deep); flex: none; margin: 0; }
 .co-row .co-staff small { font-size: .72rem; opacity: .85; }
+/* 저장하면 폰 알림이 간다는 말은 목록 아래 한 번만 (대표 2026-12-10). 옵션이 하나도 없으면 안 보인다 */
+.co-note { margin: 2px 0 0 2px; font-size: .76rem; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }
+#customOpts:empty + .co-note { display: none; }
 
 /* 캘린더 범례 */
 .cal-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
@@ -1261,6 +1268,18 @@ td .muted { color: var(--ink-soft); }
 
 .st-card strong.ab-ok { color: #2f7d4f; }
 .st-card strong.ab-no { color: #b5462f; }
+/* 「전체 미결제」 — 위 넉 칸(고른 달)과 갈라 보이게 아래 한 줄을 다 쓴다. 오른쪽 글자가 누르면 벌어질 일 (대표 2026-12-10) */
+.ab-allun { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  column-gap: 12px; row-gap: 2px; width: 100%; text-align: left; line-height: 1.6; }
+.ab-allun > * { grid-column: 1; }
+.ab-allun .st-k small { margin-left: 4px; font-size: .72rem; opacity: .8; }
+.ab-allun .st-sub { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 12px; }   /* 달마다 — 좁으면 달 사이에서만 접힌다 */
+.ab-allun .st-sub > span { white-space: nowrap; }
+button.ab-allun { background: #fdf5f3; border-color: #e0c3ba; cursor: pointer; }
+button.ab-allun:hover { border-color: #b5462f; }
+.ab-allun .ab-allun-go { grid-column: 2; grid-row: 1 / span 2; padding: 6px 12px; border: 1px solid #e0c3ba; border-radius: 999px;
+  background: #fff; color: #b5462f; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+#abListCard { scroll-margin-top: calc(var(--headh, 79px) + 60px); }   /* 위에 붙어 있는 머리줄 + 탭줄에 안 가리게 */
 .st-row.ab-now { background: #fbf6ee; }
 .st-row[data-abstat] { cursor: pointer; }
 
