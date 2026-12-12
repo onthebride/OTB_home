@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- 옛 링크 /#pricing → /price (2026-12-12 가격을 제 페이지로 옮김, 대표 «각 메뉴별로 나누는거»).
+       블로그 글·카톡으로 이미 나간 「홈#가격」 링크가 죽지 않게. 해시는 서버에 안 가서 vercel 로는 못 넘긴다.
+       ?src= 꼬리표는 그대로 들고 간다. replace 라 뒤로 가기에 홈이 끼지 않는다 -->
+  <script>if (location.hash === '#pricing') location.replace('/price' + location.search);</script>
   <meta name="google-site-verification" content="eBAt8b6db4nscxmP4fxkt2gh3BQy_SCL2kxy03_yjkk" />
   <meta name="naver-site-verification" content="08b5593e6cb1e3487fcd9d0f3ed62251e5f1e2bc" />
   <title>온더브라이드 · ONTHEBRIDE — 본식스냅</title>
@@ -49,7 +53,7 @@
   <link rel="preconnect" href="https://cthpxcgesorvtgjdgrtu.supabase.co" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Noto+Serif+KR:wght@300;400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=7bd908c46b" />
+  <link rel="stylesheet" href="styles.css?v=252db83837" />
 </head>
 <body>
 
@@ -66,7 +70,7 @@
       <ul class="nav-menu">
         <li><a href="#gallery">갤러리</a></li>
         <li><a href="/reviews">후기</a></li>
-        <li><a href="#pricing">가격</a></li>
+        <li><a href="/price">가격</a></li>
         <li><a href="#event">이벤트</a></li>
         <li><a href="/blog">블로그</a></li>
         <li><a href="#contact">문의</a></li>
@@ -320,16 +324,22 @@
     <p class="lb-venue" id="lbVenue"></p>
   </div>
 
-  <!-- ===== Pricing ===== -->
-  <section class="pricing section" id="pricing">
+  <!-- ===== Pricing — 맛보기 =====
+       전부는 /price 로 옮겼다 (2026-12-12 대표 «각 메뉴별로 나누는거는 어때? 프라이스도 나눠질테고» → «남겨서 일단 보여줘»).
+       까닭: 검색에 걸릴 제 주소·제목 · 그리고 여기 있던 가격 칸이 폰에서 3,362px(화면 다섯 장)이라
+         analytics.js 가 한 번도 못 셌다 (11/12~12/11 폰 0/638). 이제는 /price 를 연 수로 센다.
+       여기는 내려오다 지나가는 분께 「얼마인지」만 보여주고 넘긴다 — 한 화면 남짓.
+       ⚠ id 는 pricing 이 아니다. 옛 /#pricing 링크는 머리의 스크립트가 /price 로 넘기고,
+         이 칸은 새 이름(price-peek)으로 센다 — 관리자 통계에 「홈 · 가격 맛보기」 (시작선 2026-12-12)
+       ⚠ BASIC 값은 data-code 로 상품관리를 따른다. 미리 적힌 값은 pricestatic 시험이 본다 -->
+  <section class="pricing section price-peek" id="price-peek">
     <div class="container section-head center">
       <p class="overline">PRICE</p>
       <h2 class="section-title">상품 가격</h2>
       <p class="section-desc">상품은 단순화되어 필요한 옵션만 추가 선택 가능한 구조로 운영됩니다.</p>
     </div>
-    <div class="container price-wrap">
+    <div class="container peek-wrap">
       <article class="price-card featured">
-        <p class="price-note">촬영상품</p>
         <p class="price-name">BASIC</p>
         <p class="price-amount" data-code="basic"><span class="price-num">490,000</span><span class="won-suffix">원</span></p>
         <ul class="price-list">
@@ -338,88 +348,9 @@
           <li>원본 · 보정파일 클라우드 다운로드</li>
           <li>40장 색감 및 디테일 보정</li>
         </ul>
-        <a href="#contact" class="btn btn-primary full">예약 문의</a>
-        <a href="http://pf.kakao.com/_SeRsK/chat" target="_blank" rel="noopener" class="btn btn-kakao full">카톡 문의</a>
+        <p class="peek-opts"><b>옵션</b> 2인 촬영 · 작가 지정 · 앨범 추가 · 연회장 인사 · 폐백 · 2부 촬영</p>
+        <a href="/price" class="btn btn-primary full">가격 자세히 보기 →</a>
       </article>
-      <div class="price-aside">
-        <h3>옵션 사항</h3>
-        <p class="opt-sub">Option 1</p>
-        <ul class="price-opt">
-          <li data-code="album"><span>앨범 추가 (1권당)</span><span class="opt-won">50,000원</span></li>
-          <li data-code="reception"><span>연회장 인사 촬영</span><span class="opt-won">50,000원</span></li>
-          <li data-code="pyebaek"><span>폐백 촬영</span><span class="opt-won">100,000원</span></li>
-          <li data-code="part2"><span>2부 촬영</span><span class="opt-won">100,000원</span></li>
-        </ul>
-        <ul class="opt-desc">
-          <li>호텔이나 2부 식순이 추가로 있는 경우는 “2부 촬영”을 추가하시면 됩니다.</li>
-          <li>단순 연회장 인사는 “연회장 인사 촬영”을 추가하시면 됩니다.</li>
-          <li>연회장 인사 촬영은 최대 30분으로 제한됩니다.</li>
-          <li>2부 촬영은 연회장 인사 촬영이 포함되어 있습니다.</li>
-          <li>2부 시간이 길어질 경우 추가 비용이 있을 수 있습니다.</li>
-          <li>촬영은 예식 한 시간 반 전부터입니다. 더 일찍 시작하고 싶으시면(얼리스타트) 30분당 50,000원이 추가됩니다.</li>
-        </ul>
-        <p class="opt-sub">Option 2 · 작가 옵션</p>
-        <!-- ⚠⚠ 2026-09-17 에 「대표지정 350,000원」을 내리고 우선순위·지정으로 바꿨다.
-             예약 폼에서 그 옵션을 없앴는데 **홈에는 그대로 남아 있었다** — 손님이 홈에서
-             보고 신청하러 오면 그런 칸이 없다. **홈에 적히면 약속이 된다.**
-             ⚠ 「50,000원」은 서버의 private.pick_rules()->>'pin_default' 와 같아야 한다.
-               어긋나면 pgrun/picksubmit.test.mjs 가 빨개진다 -->
-        <ul class="price-opt">
-          <li><span>2인 촬영</span><span class="opt-won">250,000원</span></li>
-          <li><span>작가 우선순위</span><span class="opt-won">무료</span></li>
-          <li><span>작가 지정</span><span class="opt-won">50,000원부터</span></li>
-        </ul>
-        <ul class="opt-desc">
-          <!-- ⚠ 글귀는 대표가 주신 것이다 (2026-09-16). 「반드시」·「보장」이라고 쓰지 않는다 -->
-          <li>작가 우선순위 : 원하시는 작가님을 세 분까지 순서대로 골라주세요. 가능한 맞춰드립니다.</li>
-          <li>작가 지정 : 한 분을 정하시면 그 작가님이 촬영합니다. 금액은 작가님마다 다릅니다.</li>
-          <!-- ⚠ 「대표 작가를 지정하시면 : 오랜 경력에서 오는…」 줄은 2026-09-18 에 내렸다
-               (대표 «여기 대표작가지정 옵션은 이제 없으니까 빼고»).
-               대표님은 이제 **지정 목록 안에** 「(대표)」로 계신다 — 밖에 따로 팔던 말이 자리를 못 찾는다 -->
-          <li>2인 촬영 : 동시간대 다른 장소·방향에서 촬영할 수 있습니다.</li>
-          <li>신부대기실과 바깥쪽 혼주분들, 신랑님을 디테일하게 촬영 원하시면 2인 촬영이 좋습니다.</li>
-          <li>옵션은 전부 개별 옵션이며, 작가 지정과 2인 촬영은 둘 다 선택하시면 됩니다.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="container price-notes">
-      <div class="note-grid">
-        <div class="note-block">
-          <h4>용어 안내</h4>
-          <ul>
-            <li><strong>예식종료</strong> : 홀 안에서 기념촬영이나 다른 기타 촬영이 끝난 시점을 말합니다. (폐백, 연회장 미포함)</li>
-            <li><strong>원판</strong> : 예식 후 앞에 나와서 촬영하는 기념촬영입니다.</li>
-            <li><strong>스냅</strong> : 원판을 제외한 대부분의 모든 촬영입니다.</li>
-          </ul>
-        </div>
-        <div class="note-block">
-          <h4>안내사항</h4>
-          <ul>
-            <li><strong>계약금은 10만원</strong> 입니다.</li>
-            <li>원본파일은 예식 후 10일 내에 메일로 클라우드 다운로드 링크를 발송해 드립니다.</li>
-            <li>보정 및 앨범 편집 등의 후반작업은 원본을 먼저 받으시고 직접 셀렉 후에 진행합니다.</li>
-            <li>경기도 출장비 : 50,000원 (서울에 인접한 경기도, 용인, 수원, 송도까지. 그 외 지역은 문의 부탁드립니다.)</li>
-          </ul>
-        </div>
-        <!-- 보정이 무엇을 해주는지 (대표 2026-09-15).
-             바로 위 상품 카드에 「40장 색감 및 디테일 보정」 한 줄이 있어, 신부님이
-             「그래서 보정이 뭔데?」 하고 멈추는 자리가 여기다. 답을 바로 아래 붙인다.
-             ⚠ 홈에 적히면 약속이 된다. 윤곽은 셀렉 가이드(「성형 수준은 하지 않는다 ·
-               신랑·신부만」)와 어긋나지 않게 단서를 함께 적는다 -->
-        <div class="note-block full">
-          <h4>보정은 이런 것을 합니다</h4>
-          <ul>
-            <li>색감 밸런스 조정</li>
-            <li>밝기 및 컨트라스트 조정</li>
-            <li>피부 및 주름 보정</li>
-            <li>헤어 잔머리 제거</li>
-            <li>얼굴 · 몸매 윤곽 보정 <span class="note-sm">(신랑·신부, 자연스러운 정도)</span></li>
-            <li>적절한 구도와 수평 작업, 트리밍</li>
-            <li>불필요한 오브젝트 삭제</li>
-          </ul>
-        </div>
-      </div>
-      <p class="event-highlight">이벤트 참여 시 10,000원 할인 또는 앨범 1권 추가됩니다. (총 3권까지)</p>
     </div>
   </section>
 
@@ -530,7 +461,7 @@
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="config.js"></script>
-  <script defer src="main.js?v=adf2d9edb4"></script>
+  <script defer src="main.js?v=c218d220b7"></script>
   <script defer src="/analytics.js?v=406e9e1355"></script>
 </body>
 </html>

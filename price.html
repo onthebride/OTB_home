@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>본식스냅 가격 · 상품 안내 | 온더브라이드 · ONTHEBRIDE</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="apple-touch-icon" href="/assets/favicon.png" />
+  <!-- ⚠ 아래 설명·업체 정보에 적힌 숫자도 「미리 적힌 가격」이다. 상품관리에서 값을 바꾸시면
+         pgrun/pricestatic.test.mjs 가 빨개진다 — 이 파일의 숫자를 같이 바꾸고(그리고 stamp) 올린다 -->
+  <meta name="description" content="온더브라이드 본식스냅 가격 — BASIC 490,000원(신부대기실부터 예식 종료까지, 스냅·원판, 보정 40장). 2인 촬영 250,000원, 작가 지정 50,000원부터, 앨범·연회장·폐백·2부 옵션, 경기도 출장비 안내." />
+  <link rel="canonical" href="https://onthebride.com/price" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="온더브라이드" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:title" content="본식스냅 가격 · 상품 안내 | 온더브라이드" />
+  <meta property="og:description" content="BASIC 490,000원, 필요한 옵션만 더하는 구조입니다." />
+  <meta property="og:url" content="https://onthebride.com/price" />
+  <meta property="og:image" content="https://onthebride.com/assets/og/onthebride-20261012.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="스테인드글라스 창 아래의 신랑·신부 — 온더브라이드 본식스냅" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "온더브라이드 본식스냅 BASIC",
+  "serviceType": "본식스냅",
+  "url": "https://onthebride.com/price",
+  "provider": { "@id": "https://onthebride.com/#business" },
+  "areaServed": [{ "@type": "City", "name": "서울" }, { "@type": "State", "name": "경기도" }],
+  "offers": { "@type": "Offer", "price": "490000", "priceCurrency": "KRW", "url": "https://onthebride.com/price" }
+}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cthpxcgesorvtgjdgrtu.supabase.co" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Noto+Serif+KR:wght@300;400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=252db83837" />
+</head>
+<body>
+
+  <!-- ===== 가격 페이지 (2026-12-12 대표 «각 메뉴별로 나누는거는 어때? 프라이스도 나눠질테고») =====
+       홈 가운데의 「상품 가격」 칸을 통째로 이 주소로 옮겼다. 홈에는 짧은 맛보기만 남긴다(대표 «남겨서»).
+       까닭
+         · 검색: 가격만 다루는 주소·제목이 있어야 「본식스냅 가격」 같은 물음에 집혀 간다
+         · 세기: 홈의 가격 칸은 폰에서 3,362px(화면 다섯 장)이라, 칸이 절반 보여야 세는 analytics.js 가
+           **폰에서는 한 번도 못 셌다** (11/12~12/11 폰 0/638). 이제는 이 페이지를 연 수로 센다 — 시작선 2026-12-12
+       ⚠ 홈에 적히면 약속이 된다 — 여기도 같다. 홈 가격 칸에 있던 글을 그대로 옮겼고,
+         새로 쓴 것은 맨 아래 「자주 묻는 것」뿐이다. 거기도 이미 홈·블로그에 있던 말만 모았다.
+       ⚠ 옛 링크 /#pricing 은 홈이 이 주소로 넘긴다 (index.html 머리의 작은 스크립트)
+       ⚠ data-solid — 위에 어두운 히어로가 없어 머리말을 늘 진하게 둔다 (booking.html 과 같은 까닭) -->
+  <header class="site-header scrolled" id="top" data-solid>
+    <nav class="nav container">
+      <a href="/" class="brand">
+        <img src="/assets/logo-white.png" alt="온더브라이드" class="brand-logo brand-logo-light" />
+        <img src="/assets/logo-black.png" alt="온더브라이드" class="brand-logo brand-logo-dark" />
+      </a>
+      <button class="nav-toggle" aria-label="메뉴 열기">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-menu">
+        <li><a href="/#gallery">갤러리</a></li>
+        <li><a href="/reviews">후기</a></li>
+        <li><a href="/price" aria-current="page">가격</a></li>
+        <li><a href="/#event">이벤트</a></li>
+        <li><a href="/blog">블로그</a></li>
+        <li><a href="/#contact">문의</a></li>
+        <li><a href="/booking" class="nav-cta">예약하기</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- ⚠ section 에 id 를 달지 않는다 — analytics.js 가 section[id] 를 「구역」으로 세는데,
+         이 페이지는 페이지를 연 것 자체가 「가격을 봤다」 이다 -->
+  <section class="pricing section price-page">
+    <div class="container section-head center">
+      <p class="overline">PRICE</p>
+      <h1 class="section-title">본식스냅 가격</h1>
+      <p class="section-desc">상품은 단순화되어 필요한 옵션만 추가 선택 가능한 구조로 운영됩니다.</p>
+      <p class="price-asof">2026년 12월 기준</p>
+    </div>
+    <div class="container price-wrap">
+      <article class="price-card featured">
+        <p class="price-note">촬영상품</p>
+        <p class="price-name">BASIC</p>
+        <p class="price-amount" data-code="basic"><span class="price-num">490,000</span><span class="won-suffix">원</span></p>
+        <ul class="price-list">
+          <li>예식 한 시간 반 전 신부대기실부터 예식 종료까지</li>
+          <li>스냅과 원판 촬영</li>
+          <li>원본 · 보정파일 클라우드 다운로드</li>
+          <li>40장 색감 및 디테일 보정</li>
+        </ul>
+        <a href="/#contact" class="btn btn-primary full">예약 문의</a>
+        <a href="http://pf.kakao.com/_SeRsK/chat" target="_blank" rel="noopener" class="btn btn-kakao full">카톡 문의</a>
+      </article>
+      <div class="price-aside">
+        <h3>옵션 사항</h3>
+        <p class="opt-sub">Option 1</p>
+        <ul class="price-opt">
+          <li data-code="album"><span>앨범 추가 (1권당)</span><span class="opt-won">50,000원</span></li>
+          <li data-code="reception"><span>연회장 인사 촬영</span><span class="opt-won">50,000원</span></li>
+          <li data-code="pyebaek"><span>폐백 촬영</span><span class="opt-won">100,000원</span></li>
+          <li data-code="part2"><span>2부 촬영</span><span class="opt-won">100,000원</span></li>
+        </ul>
+        <ul class="opt-desc">
+          <li>호텔이나 2부 식순이 추가로 있는 경우는 “2부 촬영”을 추가하시면 됩니다.</li>
+          <li>단순 연회장 인사는 “연회장 인사 촬영”을 추가하시면 됩니다.</li>
+          <li>연회장 인사 촬영은 최대 30분으로 제한됩니다.</li>
+          <li>2부 촬영은 연회장 인사 촬영이 포함되어 있습니다.</li>
+          <li>2부 시간이 길어질 경우 추가 비용이 있을 수 있습니다.</li>
+          <li>촬영은 예식 한 시간 반 전부터입니다. 더 일찍 시작하고 싶으시면(얼리스타트) 30분당 50,000원이 추가됩니다.</li>
+        </ul>
+        <p class="opt-sub">Option 2 · 작가 옵션</p>
+        <!-- ⚠ 「50,000원」은 서버의 private.pick_rules()->>'pin_default' 와 같아야 한다.
+               어긋나면 pgrun/picksubmit.test.mjs 가 빨개진다 -->
+        <ul class="price-opt">
+          <li><span>2인 촬영</span><span class="opt-won">250,000원</span></li>
+          <li><span>작가 우선순위</span><span class="opt-won">무료</span></li>
+          <li><span>작가 지정</span><span class="opt-won">50,000원부터</span></li>
+        </ul>
+        <ul class="opt-desc">
+          <!-- ⚠ 글귀는 대표가 주신 것이다 (2026-09-16). 「반드시」·「보장」이라고 쓰지 않는다 -->
+          <li>작가 우선순위 : 원하시는 작가님을 세 분까지 순서대로 골라주세요. 가능한 맞춰드립니다.</li>
+          <li>작가 지정 : 한 분을 정하시면 그 작가님이 촬영합니다. 금액은 작가님마다 다릅니다.</li>
+          <li>2인 촬영 : 동시간대 다른 장소·방향에서 촬영할 수 있습니다.</li>
+          <li>신부대기실과 바깥쪽 혼주분들, 신랑님을 디테일하게 촬영 원하시면 2인 촬영이 좋습니다.</li>
+          <li>옵션은 전부 개별 옵션이며, 작가 지정과 2인 촬영은 둘 다 선택하시면 됩니다.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="container price-notes">
+      <div class="note-grid">
+        <div class="note-block">
+          <h4>용어 안내</h4>
+          <ul>
+            <li><strong>예식종료</strong> : 홀 안에서 기념촬영이나 다른 기타 촬영이 끝난 시점을 말합니다. (폐백, 연회장 미포함)</li>
+            <li><strong>원판</strong> : 예식 후 앞에 나와서 촬영하는 기념촬영입니다.</li>
+            <li><strong>스냅</strong> : 원판을 제외한 대부분의 모든 촬영입니다.</li>
+          </ul>
+        </div>
+        <div class="note-block">
+          <h4>안내사항</h4>
+          <ul>
+            <li><strong>계약금은 10만원</strong> 입니다.</li>
+            <li>원본파일은 예식 후 10일 내에 메일로 클라우드 다운로드 링크를 발송해 드립니다.</li>
+            <li>보정 및 앨범 편집 등의 후반작업은 원본을 먼저 받으시고 직접 셀렉 후에 진행합니다.</li>
+            <li>경기도 출장비 : 50,000원 (서울에 인접한 경기도, 용인, 수원, 송도까지. 그 외 지역은 문의 부탁드립니다.)</li>
+          </ul>
+        </div>
+        <!-- 보정이 무엇을 해주는지 (대표 2026-09-15). ⚠ 윤곽은 셀렉 가이드(「성형 수준은 하지 않는다 ·
+               신랑·신부만」)와 어긋나지 않게 단서를 함께 적는다 -->
+        <div class="note-block full">
+          <h4>보정은 이런 것을 합니다</h4>
+          <ul>
+            <li>색감 밸런스 조정</li>
+            <li>밝기 및 컨트라스트 조정</li>
+            <li>피부 및 주름 보정</li>
+            <li>헤어 잔머리 제거</li>
+            <li>얼굴 · 몸매 윤곽 보정 <span class="note-sm">(신랑·신부, 자연스러운 정도)</span></li>
+            <li>적절한 구도와 수평 작업, 트리밍</li>
+            <li>불필요한 오브젝트 삭제</li>
+          </ul>
+        </div>
+      </div>
+      <p class="event-highlight">이벤트 참여 시 10,000원 할인 또는 앨범 1권 추가됩니다. (총 3권까지) <a href="/#event">이벤트 보기 →</a></p>
+    </div>
+
+    <!-- 자주 묻는 것 — 위에 흩어져 있는 말을 물음 하나에 모은 것이다. **새 약속을 만들지 않는다.**
+         · 추가 비용: 얼리스타트(옵션 설명) · 경기도 출장비(안내사항) · 2부 연장(옵션 설명)
+         · 2인 촬영: 옵션 설명 + 블로그 「본식스냅 2인이 꼭 필요한 순간 2가지」
+         ⚠ 「그 밖에는 추가금이 없다」고 쓰지 않는다 — 그건 새 약속이다
+         ⚠ 숫자는 pricestatic 시험이 상품관리와 견준다 -->
+    <div class="container price-faq">
+      <h2 class="faq-title">자주 묻는 것</h2>
+      <div class="faq-item">
+        <h3>추가 비용은 언제 생기나요?</h3>
+        <p>위에서 고르신 옵션 말고는 이런 때 붙습니다.</p>
+        <ul>
+          <li>예식 한 시간 반 전보다 일찍 시작하실 때(얼리스타트) — <b class="faq-won">30분당 50,000원</b></li>
+          <li>서울에 인접한 경기도(용인·수원·송도까지)에서 예식하실 때 — <b class="faq-won">출장비 50,000원</b>. 그 외 지역은 문의 부탁드립니다.</li>
+          <li>2부 시간이 길어질 때 — 추가 비용이 있을 수 있습니다.</li>
+        </ul>
+      </div>
+      <div class="faq-item">
+        <h3>2인 촬영은 언제 필요한가요?</h3>
+        <p>예식장 크기보다 <b>같은 시간에 두 군데를 찍어야 하는지</b>로 정하시면 됩니다. 신부대기실과 바깥쪽 혼주분들, 신랑님을 함께 디테일하게 남기고 싶으시면 2인 촬영이 좋습니다.</p>
+        <p><a href="/blog/posts/two-photographers-when-needed">본식스냅 2인이 꼭 필요한 순간 2가지 →</a></p>
+      </div>
+    </div>
+
+    <div class="container price-cta">
+      <a href="/#contact" class="btn btn-primary">예약 문의하기</a>
+      <a href="/#gallery" class="btn btn-outline">사진 보러 가기</a>
+      <a href="/reviews" class="btn btn-outline">후기 보기</a>
+    </div>
+  </section>
+
+  <!-- ===== Footer ===== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <img src="/assets/logo-white.png" alt="온더브라이드" class="footer-logo" />
+      <p class="muted">온더브라이드 · onthebride@naver.com</p>
+      <p class="muted small"><a href="/reviews">신부님 후기</a> · 촬영을 맡겨주신 분들이 남겨주신 이야기</p>
+      <p class="muted small"><a href="/blog">블로그</a> · 본식스냅 정보와 웨딩 준비 가이드</p>
+      <p class="muted small"><a href="/rules">규정 안내</a> · <a href="/privacy">개인정보처리방침</a></p>
+      <p class="muted small">© 2013 onthebride. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <button class="to-top" id="toTop" aria-label="맨 위로">↑</button>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="/config.js"></script>
+  <script defer src="/main.js?v=c218d220b7"></script>
+  <script defer src="/analytics.js?v=406e9e1355"></script>
+</body>
+</html>

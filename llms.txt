@@ -6,6 +6,7 @@
 
 ## 주요 페이지
 - [홈](https://onthebride.com/): 스튜디오 소개·갤러리·가격·이벤트·예약 안내
+- [본식스냅 가격](https://onthebride.com/price): 상품 가격·옵션·추가 비용 안내
 - [온더브라이드 블로그](https://onthebride.com/blog): 본식스냅 정보와 웨딩 준비 가이드
 - [예약 신청](https://onthebride.com/booking): 본식스냅 예약 신청
 - [카카오톡 상담](https://pf.kakao.com/_SeRsK/chat): 예약 가능 여부·상담

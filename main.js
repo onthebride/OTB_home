@@ -58,8 +58,11 @@ if (toTop) {
 }
 
 // 로고 클릭 → 부드럽게 맨 위로
+/* ⚠ 홈(로고가 #top)에서만 붙잡는다. main.js 는 /booking · /price 도 같이 쓰는데, 거기 로고는 href="/"
+     — 홈으로 가라는 것이다(bookpage 시험 「로고를 누르면 홈으로」). 전에는 어디서나 붙잡아서
+     예약 페이지 로고를 눌러도 그 자리 맨 위로만 올라갔다 (2026-12-12 가격 페이지를 나누며 고침) */
 const brandLink = document.querySelector('.brand');
-if (brandLink) brandLink.addEventListener('click', (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+if (brandLink && (brandLink.getAttribute('href') || '').charAt(0) === '#') brandLink.addEventListener('click', (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
 // Mobile menu toggle
 const toggle = document.querySelector('.nav-toggle');

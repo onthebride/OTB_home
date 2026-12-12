@@ -211,7 +211,7 @@ function siteHeader() {
       <ul class="nav-menu">
         <li><a href="/#gallery">갤러리</a></li>
         <li><a href="/reviews">후기</a></li>
-        <li><a href="/#pricing">가격</a></li>
+        <li><a href="/price">가격</a></li>
         <li><a href="/#event">이벤트</a></li>
         <li><a href="/blog" aria-current="page">블로그</a></li>
         <li><a href="/#contact">문의</a></li>
@@ -225,7 +225,7 @@ function siteFooter() {
     <div class="blog-footer-inner">
       <p class="bf-brand">${esc(SITE.brand)} · ${esc(SITE.brandEn)}</p>
       <p class="bf-links">
-        <a href="/">홈</a> · <a href="/blog">블로그</a> · <a href="/reviews">후기</a> · <a href="/#pricing">가격</a> ·
+        <a href="/">홈</a> · <a href="/blog">블로그</a> · <a href="/reviews">후기</a> · <a href="/price">가격</a> ·
         <a href="/booking">예약</a> · <a href="${SITE.instagram}" target="_blank" rel="noopener">인스타그램</a>
       </p>
       <p class="bf-copy">© 2013 ${esc(SITE.brandEn)}. All rights reserved.</p>
@@ -498,6 +498,7 @@ ${SITE.brand}는 결혼식 본식 사진을 촬영하는 본식스냅 스튜디�
 
 ## 주요 페이지
 - [홈](${SITE.origin}/): 스튜디오 소개·갤러리·가격·이벤트·예약 안내
+- [본식스냅 가격](${SITE.origin}/price): 상품 가격·옵션·추가 비용 안내
 - [${SITE.blogName}](${SITE.origin}/blog): ${SITE.tagline}
 - [예약 신청](${SITE.origin}/booking): 본식스냅 예약 신청
 - [카카오톡 상담](${SITE.kakao}): 예약 가능 여부·상담
@@ -571,6 +572,9 @@ function build() {
        홈의 끝이라 화면 맨 위로 올라올 수가 없어 손님이 못 찾으셨다.
        돈이 들어오는 길이라 높게 둔다 */
     { loc: SITE.origin + '/booking', pri: '0.9', lastmod: '2026-09-01' },
+    /* 가격 (2026-12-12 신설). 홈 가운데 칸이던 것을 제 페이지로 뺐다 — 「본식스냅 가격」 같은 물음에 집혀 갈 주소.
+       ⚠ 가격을 바꾸면 lastmod 도 그날로 */
+    { loc: SITE.origin + '/price', pri: '0.9', lastmod: '2026-12-12' },
     { loc: SITE.origin + '/blog', pri: '0.8', lastmod: posts[0] && (posts[0].updated || posts[0].date) },
     ...posts.map((p) => ({ loc: `${SITE.origin}/blog/posts/${p.slug}`, pri: '0.7', lastmod: p.updated || p.date })),
   ];
