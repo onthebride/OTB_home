@@ -227,6 +227,9 @@ body {
 }
 .pt-kakao:active { opacity: .85; }
 
+/* 계약사항 받기 (2026-12-13) — 폰에서 「있 / 어요」 처럼 낱말 가운데서 꺾이지 않게 */
+#contractCard .pt-sub { word-break: keep-all; }
+
 @media (max-width: 420px) {
   .pt-row2 { grid-template-columns: 1fr; }
   .pt-info { grid-template-columns: 76px 1fr; }

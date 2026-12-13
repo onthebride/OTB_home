@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>온더브라이드 · 계약사항</title>
+  <!-- 손님 한 분의 예약이 든 자리 — 검색에 안 나오게 (portal 과 같다) -->
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <!-- 글꼴 주소는 portal 과 한 글자도 같게 — 내 예약 확인에서 받은 것을 그대로 다시 쓴다 (fonts.test) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="contract.css?v=815dc0f098" />
+</head>
+<body>
+  <header class="ct-bar">
+    <a class="ct-back" id="backLink" href="portal">← 내 예약 확인</a>
+  </header>
+
+  <main class="ct-wrap">
+    <!-- 만드는 중 -->
+    <section class="ct-msg" id="loadCard">
+      <p>계약사항을 만드는 중이에요…</p>
+    </section>
+
+    <!-- 못 만들 때 — 글은 contract.js 가 고른다 -->
+    <section class="ct-msg" id="errCard" hidden>
+      <h1 id="errTitle">예약 링크를 확인해 주세요</h1>
+      <p id="errText">카카오톡으로 보내드린 내 예약 확인 링크로 들어와 주세요.</p>
+      <a class="ct-kakao" href="http://pf.kakao.com/_pxeNAn/chat" target="_blank" rel="noopener">카카오톡 채널 문의</a>
+    </section>
+
+    <div id="ctMain" hidden>
+      <section class="ct-head">
+        <p class="ct-eyebrow">ONTHEBRIDE</p>
+        <h1 class="ct-title">계약사항</h1>
+        <p class="ct-sub">예약 내용과 규정을 한 파일(PDF)로 받아 두실 수 있어요.</p>
+        <button type="button" class="ct-save" id="saveBtn" disabled>PDF 만드는 중…</button>
+        <p class="ct-hint" id="saveHint"></p>
+      </section>
+      <!-- 미리보기 = PDF 에 들어가는 쪽 그림 그대로 -->
+      <div class="ct-pages" id="pages"></div>
+      <p class="ct-hint ct-hint-foot">페이지를 길게 누르면 사진으로도 저장할 수 있어요.</p>
+    </div>
+  </main>
+
+  <!-- A4 쪽을 그리는 자리 — 화면 밖. 여기를 그림으로 찍는다 -->
+  <div class="cd-stage" id="stage" aria-hidden="true"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="html2canvas.min.js?v=b987dc0cc6"></script>
+  <script src="contract.js?v=f2449dab59"></script>
+</body>
+</html>

@@ -191,6 +191,10 @@ function render() {
   ];
   $('stepsBox').innerHTML = steps.map(([t, d]) => `<li><span class="st">${t}</span><span class="sd">${d}</span></li>`).join('');
 
+  // 계약사항 받기 — 취소된 예약은 숨긴다 (만드는 쪽 contract.js 도 취소면 안 만든다)
+  $('contractCard').hidden = info.status === '취소';
+  $('contractBtn').href = isDemo ? 'contract?demo=1' : `contract?b=${bookingId}`;
+
   // 설문 — 예식 한 달 전부터 연다. 그 전엔 잠가두고 언제부터인지 알려준다
   // (예약하자마자 써야 하냐는 문의가 잦았다. 일찍 쓰면 그때 가서 다 바뀐다)
   const surveyBtn = $('surveyBtn');

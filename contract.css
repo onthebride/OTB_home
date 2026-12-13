@@ -1,0 +1,104 @@
+/* ===== 계약사항 받기 (2026-12-13) =====
+   ct-* = 폰 화면 (portal 과 같은 색) · cd-* = PDF 에 들어가는 A4 쪽 (화면 밖에서 그려 그림으로 찍는다) */
+:root {
+  --ink: #2b2724;
+  --ink-soft: #6b635c;
+  --paper: #fffdfa;
+  --line: #e7ded3;
+  --gold: #b08d57;
+  --gold-deep: #97743f;
+}
+/* ⚠ 아이폰은 넓은 상자의 글자를 제멋대로 키운다(text autosizing) — 화면 밖 794px 쪽이 그 대상이 된다 */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  color: var(--ink);
+  background: #f6f1ea;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* ── 폰 화면 ── */
+.ct-bar { padding: 14px 16px 0; max-width: 560px; margin: 0 auto; }
+.ct-back { color: var(--ink-soft); font-size: .88rem; text-decoration: none; }
+.ct-wrap { max-width: 560px; margin: 0 auto; padding: 10px 16px 40px; }
+.ct-msg { text-align: center; padding: 48px 20px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; margin-top: 16px; }
+.ct-msg h1 { font-family: 'Noto Serif KR', serif; font-size: 1.2rem; margin-bottom: 10px; }
+.ct-msg p { color: var(--ink-soft); font-size: .92rem; }
+.ct-kakao { display: inline-block; margin-top: 18px; background: #fee500; color: #3c1e1e; text-decoration: none;
+  font-weight: 600; font-size: .9rem; border-radius: 8px; padding: 10px 18px; }
+.ct-head { text-align: center; padding: 12px 0 18px; }
+.ct-eyebrow { letter-spacing: .4em; font-size: .68rem; color: var(--gold-deep); font-weight: 500; }
+.ct-title { font-family: 'Noto Serif KR', serif; font-size: 1.5rem; font-weight: 600; margin: 6px 0 6px; }
+.ct-sub { color: var(--ink-soft); font-size: .92rem; margin-bottom: 16px; }
+.ct-save { display: block; width: 100%; background: var(--ink); color: #fff; border: none; border-radius: 8px;
+  padding: 14px 20px; font-size: 1rem; font-weight: 500; font-family: inherit; cursor: pointer; }
+.ct-save:active { opacity: .85; }
+.ct-save[disabled] { background: #cfc8bf; cursor: default; }
+.ct-hint { color: var(--ink-soft); font-size: .82rem; margin-top: 10px; line-height: 1.6; word-break: keep-all; }
+.ct-hint:empty { display: none; }
+.ct-hint b { color: var(--ink); }
+.ct-hint-foot { text-align: center; margin-top: 4px; }
+.ct-pages { display: flex; flex-direction: column; gap: 14px; }
+.ct-pages img { display: block; width: 100%; height: auto; background: #fff; border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 18px rgba(0,0,0,.06); -webkit-touch-callout: default; }
+
+/* ── A4 쪽 (794 × 1123 = 96dpi 의 A4) ── */
+/* 화면 밖에 둔다. ⚠ opacity·visibility 로 숨기면 찍은 그림도 비어 버린다 — 자리만 옮긴다 */
+.cd-stage { position: absolute; left: -10000px; top: 0; width: 794px; }
+.cd-page {
+  width: 794px; height: 1123px; background: #fff; color: #2b2724;
+  padding: 58px 64px 0; display: flex; flex-direction: column;
+  font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-size: 12.5px; line-height: 1.68; word-break: keep-all; overflow-wrap: anywhere;
+}
+.cd-page + .cd-page { margin-top: 20px; }
+.cd-body { flex: 1; overflow: hidden; }
+.cd-measure .cd-body { flex: none; overflow: visible; }
+.cd-foot { height: 52px; flex: none; display: flex; justify-content: space-between; align-items: center;
+  border-top: 1px solid #e7ded3; color: #8a8178; font-size: 10.5px; }
+
+.cd-top { text-align: center; padding-bottom: 18px; margin-bottom: 22px; border-bottom: 2px solid #2b2724; }
+.cd-logo { height: 30px; display: block; margin: 0 auto 14px; }
+.cd-title { font-family: 'Noto Serif KR', serif; font-size: 25px; font-weight: 600; line-height: 1.3; }
+.cd-issued { margin-top: 6px; color: #8a8178; font-size: 11px; }
+
+.cd-sec { margin-bottom: 24px; }
+.cd-h { font-family: 'Noto Serif KR', serif; font-size: 15px; font-weight: 600; margin-bottom: 9px;
+  padding-left: 9px; border-left: 3px solid #b08d57; line-height: 1.35; }
+.cd-lead { color: #6b635c; font-size: 11.5px; margin: -3px 0 4px; }
+
+/* 계약 정보 — 두 쌍씩 */
+.cd-info { display: grid; grid-template-columns: 92px 1fr 92px 1fr; border-top: 1px solid #d9cfc2; }
+.cd-info dt, .cd-info dd { padding: 7px 10px; border-bottom: 1px solid #ece5db; }
+.cd-info dt { background: #faf7f2; color: #6b635c; font-size: 11.5px; }
+.cd-info dd { font-weight: 500; }
+.cd-info .wide { grid-column: 2 / 5; }
+
+/* 상품 · 금액 */
+.cd-tbl { width: 100%; border-collapse: collapse; border-top: 1px solid #d9cfc2; }
+.cd-tbl th, .cd-tbl td { padding: 7px 10px; border-bottom: 1px solid #ece5db; text-align: left; vertical-align: top; }
+.cd-tbl thead th { background: #faf7f2; color: #6b635c; font-size: 11.5px; font-weight: 500; }
+.cd-tbl .kind { width: 72px; color: #6b635c; font-size: 11.5px; }
+.cd-tbl .amt { width: 150px; text-align: right; white-space: nowrap; font-weight: 500; }
+.cd-tbl .nm { font-weight: 500; }
+.cd-tbl .ds { display: block; color: #8a8178; font-size: 11px; font-weight: 400; line-height: 1.55; margin-top: 1px; }
+.cd-tbl .minus { color: #b5462f; }
+.cd-tbl .free { color: #2f7d4f; }
+.cd-tbl tr.sum th, .cd-tbl tr.sum td { border-top: 1.5px solid #2b2724; font-weight: 700; font-size: 13.5px; }
+.cd-tbl tr.pay th { color: #6b635c; font-weight: 500; font-size: 11.5px; }
+.cd-paid { display: inline-block; margin-left: 6px; font-size: 10.5px; font-weight: 500; border-radius: 4px; padding: 0 6px; }
+.cd-paid.ok { color: #2f7d4f; background: #e7f3ec; }
+.cd-paid.wait { color: #b5462f; background: #f7e0da; }
+.cd-note { margin-top: 8px; color: #6b635c; font-size: 11.5px; }
+
+/* 규정 — rules.html 의 #rulesSource 를 그대로 옮겨 온다 */
+.cd-rule { margin-bottom: 10px; }
+.cd-rule h4 { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+.cd-rule p { margin-bottom: 4px; }
+.cd-rule ul { margin: 2px 0 6px 18px; }
+.cd-rule li { margin-bottom: 1px; }
+.cd-rule strong { font-weight: 700; }
+.cd-sign { margin-top: 22px; padding-top: 14px; border-top: 1px solid #d9cfc2; text-align: right; color: #2b2724; font-size: 12px; line-height: 1.7; }
