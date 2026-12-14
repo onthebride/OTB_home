@@ -138,7 +138,8 @@ img { max-width: 100%; height: auto; display: block; }
 .post-tldr p:last-child { margin: 0; font-size: 1.02rem; line-height: 1.7; }
 
 .post-body { font-size: 1.04rem; }
-.post-body h2 { font-family: var(--kserif); font-weight: 600; font-size: 1.5rem; margin: 46px 0 16px; padding-top: 6px; line-height: 1.4; }
+.post-body h2 { font-family: var(--kserif); font-weight: 600; font-size: 1.5rem; margin: 46px 0 16px; padding-top: 6px; line-height: 1.4;
+  word-break: keep-all; /* 「…대표 지정 / 만」 처럼 낱말 가운데서 안 접히게 (12/13) */ }
 .post-body h3 { font-family: var(--kserif); font-weight: 600; font-size: 1.2rem; margin: 32px 0 12px; }
 .post-body h4 { font-weight: 700; font-size: 1.04rem; margin: 24px 0 10px; }
 .post-body p { margin: 0 0 20px; }

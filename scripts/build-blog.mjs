@@ -228,7 +228,7 @@ function siteFooter() {
         <a href="/">홈</a> · <a href="/blog">블로그</a> · <a href="/reviews">후기</a> · <a href="/price">가격</a> ·
         <a href="/booking">예약</a> · <a href="${SITE.instagram}" target="_blank" rel="noopener">인스타그램</a>
       </p>
-      <p class="bf-copy">© 2013 ${esc(SITE.brandEn)}. All rights reserved.</p>
+      <p class="bf-copy">© 2014 ${esc(SITE.brandEn)}. All rights reserved.</p>
     </div>
   </footer>
   <script>(function(){var t=document.querySelector('.nav-toggle'),m=document.querySelector('.nav-menu');if(t&&m){t.addEventListener('click',function(){m.classList.toggle('open');});m.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){m.classList.remove('open');});});}})();</script>`;
@@ -276,7 +276,8 @@ function renderPost(post, allPosts) {
     description: post.description,
     datePublished: post.date,
     dateModified: post.updated || post.date,
-    author: { '@type': 'Organization', name: SITE.brand, url: SITE.origin },
+    /* 글은 모두 대표 1인칭이라 사람으로 둔다. 이름은 안 쓴다 (대표 2026-12-13 «대표는 그냥 대표로») */
+    author: { '@type': 'Person', name: SITE.brand + ' 대표', jobTitle: '대표', worksFor: { '@type': 'Organization', name: SITE.brand, url: SITE.origin } },
     publisher: { '@type': 'Organization', name: SITE.brand, logo: { '@type': 'ImageObject', url: abs(SITE.logo) } },
     mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
     image: abs(post.cover || SITE.ogDefault),
@@ -565,7 +566,7 @@ function build() {
     { loc: SITE.origin + '/', pri: '1.0' },
     // 블로그 밖 정적 페이지. 이 스크립트가 sitemap.xml 을 통째로 덮어쓰므로 여기 없으면 재빌드 때 사라짐.
     // ※ /rules 는 검색 비노출(noindex) 정책이라 일부러 넣지 않음.
-    { loc: SITE.origin + '/privacy', pri: '0.3', lastmod: '2026-08-10' },
+    { loc: SITE.origin + '/privacy', pri: '0.3', lastmod: '2026-08-17' },
     // 신부님 후기 모아보기 (2026-08-27 신설). 내용은 DB 에서 오지만 주소는 고정이라 여기 적어둔다
     { loc: SITE.origin + '/reviews', pri: '0.7', lastmod: '2026-08-27' },
     /* 예약신청 (2026-09-01 신설). 홈 맨 끝 섹션이던 것을 제 페이지로 뺐다 —
