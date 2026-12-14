@@ -249,8 +249,11 @@ function surveyCtl(body, surveys) {
 /* 들어올 때마다 차례를 섞는다 (대표 2026-08-30 «나오는거 랜덤으로 나오게 해줄 수 있어?»).
    맨 위 열 개만 보고 나가시는 분이 많은데, 늘 같은 열 개만 보이면 나머지는 아무도 안 본다.
 
-   ⚠ 서버에서 섞으면 안 된다. 열 개씩 쪽을 나눠 보여주는데, 쪽을 넘길 때마다 다시 섞이면
-     같은 후기가 두 번 나오거나 아예 안 나온다. **들어올 때 한 번만** 섞고 그 차례를 쭉 쓴다.
+   ⚠ 쪽을 넘길 때마다 다시 섞으면 같은 후기가 두 번 나오거나 아예 안 나온다.
+     **들어올 때 한 번만** 섞고 그 차례를 쭉 쓴다.
+   ⚠ 2026-12-14 부터는 서버(api/reviews.js)가 페이지를 만들 때 한 번 섞어 자료째 싣는다.
+     그때는 여기서 다시 섞지 않는다 — 섞으면 처음 보인 카드가 눈앞에서 한 번 바뀐다.
+     이 함수는 서버가 자료를 못 실었을 때(DB 를 못 읽음) 브라우저가 직접 불러오는 길에서만 쓴다.
    ⚠ 견주는 함수에 난수를 주는 흔한 수법은 고르게 안 섞인다 — 앞쪽 것이 앞에 남는다.
      피셔–예이츠로 뒤에서부터 하나씩 뽑아 바꾼다 */
 function shuffle(rows) {
@@ -297,8 +300,28 @@ if (typeof window.addEventListener === 'function') {
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(measureTags, 150); });
 }
 
+/* 서버가 페이지에 실어 보낸 후기 (2026-12-14, 대표 «1, 2, 3, 가자» 의 ③).
+   검색 로봇·AI 가 후기를 읽게 서버가 카드를 HTML 에 이미 그려 보낸다. 여기서는 같은 자료로
+   같은 모양을 다시 그려 단추(쪽 넘기기·예식장 고르기)를 살린다 — 눈에 보이는 것은 안 바뀐다.
+   자료가 없거나 깨졌으면 null → 예전처럼 DB 에서 직접 불러온다 */
+function embedded() {
+  const el = document.getElementById('rvData');
+  if (!el) return null;
+  try {
+    const d = JSON.parse(el.textContent);
+    return Array.isArray(d) ? d : null;
+  } catch (_) { return null; }
+}
+
 (async function load() {
   const body = $('rvBody');
+  const pre = embedded();
+  if (pre) {
+    if (!pre.length) { body.innerHTML = '<p class="rv-empty">아직 올라온 후기가 없습니다.</p>'; return; }
+    rvAll = pre;                 // 서버가 섞은 차례 그대로
+    renderReviews();
+    return;
+  }
   if (!sb) { body.innerHTML = '<p class="rv-empty">후기를 불러오지 못했습니다.</p>'; return; }
   const { data, error } = await sb.rpc('reviews_public');
   if (error || !Array.isArray(data)) {

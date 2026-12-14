@@ -5,9 +5,34 @@
     {
       "source": "/cal/:f",
       "destination": "/api/cal?f=:f"
+    },
+    {
+      "source": "/reviews",
+      "destination": "/api/reviews"
     }
   ],
+  "redirects": [
+    {
+      "source": "/reviews.html",
+      "destination": "/reviews",
+      "permanent": true
+    }
+  ],
+  "functions": {
+    "api/reviews.js": {
+      "includeFiles": "reviews-shell.html"
+    }
+  },
   "headers": [
+    {
+      "source": "/reviews-shell",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
     {
       "source": "/config.js",
       "headers": [
