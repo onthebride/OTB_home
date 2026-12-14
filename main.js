@@ -72,7 +72,7 @@ menu.querySelectorAll('a').forEach((a) =>
   a.addEventListener('click', () => menu.classList.remove('open'))
 );
 
-// 앵커 진입 보정 (#event 등)
+// 앵커 진입 보정 (#contact 등 — 가격·갤러리·이벤트는 2026-12 에 제 페이지로 갔다)
 // 위쪽 갤러리(비동기 DB 렌더)·인스타 임베드가 뒤늦게 커지면서 목표 섹션이
 // 아래로 밀려, 직접 링크로 들어오면 "그 위 섹션"이 보이는 문제를 보정한다.
 // 콘텐츠가 자리잡을 때까지 여러 번 다시 정렬하되, 사용자가 스크롤을 시작하면 멈춘다.

@@ -417,9 +417,11 @@ html.no-pull, html.no-pull body { overscroll-behavior: none; }
 .event-badge { margin-top: 14px; font-size: 1.05rem; color: var(--ink); }
 .event-badge strong { color: var(--gold-deep); font-weight: 600; }
 .event-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-.event-card { background: var(--cream); border: 1px solid var(--line); border-radius: var(--radius); padding: 40px 36px; }
+/* keep-all — 폰에서 「확인하/기」처럼 낱말 가운데서 접히지 않게 (2026-12-14 /event 로 옮기며) */
+.event-card { background: var(--cream); border: 1px solid var(--line); border-radius: var(--radius); padding: 40px 36px; word-break: keep-all; }
 .event-num { font-family: var(--serif); font-size: 1.9rem; color: var(--gold); font-weight: 600; }
-.event-card h3 { font-family: var(--kserif); font-size: 1.4rem; font-weight: 600; margin: 6px 0 14px; }
+/* 2026-12-14 이벤트가 제 페이지(/event)로 가며 h1 아래가 되어 h3 → h2 */
+.event-card h2 { font-family: var(--kserif); font-size: 1.4rem; font-weight: 600; margin: 6px 0 14px; }
 .event-card > p { color: var(--ink-soft); font-size: 1rem; }
 .event-how { background: var(--paper); border-left: 3px solid var(--gold); border-radius: 2px; padding: 16px 18px; margin: 18px 0; }
 .how-label { font-family: var(--sans); font-size: .76rem; font-weight: 600; letter-spacing: .08em; color: var(--gold-deep); text-transform: uppercase; margin-bottom: 6px; }
@@ -433,9 +435,20 @@ html.no-pull, html.no-pull body { overscroll-behavior: none; }
 .how-title span { display: inline-block; margin-top: 4px; font-size: .88rem; color: var(--ink-soft); }
 .event-cond { font-size: .87rem; color: var(--ink-soft); line-height: 1.75; }
 .event-foot { text-align: center; margin-top: 40px; color: var(--ink-soft); font-size: .96rem; max-width: 720px; margin-left: auto; margin-right: auto; }
+/* 이벤트 제 페이지 (/event, 2026-12-14) — 위에 어두운 히어로가 없어 머리말 높이만큼 내린다 (.price-page 와 같은 값) */
+.event.event-page { padding-top: clamp(124px, 16vw, 164px); }
+/* 홈 이벤트 맛보기 — 카드 한 장에 두 줄과 단추 하나. 조건은 /event 에서 */
+.peek-events { list-style: none; margin: 0 0 26px; }
+.peek-events li { display: flex; align-items: baseline; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.peek-events li:first-child { padding-top: 0; }
+.peek-events .event-num { flex: none; font-size: 1.5rem; }
+.peek-events li > span:last-child { color: var(--ink-soft); font-size: .95rem; line-height: 1.65; word-break: keep-all; }
+.peek-events b { display: block; font-family: var(--kserif); font-size: 1.12rem; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
 
 @media (max-width: 860px) {
   .event-grid { grid-template-columns: 1fr; }
+  /* 폰에서 글 칸이 너무 좁지 않게 — 안쪽 여백을 줄인다 */
+  .event-card { padding: 30px 22px; }
 }
 
 /* ===== Contact ===== */

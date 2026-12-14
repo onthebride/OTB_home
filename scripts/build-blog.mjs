@@ -212,7 +212,7 @@ function siteHeader() {
         <li><a href="/gallery">갤러리</a></li>
         <li><a href="/reviews">후기</a></li>
         <li><a href="/price">가격</a></li>
-        <li><a href="/#event">이벤트</a></li>
+        <li><a href="/event">이벤트</a></li>
         <li><a href="/blog" aria-current="page">블로그</a></li>
         <li><a href="/#contact">문의</a></li>
         <li><a href="/booking" class="nav-cta">예약하기</a></li>
@@ -502,6 +502,7 @@ ${SITE.brand}는 결혼식 본식 사진을 촬영하는 본식스냅 스튜디�
 - [홈](${SITE.origin}/): 스튜디오 소개·갤러리·가격·이벤트·예약 안내
 - [본식스냅 가격](${SITE.origin}/price): 상품 가격·옵션·추가 비용 안내
 - [본식스냅 갤러리](${SITE.origin}/gallery): 예식장별 본식스냅 사진
+- [본식스냅 이벤트](${SITE.origin}/event): 짝궁·후기 이벤트 — 이벤트마다 10,000원 할인 또는 앨범 1권 추가
 - [${SITE.blogName}](${SITE.origin}/blog): ${SITE.tagline}
 - [예약 신청](${SITE.origin}/booking): 본식스냅 예약 신청
 - [카카오톡 상담](${SITE.kakao}): 예약 가능 여부·상담
@@ -580,6 +581,8 @@ function build() {
     { loc: SITE.origin + '/price', pri: '0.9', lastmod: '2026-12-12' },
     // 갤러리 제 페이지 (2026-12-14). 사진은 늘 바뀌지만 lastmod 는 페이지를 연 날로 둔다
     { loc: SITE.origin + '/gallery', pri: '0.8', lastmod: '2026-12-14' },
+    // 이벤트 제 페이지 (2026-12-14). ⚠ 이벤트 내용을 바꾸면 lastmod 도 그날로
+    { loc: SITE.origin + '/event', pri: '0.6', lastmod: '2026-12-14' },
     { loc: SITE.origin + '/blog', pri: '0.8', lastmod: posts[0] && (posts[0].updated || posts[0].date) },
     ...posts.map((p) => ({ loc: `${SITE.origin}/blog/posts/${p.slug}`, pri: '0.7', lastmod: p.updated || p.date })),
   ];

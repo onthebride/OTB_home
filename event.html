@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>본식스냅 이벤트 · 할인 또는 앨범 추가 | 온더브라이드 · ONTHEBRIDE</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="apple-touch-icon" href="/assets/favicon.png" />
+  <meta name="description" content="온더브라이드 이벤트 — 짝궁 이벤트·후기 이벤트마다 10,000원 할인 또는 앨범 1권이 추가됩니다. 참여는 예약 후 보내드리는 ‘내 예약 확인하기’ 페이지에서 하실 수 있습니다." />
+  <link rel="canonical" href="https://onthebride.com/event" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="온더브라이드" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:title" content="본식스냅 이벤트 | 온더브라이드" />
+  <meta property="og:description" content="이벤트마다 10,000원 할인 또는 앨범 1권이 추가됩니다." />
+  <meta property="og:url" content="https://onthebride.com/event" />
+  <meta property="og:image" content="https://onthebride.com/assets/og/onthebride-20261012.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="스테인드글라스 창 아래의 신랑·신부 — 온더브라이드 본식스냅" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cthpxcgesorvtgjdgrtu.supabase.co" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Noto+Serif+KR:wght@300;400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=d96bc1a463" />
+</head>
+<body>
+
+  <!-- ===== 이벤트 페이지 (2026-12-14 대표 «갤러리 이벤트 다 페이지 분리해도 되지?») =====
+       홈 가운데의 「진행 중인 이벤트」 칸을 통째로 이 주소로 옮겼다. 홈에는 짧은 맛보기만 남긴다.
+       까닭
+         · 검색: 이벤트만 다루는 주소·제목이 있어야 「본식스냅 이벤트」 같은 물음에 집혀 간다
+         · 세기: 홈의 이벤트 칸은 폰에서 길어서, 칸이 절반 보여야 세는 analytics.js 가
+           **폰에서는 거의 못 셌다** (11/14~12/13 폰 2 · 컴퓨터 66). 이제는 이 페이지를 연 수로 센다 — 시작선 2026-12-14
+       ⚠ 홈에 적히면 약속이 된다 — 여기도 같다. 홈 이벤트 칸의 글을 한 글자도 안 바꾸고 옮겼다.
+         새로 쓴 것은 h1 「본식스냅 이벤트」(옛 제목 「진행 중인 이벤트」)와 맨 아래 단추뿐이다.
+         이벤트 조건을 바꾸시면 내 예약 확인 페이지(portal.html)의 짝꿍·후기 안내도 같이 본다
+       ⚠ 옛 링크 /#event 는 홈이 이 주소로 넘긴다 (index.html 머리의 작은 스크립트)
+       ⚠ DB 에서 받아 오는 것이 없어 supabase-js 를 싣지 않는다 (main.js 는 sb 가 없으면 가격·갤러리를 건너뛴다)
+       ⚠ data-solid — 위에 어두운 히어로가 없어 머리말을 늘 진하게 둔다 (booking·price·gallery 와 같은 까닭) -->
+  <header class="site-header scrolled" id="top" data-solid>
+    <nav class="nav container">
+      <a href="/" class="brand">
+        <img src="/assets/logo-white.png" alt="온더브라이드" class="brand-logo brand-logo-light" />
+        <img src="/assets/logo-black.png" alt="온더브라이드" class="brand-logo brand-logo-dark" />
+      </a>
+      <button class="nav-toggle" aria-label="메뉴 열기">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-menu">
+        <li><a href="/gallery">갤러리</a></li>
+        <li><a href="/reviews">후기</a></li>
+        <li><a href="/price">가격</a></li>
+        <li><a href="/event" aria-current="page">이벤트</a></li>
+        <li><a href="/blog">블로그</a></li>
+        <li><a href="/#contact">문의</a></li>
+        <li><a href="/booking" class="nav-cta">예약하기</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- ⚠ section 에 id 를 달지 않는다 — analytics.js 가 section[id] 를 「구역」으로 세는데,
+         이 페이지는 페이지를 연 것 자체가 「이벤트를 봤다」 이다 (price·gallery 와 같다) -->
+  <section class="event section event-page">
+    <div class="container section-head center">
+      <p class="overline">EVENT</p>
+      <h1 class="section-title">본식스냅 이벤트</h1>
+      <p class="section-desc">이벤트는 짝궁, 후기 두 가지가 있습니다.</p>
+      <p class="event-badge">각 이벤트당 <strong>10,000원 할인</strong> 또는 <strong>앨범 1권</strong>이 추가됩니다.</p>
+    </div>
+    <div class="container event-grid">
+      <article class="event-card">
+        <span class="event-num">01</span>
+        <h2>짝궁 이벤트</h2>
+        <p>예식이 끝나지 않은 예비 신랑신부님과 짝궁을 맺으시면 됩니다. 짝궁은 <b>두 분까지</b> 맺으실 수 있고, 한 분마다 혜택이 하나씩 추가됩니다. 단, 두 분과 맺으시려면 그중 한 분은 <b>예약 후 일주일 이내</b>인 신규 예약 고객이어야 하며, 순서는 상관없습니다.</p>
+        <div class="event-how">
+          <p class="how-label">참여방법</p>
+          <p>예약 후 보내드리는 <b>‘내 예약 확인하기’</b> 페이지에서 짝궁 이벤트에 상대방의 예식일·계약자 성함을 입력해 신청하세요! 상대방이 페이지에서 확인하면 매칭됩니다. (혜택은 앨범/할인 중 선택)</p>
+        </div>
+        <p class="event-cond">※ 짝궁 신청은 ‘내 예약 확인하기’ 페이지에서만 가능하며, 양쪽 매칭 후 관리자 승인 시 적용됩니다. 한쪽이 예약을 취소하면 짝궁 혜택은 양쪽 모두 해제됩니다.</p>
+      </article>
+      <article class="event-card">
+        <span class="event-num">02</span>
+        <h2>후기 이벤트</h2>
+        <p>계약후기 또는 촬영후기 등을 블로그나 웨딩카페, SNS 등에 포스팅해 주시면 됩니다.</p>
+        <div class="event-how">
+          <p class="how-label">참여방법</p>
+          <p>블로그·웨딩카페·SNS에 후기를 올리시고, <b>‘내 예약 확인하기’</b> 페이지에서 후기 링크를 등록해 주세요! (혜택은 앨범/할인 중 선택)</p>
+          <!-- 대표 2026-09-06 «제목에 예식장 이름이랑 온더브라이드 이름 넣어서 후기 써달라고».
+               검색으로 찾아오시는 분들이 보려면 제목에 그 둘이 있어야 한다 -->
+          <p class="how-title">글 제목에 <b>예식장 이름</b>과 <b>온더브라이드</b>를 함께 넣어주세요.<br />
+            <span>예) 아펠가모 광화문 본식스냅 온더브라이드 후기</span></p>
+        </div>
+        <p class="event-cond">※ 후기 등록은 ‘내 예약 확인하기’ 페이지에서만 가능하며, 관리자 승인 시 적용됩니다.</p>
+        <p class="event-cond"><a href="/reviews">먼저 촬영하신 신부님들의 후기 보기 →</a></p>
+      </article>
+    </div>
+    <p class="container event-foot">예약 후 보내드리는 ‘내 예약 확인하기’ 페이지에서 예약 내용·진행 상황·이벤트 참여를 예식 후 작업이 끝날 때까지 언제든 확인하실 수 있습니다. 😊</p>
+    <div class="container price-cta">
+      <a href="/#contact" class="btn btn-primary">예약 문의하기</a>
+      <a href="/price" class="btn btn-outline">가격 보기</a>
+      <a href="/gallery" class="btn btn-outline">사진 보러 가기</a>
+    </div>
+  </section>
+
+  <!-- ===== Footer ===== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <img src="/assets/logo-white.png" alt="온더브라이드" class="footer-logo" />
+      <p class="muted">온더브라이드 · onthebride@naver.com</p>
+      <p class="muted small"><a href="/reviews">신부님 후기</a> · 촬영을 맡겨주신 분들이 남겨주신 이야기</p>
+      <p class="muted small"><a href="/blog">블로그</a> · 본식스냅 정보와 웨딩 준비 가이드</p>
+      <p class="muted small"><a href="/rules">규정 안내</a> · <a href="/privacy">개인정보처리방침</a></p>
+      <p class="muted small">© 2014 onthebride. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <button class="to-top" id="toTop" aria-label="맨 위로">↑</button>
+
+  <script defer src="/config.js"></script>
+  <script defer src="/main.js?v=f8e7ef5fe7"></script>
+  <script defer src="/analytics.js?v=406e9e1355"></script>
+</body>
+</html>
