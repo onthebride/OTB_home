@@ -209,7 +209,7 @@ function siteHeader() {
       <a href="/" class="brand"><img src="${SITE.logo}" alt="${attr(SITE.brand)}" class="brand-logo brand-logo-dark" /></a>
       <button class="nav-toggle" aria-label="메뉴 열기"><span></span><span></span><span></span></button>
       <ul class="nav-menu">
-        <li><a href="/#gallery">갤러리</a></li>
+        <li><a href="/gallery">갤러리</a></li>
         <li><a href="/reviews">후기</a></li>
         <li><a href="/price">가격</a></li>
         <li><a href="/#event">이벤트</a></li>
@@ -346,7 +346,8 @@ function renderPost(post, allPosts) {
       <ul>${related.map((p) => `<li><a href="/blog/posts/${p.slug}">${esc(p.title)}</a></li>`).join('')}</ul>
     </section>` : '';
   // 하단 사진 그리드 + 갤러리(해당 예식장으로 검색된 채) 보러가기
-  const galleryLink = post.venue ? `/?g=${encodeURIComponent(post.venue)}#gallery` : '/#gallery';
+  // 갤러리는 제 페이지(/gallery, 2026-12-14). 옛 /?g=…#gallery 는 홈이 넘겨 주지만 처음부터 바로 건다
+  const galleryLink = post.venue ? `/gallery?g=${encodeURIComponent(post.venue)}` : '/gallery';
   const photosHtml = (post.grid && post.grid.length) ? `
       <section class="post-photos">
         <h2>${esc(post.venue || '')} 사진</h2>
@@ -500,6 +501,7 @@ ${SITE.brand}는 결혼식 본식 사진을 촬영하는 본식스냅 스튜디�
 ## 주요 페이지
 - [홈](${SITE.origin}/): 스튜디오 소개·갤러리·가격·이벤트·예약 안내
 - [본식스냅 가격](${SITE.origin}/price): 상품 가격·옵션·추가 비용 안내
+- [본식스냅 갤러리](${SITE.origin}/gallery): 예식장별 본식스냅 사진
 - [${SITE.blogName}](${SITE.origin}/blog): ${SITE.tagline}
 - [예약 신청](${SITE.origin}/booking): 본식스냅 예약 신청
 - [카카오톡 상담](${SITE.kakao}): 예약 가능 여부·상담
@@ -576,6 +578,8 @@ function build() {
     /* 가격 (2026-12-12 신설). 홈 가운데 칸이던 것을 제 페이지로 뺐다 — 「본식스냅 가격」 같은 물음에 집혀 갈 주소.
        ⚠ 가격을 바꾸면 lastmod 도 그날로 */
     { loc: SITE.origin + '/price', pri: '0.9', lastmod: '2026-12-12' },
+    // 갤러리 제 페이지 (2026-12-14). 사진은 늘 바뀌지만 lastmod 는 페이지를 연 날로 둔다
+    { loc: SITE.origin + '/gallery', pri: '0.8', lastmod: '2026-12-14' },
     { loc: SITE.origin + '/blog', pri: '0.8', lastmod: posts[0] && (posts[0].updated || posts[0].date) },
     ...posts.map((p) => ({ loc: `${SITE.origin}/blog/posts/${p.slug}`, pri: '0.7', lastmod: p.updated || p.date })),
   ];

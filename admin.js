@@ -4048,13 +4048,17 @@ const HOME_SECTIONS = { about: '소개 · 이야기', gallery: '갤러리', pric
   // 2026-10-05 부터 센다 — 카톡 단추를 키운 뒤 손님이 어느 쪽으로 가는지 (대표 «다 메일로 보내네...»)
   'kakao-chat': '카톡 상담 누름 💬', 'inquiry-sent': '메일 문의 보냄 ✉️',
   // 2026-12-12 부터 — 가격 칸을 /price 로 옮기고 홈에는 맛보기만. 그 앞의 「상품 가격」은 폰에서 거의 안 세졌다(칸이 너무 길어서)
-  'price-peek': '가격 맛보기' };
+  'price-peek': '가격 맛보기',
+  // 2026-12-14 부터 — 갤러리를 /gallery 로 옮기고 홈에는 사진 몇 장만. 그 앞의 「갤러리」(gallery)는 이날로 끝
+  'gallery-peek': '갤러리 맛보기' };
 function pathLabel(p) {
   if (p === '/' || p === '') return '홈 (첫 화면)';
   if (p.startsWith('/#')) { const k = p.slice(2); return '홈 · ' + (HOME_SECTIONS[k] || k); }
   // 가격 페이지 (2026-12-12 부터). 그 안의 반응(카톡 단추)은 '/price#kakao-chat' 로 온다
   if (p === '/price') return '가격 페이지';
   if (p.startsWith('/price#')) { const k = p.slice(7); return '가격 페이지 · ' + (HOME_SECTIONS[k] || k); }
+  // 갤러리 페이지 (2026-12-14 부터)
+  if (p === '/gallery') return '갤러리 페이지';
   if (p === '/blog') return '블로그 목록';
   if (p.startsWith('/blog/posts/')) return '블로그 글 · ' + p.replace('/blog/posts/', '');
   if (p === '/rules') return '규정 안내';

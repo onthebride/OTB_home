@@ -9,6 +9,10 @@
     {
       "source": "/reviews",
       "destination": "/api/reviews"
+    },
+    {
+      "source": "/gallery",
+      "destination": "/api/gallery"
     }
   ],
   "redirects": [
@@ -21,11 +25,23 @@
   "functions": {
     "api/reviews.js": {
       "includeFiles": "reviews-shell.html"
+    },
+    "api/gallery.js": {
+      "includeFiles": "gallery-shell.html"
     }
   },
   "headers": [
     {
       "source": "/reviews-shell",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/gallery-shell",
       "headers": [
         {
           "key": "X-Robots-Tag",

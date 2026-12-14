@@ -983,6 +983,7 @@ if (mailToggle && inquiryForm) {
 
 // 화면에 가까워질 때까지 기다린다. 안 내려가는 손님은 아예 안 받는다.
 // 다만 갤러리를 곧장 보러 온 손님(?g=예식장, #gallery)은 기다리지 않는다.
+// (2026-12-14 부터 그런 주소는 /gallery 로 넘어가고, 거기서는 사진이 위에 있어 곧바로 받는다)
 function whenNear(el, margin) {
   return new Promise((go) => {
     if (!el || !('IntersectionObserver' in window)) return go();
@@ -995,29 +996,52 @@ function whenNear(el, margin) {
 }
 
 // ===== Gallery (custom: 태그 필터 + 라이트박스) =====
+/* 두 군데서 쓴다 (2026-12-14 대표 «갤러리 이벤트 다 페이지 분리해도 되지?»)
+   · /gallery — 전부. 서버(api/gallery.js)가 첫 쪽 사진·예식장 이름표를 HTML 에 이미 그려 보내고
+     자료 전부를 #glData 에 싣는다. 여기서는 그 차례 그대로 쓴다 (다시 섞으면 보이던 사진이 바뀐다).
+     자료가 없으면(서버가 DB 를 못 읽음) 예전처럼 DB 에서 직접 받는다
+   · 홈 — 맛보기. 칸에 data-peek="8" 이 있으면 그 수만 보여주고 이름표·쪽 단추·밀어 넘기기는 없다.
+     확대보기는 전부를 넘겨 볼 수 있다 */
+function galleryEmbedded() {
+  const el = document.getElementById('glData');
+  if (!el) return null;
+  try {
+    const d = JSON.parse(el.textContent);
+    return Array.isArray(d) ? d : null;
+  } catch (_) { return null; }
+}
+
 (async function initGallery() {
   const grid = document.getElementById('galleryGrid');
   const tagsEl = document.getElementById('galleryTags');
   const emptyEl = document.getElementById('galleryEmpty');
-  if (!grid || typeof sb === 'undefined' || !sb) return;
+  if (!grid) return;
+  const pre = galleryEmbedded();
+  if (!pre && (typeof sb === 'undefined' || !sb)) return;
   const esc = (s) => (s == null ? '' : String(s)).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const peek = Number(grid.dataset.peek) || 0;
+  const section = grid.closest('section');
 
-  await whenNear(document.getElementById('gallery'), '1200px');
-
-  // 홈은 사진 주소와 예식장만 있으면 된다. 관리자용 gallery_list 는 지우기에 쓸
-  // 파일 경로까지 실어 오는데, 671장이면 그것만 40KB 다.
-  const { data, error } = await sb.rpc('gallery_public');
-  if (error) { console.error(error); return; }
-  const photos = data || [];
-  if (!photos.length) { if (emptyEl) emptyEl.hidden = false; return; }
-  // 썸네일 랜덤 순서 (로드마다)
-  for (let i = photos.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [photos[i], photos[j]] = [photos[j], photos[i]];
+  let photos;
+  if (pre) {
+    photos = pre;                      // 서버가 섞은 차례 그대로
+  } else {
+    await whenNear(section, '1200px');
+    // 사진 주소와 예식장만 있으면 된다. 관리자용 gallery_list 는 지우기에 쓸
+    // 파일 경로까지 실어 오는데, 671장이면 그것만 40KB 다.
+    const { data, error } = await sb.rpc('gallery_public');
+    if (error) { console.error(error); return; }
+    photos = data || [];
+    // 썸네일 랜덤 순서 (로드마다)
+    for (let i = photos.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [photos[i], photos[j]] = [photos[j], photos[i]];
+    }
   }
+  if (!photos.length) { if (emptyEl) emptyEl.hidden = false; return; }
 
   const pagerEl = document.getElementById('galleryPager');
-  const PER = 16; // 4 x 4
+  const PER = peek || 16; // 4 x 4 (홈 맛보기는 data-peek 장)
   let activeTag = '전체';
   let searchTerm = '';
   let page = 1;
@@ -1036,6 +1060,7 @@ function whenNear(el, margin) {
   };
 
   const renderTags = () => {
+    if (!tagsEl) return;               // 홈 맛보기에는 이름표가 없다
     if (!venues.length) { tagsEl.style.display = 'none'; return; }
     const allActive = activeTag === '전체' && !searchTerm ? ' active' : '';
     tagsEl.innerHTML =
@@ -1053,6 +1078,7 @@ function whenNear(el, margin) {
     });
   };
   const renderPager = (total) => {
+    if (!pagerEl) return;              // 홈 맛보기에는 쪽 단추가 없다
     const pages = Math.ceil(total / PER);
     if (pages <= 1) { pagerEl.innerHTML = ''; return; }
     const WIN = 2; // 현재 페이지 좌우로 보여줄 개수
@@ -1088,27 +1114,28 @@ function whenNear(el, margin) {
     if (p.focus_x == null || p.focus_y == null || !(x >= 0 && x <= 100 && y >= 0 && y <= 100)) return '';
     return x === 50 && y === 50 ? '' : ` style="object-position:${x}% ${y}%"`;
   };
+  // 그림 설명 — 검색·AI 가 사진 대신 읽는 글 (2026-12-14 검색 노출 점검: 「예식장 이름만」 → 「… 본식스냅」)
+  const altOf = (p) => (p.venue ? p.venue + ' 본식스냅' : '본식스냅');
   const renderGrid = () => {
     const list = visible();
     const start = (page - 1) * PER;
     grid.innerHTML = list
       .slice(start, start + PER)
-      .map((p, i) => `<button class="gthumb" data-i="${start + i}"><img src="${esc(thumb(p.image_url, 600))}" srcset="${esc(srcset(p.image_url))}" sizes="${SIZES}" alt="${esc(p.venue || '')}"${pos(p)} loading="lazy" decoding="async" /></button>`)
+      .map((p, i) => `<button class="gthumb" data-i="${start + i}"><img src="${esc(thumb(p.image_url, 600))}" srcset="${esc(srcset(p.image_url))}" sizes="${SIZES}" alt="${esc(altOf(p))}"${pos(p)} loading="lazy" decoding="async" /></button>`)
       .join('');
     renderPager(list.length);
   };
-  // 블로그 등에서 ?g=<예식장> 으로 들어오면 그 예식장으로 검색된 채 갤러리 표시
-  const urlG = new URLSearchParams(location.search).get('g');
+  // 블로그 등에서 ?g=<예식장> 으로 들어오면 그 예식장으로 검색된 채 갤러리 표시.
+  // 홈의 ?g= 는 머리의 스크립트가 /gallery?g= 로 넘기므로 여기(맛보기)서는 안 본다
+  const urlG = peek ? null : new URLSearchParams(location.search).get('g');
   if (urlG) { searchTerm = urlG; activeTag = '전체'; }
   renderTags();
-  renderGrid();
+  // 서버가 첫 쪽을 이미 그려 보냈으면 다시 그리지 않는다 — 같은 사진이라도 새로 만들면 한 번 깜빡일 수 있다.
+  // 쪽 단추·사진 누르기는 칸 자체에 걸어 두어(아래) 새로 그리지 않아도 산다
+  if (!(pre && grid.children.length)) renderGrid();
   hashRealign(); // 갤러리가 채워져 높이가 커진 직후 목표 앵커로 다시 정렬
-  if (urlG) {
-    const gs = document.getElementById('gallery');
-    if (gs) setTimeout(() => gs.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
-  }
 
-  tagsEl.addEventListener('click', (e) => {
+  if (tagsEl) tagsEl.addEventListener('click', (e) => {
     const b = e.target.closest('button.gtag');
     if (!b) return;
     activeTag = b.dataset.v;
@@ -1117,12 +1144,12 @@ function whenNear(el, margin) {
     renderTags();
     renderGrid();
   });
-  pagerEl.addEventListener('click', (e) => {
+  if (pagerEl) pagerEl.addEventListener('click', (e) => {
     const b = e.target.closest('.gpg');
     if (!b || b.disabled) return;
     page = Number(b.dataset.p);
     renderGrid();
-    document.getElementById('gallery').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
   // 모바일: 좌우 스와이프로 페이지 넘김
@@ -1130,6 +1157,7 @@ function whenNear(el, margin) {
   let tX = 0, tY = 0;
   grid.addEventListener('touchstart', (e) => { tX = e.changedTouches[0].clientX; tY = e.changedTouches[0].clientY; }, { passive: true });
   grid.addEventListener('touchend', (e) => {
+    if (peek) return;                  // 맛보기는 한 쪽뿐이다
     const dx = e.changedTouches[0].clientX - tX;
     const dy = e.changedTouches[0].clientY - tY;
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;

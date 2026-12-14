@@ -7,6 +7,9 @@
        블로그 글·카톡으로 이미 나간 「홈#가격」 링크가 죽지 않게. 해시는 서버에 안 가서 vercel 로는 못 넘긴다.
        ?src= 꼬리표는 그대로 들고 간다. replace 라 뒤로 가기에 홈이 끼지 않는다 -->
   <script>if (location.hash === '#pricing') location.replace('/price' + location.search);</script>
+  <!-- 옛 링크 /#gallery · /?g=<예식장> → /gallery (2026-12-14 갤러리를 제 페이지로 옮김, 대표 «갤러리 이벤트 다 페이지 분리해도 되지?»).
+       블로그 글의 「이 예식장 사진 더 보기」가 /?g=<예식장>#gallery 였다. ?g= 는 꼬리째 넘겨 그 예식장으로 걸러 보이게 한다 -->
+  <script>if (location.hash === '#gallery' || /[?&]g=/.test(location.search)) location.replace('/gallery' + location.search);</script>
   <meta name="google-site-verification" content="eBAt8b6db4nscxmP4fxkt2gh3BQy_SCL2kxy03_yjkk" />
   <meta name="naver-site-verification" content="08b5593e6cb1e3487fcd9d0f3ed62251e5f1e2bc" />
   <title>온더브라이드 · ONTHEBRIDE — 본식스냅</title>
@@ -53,7 +56,7 @@
   <link rel="preconnect" href="https://cthpxcgesorvtgjdgrtu.supabase.co" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Noto+Serif+KR:wght@300;400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=3a852f007e" />
+  <link rel="stylesheet" href="styles.css?v=fdcf60545d" />
 </head>
 <body>
 
@@ -68,7 +71,7 @@
         <span></span><span></span><span></span>
       </button>
       <ul class="nav-menu">
-        <li><a href="#gallery">갤러리</a></li>
+        <li><a href="/gallery">갤러리</a></li>
         <li><a href="/reviews">후기</a></li>
         <li><a href="/price">가격</a></li>
         <li><a href="#event">이벤트</a></li>
@@ -299,18 +302,23 @@
     </div>
   </section>
 
-  <!-- ===== Gallery ===== -->
-  <section class="gallery section" id="gallery">
+  <!-- ===== Gallery — 맛보기 =====
+       전부는 /gallery 로 옮겼다 (2026-12-14 대표 «갤러리 이벤트 다 페이지 분리해도 되지?»).
+       까닭: 검색에 걸릴 제 주소·제목, 그리고 서버가 사진·예식장 이름을 HTML 에 넣어 보낼 수 있게(api/gallery.js).
+       여기는 내려오다 지나가는 분께 사진 몇 장만 보여주고 넘긴다 — 이름표·쪽 단추 없이 data-peek 장.
+       사진을 누르면 확대보기에서 전부를 넘겨 볼 수 있다.
+       ⚠ id 는 gallery 가 아니다. 옛 /#gallery 링크는 머리의 스크립트가 /gallery 로 넘기고,
+         이 칸은 새 이름(gallery-peek)으로 센다 — 관리자 통계에 「홈 · 갤러리 맛보기」 (시작선 2026-12-14) -->
+  <section class="gallery section gallery-peek" id="gallery-peek">
     <div class="container section-head center">
       <p class="overline">GALLERY</p>
       <h2 class="section-title">기록된 순간들</h2>
       <p class="section-desc">온더브라이드가 담은 본식의 순간들.</p>
     </div>
     <div class="container">
-      <div class="gallery-tags" id="galleryTags"></div>
-      <div class="gallery-grid2" id="galleryGrid"></div>
-      <div class="gallery-pager" id="galleryPager"></div>
+      <div class="gallery-grid2" id="galleryGrid" data-peek="8"></div>
       <p class="gallery-empty" id="galleryEmpty" hidden>등록된 사진이 준비 중입니다.</p>
+      <div class="peek-more"><a href="/gallery" class="btn btn-primary">사진 더 보기 →</a></div>
     </div>
     <!-- 갤러리 아래 인스타 줄은 뺐다 (대표 2026-10-14 — 위젯이 인스타 연결을 자꾸 다시 해야 했다). 인스타 주소는 문의하기 칸에 있다 -->
   </section>
@@ -462,7 +470,7 @@
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="config.js"></script>
-  <script defer src="main.js?v=c218d220b7"></script>
+  <script defer src="main.js?v=213eed89a9"></script>
   <script defer src="/analytics.js?v=406e9e1355"></script>
 </body>
 </html>
