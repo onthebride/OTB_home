@@ -296,6 +296,10 @@ a.gtag { line-height: normal; }
 /* 예식장 페이지 (/gallery/<예식장>, 2026-12-16 대표 «seo 상위노출 최적화») — api/gallery.js 가 그린다.
    이름표 대신 위에 「← 다른 예식장」, 아래에 다른 예식장 링크 (검색 로봇이 예식장 페이지끼리 오가게) */
 .gallery-page .section-title, .gallery-page .section-desc { word-break: keep-all; }
+/* 작가로 골랐을 때 사진 위 한 줄 (/gallery?a=<작가>, 2026-12-16) — 「전체 사진 보기」 로 푼다 */
+.gallery-who { margin: -12px 0 24px; text-align: center; color: var(--ink-soft); font-size: .95rem; word-break: keep-all; }
+.gallery-who b { color: var(--ink); font-weight: 600; }
+.gwho-all { display: inline-block; margin-left: 10px; padding: 4px 0; color: var(--gold-deep); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .venue-back { text-align: center; margin: 0 0 26px; font-size: .92rem; }
 .venue-back a { color: var(--gold-deep); }
 .venue-more { margin-top: 72px; text-align: center; }
@@ -336,6 +340,9 @@ html.no-pull, html.no-pull body { overscroll-behavior: none; }
 .lb-prev { left: 24px; }
 .lb-next { right: 24px; }
 .lb-close { position: absolute; top: 22px; right: 26px; background: none; border: none; color: #fff; font-size: 2.4rem; line-height: 1; cursor: pointer; z-index: 2; }
+/* 확대보기의 작가 이름 — 누르면 그 작가 사진만 (대표 2026-12-16). 손가락으로 누르기 쉽게 위아래로 조금 키운다 */
+.lb-staff { display: inline-block; padding: 6px 2px; color: #fff; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(255,255,255,.5); }
+.lb-staff-go { font-size: .86em; color: rgba(255,255,255,.8); }
 .lb-venue { position: absolute; bottom: 24px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.9); font-size: .95rem; z-index: 2; }
 
 @media (max-width: 860px) {

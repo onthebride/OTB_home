@@ -1045,6 +1045,12 @@ function galleryEmbedded() {
   let activeTag = '전체';
   let searchTerm = '';
   let page = 1;
+  // 작가로 골라 보기 (대표 2026-12-16 «후기나 갤러리 사진에 작가들 이름 뜨잖아 그거 누르면 그 작가 사진만 골라서 보게 해줘»).
+  // /gallery?a=<작가> 로 들어오거나, 여기서 확대보기의 작가 이름을 누르면 그 작가 사진만 보인다.
+  // 예식장 고르기·검색과는 하나만 — 하나를 고르면 다른 것은 풀린다.
+  // ⚠ 위에 뜨는 줄(whoHtml)은 api/gallery.js 와 같은 모양이어야 한다 — 시험 galleryssr 이 견준다
+  let activeStaff = '';
+  const whoEl = document.getElementById('galleryWho');
 
   // 예식장 태그: 사진 많은 순 정렬
   const counts = {};
@@ -1057,6 +1063,7 @@ function galleryEmbedded() {
   const venueHref = (v) => '/gallery/' + encodeURIComponent(venueSlug(v));
 
   const visible = () => {
+    if (activeStaff) return photos.filter((p) => p.staff_name === activeStaff);
     if (searchTerm) {
       const t = searchTerm.toLowerCase();
       return photos.filter((p) => (p.venue || '').toLowerCase().includes(t));
@@ -1067,19 +1074,22 @@ function galleryEmbedded() {
   const renderTags = () => {
     if (!tagsEl) return;               // 홈 맛보기에는 이름표가 없다
     if (!venues.length) { tagsEl.style.display = 'none'; return; }
-    const allActive = activeTag === '전체' && !searchTerm ? ' active' : '';
+    const allActive = activeTag === '전체' && !searchTerm && !activeStaff ? ' active' : '';
     tagsEl.innerHTML =
       `<a class="gtag${allActive}" href="/gallery" data-v="전체">전체</a>` +
       `<span class="gtag gtag-search"><input id="gtagSearch" type="text" placeholder="예식장 검색" autocomplete="off" /></span>` +
-      venues.map((v) => `<a class="gtag${v === activeTag && !searchTerm ? ' active' : ''}" href="${esc(venueHref(v))}" data-v="${esc(v)}">${esc(v)}</a>`).join('');
+      venues.map((v) => `<a class="gtag${v === activeTag && !searchTerm && !activeStaff ? ' active' : ''}" href="${esc(venueHref(v))}" data-v="${esc(v)}">${esc(v)}</a>`).join('');
     const si = document.getElementById('gtagSearch');
     si.value = searchTerm;
     si.addEventListener('input', () => {
+      const had = !!activeStaff;
       searchTerm = si.value.trim();
       activeTag = '전체';
+      activeStaff = '';
       page = 1;
       tagsEl.querySelectorAll('.gtag[data-v]').forEach((b) => b.classList.toggle('active', searchTerm === '' && b.dataset.v === '전체'));
       renderGrid();
+      if (had) { renderWho(); setUrl(); }
     });
   };
   const renderPager = (total) => {
@@ -1130,14 +1140,45 @@ function galleryEmbedded() {
       .join('');
     renderPager(list.length);
   };
+  const whoHtml = (name, n) => (n
+    ? `<b>${esc(name)} 작가</b> 사진 ${n}장 <a class="gwho-all" href="/gallery">전체 사진 보기</a>`
+    : `<b>${esc(name)} 작가</b> 사진은 아직 없습니다 <a class="gwho-all" href="/gallery">전체 사진 보기</a>`);
+  const renderWho = () => {
+    if (!whoEl) return;
+    whoEl.hidden = !activeStaff;
+    whoEl.innerHTML = activeStaff ? whoHtml(activeStaff, visible().length) : '';
+  };
+  // 주소에 작가를 적어 둔다 — 새로 고치거나 주소를 보내도 그 작가 사진 그대로. 뒤로 가기 칸은 늘리지 않는다
+  const setUrl = () => {
+    try {
+      const u = new URL(location.href);
+      u.searchParams.delete('g');
+      if (activeStaff) u.searchParams.set('a', activeStaff); else u.searchParams.delete('a');
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch (_) { /* 주소만 못 바꾼다 — 화면은 그대로 */ }
+  };
+  const setStaff = (name) => {
+    activeStaff = name || '';
+    searchTerm = '';
+    activeTag = '전체';
+    page = 1;
+    renderTags();
+    renderGrid();
+    renderWho();
+    setUrl();
+  };
   // 블로그 등에서 ?g=<예식장> 으로 들어오면 그 예식장으로 검색된 채 갤러리 표시.
   // 홈의 ?g= 는 머리의 스크립트가 /gallery?g= 로 넘기므로 여기(맛보기)서는 안 본다
   const urlG = peek ? null : new URLSearchParams(location.search).get('g');
   if (urlG) { searchTerm = urlG; activeTag = '전체'; }
+  // ?a=<작가> — 후기 페이지·홈 맛보기·예식장 페이지의 작가 이름에서 온다. 갤러리 제 페이지에서만 본다 (이름표가 있는 곳)
+  const urlA = tagsEl ? new URLSearchParams(location.search).get('a') : null;
+  if (urlA) { activeStaff = urlA.trim().slice(0, 60); searchTerm = ''; activeTag = '전체'; }
   renderTags();
   // 서버가 첫 쪽을 이미 그려 보냈으면 다시 그리지 않는다 — 같은 사진이라도 새로 만들면 한 번 깜빡일 수 있다.
   // 쪽 단추·사진 누르기는 칸 자체에 걸어 두어(아래) 새로 그리지 않아도 산다
   if (!(pre && grid.children.length)) renderGrid();
+  renderWho();
   hashRealign(); // 갤러리가 채워져 높이가 커진 직후 목표 앵커로 다시 정렬
 
   if (tagsEl) tagsEl.addEventListener('click', (e) => {
@@ -1146,11 +1187,21 @@ function galleryEmbedded() {
     // 새 탭·새 창으로 열면(ctrl·cmd·shift) 링크대로 예식장 페이지가 열린다
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
+    const had = !!activeStaff;
     activeTag = b.dataset.v;
     searchTerm = '';
+    activeStaff = '';
     page = 1;
     renderTags();
     renderGrid();
+    if (had) { renderWho(); setUrl(); }
+  });
+  // 위 줄의 「전체 사진 보기」 — 이 자리에서 작가 고르기를 푼다
+  if (whoEl && tagsEl) whoEl.addEventListener('click', (e) => {
+    if (!e.target.closest('a.gwho-all')) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    setStaff('');
   });
   if (pagerEl) pagerEl.addEventListener('click', (e) => {
     const b = e.target.closest('.gpg');
@@ -1200,7 +1251,8 @@ function galleryEmbedded() {
       lbImg.classList.add('lb-in');
       // 누가 찍었는지 같이 보여준다 (대표 요청 2026-08-25 — 작가를 보고 고르시라고).
       // 아직 작가를 안 찍은 사진은 예식장만 나온다
-      lbVenue.textContent = [p.venue, p.staff_name ? p.staff_name + ' 작가' : ''].filter(Boolean).join(' · ');
+      // 작가 이름은 누르면 그 작가 사진만 모아 보는 링크다 (대표 2026-12-16). 「사진 보기 ›」 — 누르면 벌어질 일
+      lbVenue.innerHTML = [p.venue ? esc(p.venue) : '', p.staff_name ? `<a class="lb-staff" href="/gallery?a=${esc(encodeURIComponent(p.staff_name))}">${esc(p.staff_name)} 작가 <span class="lb-staff-go">사진 보기 ›</span></a>` : ''].filter(Boolean).join(' · ');
     };
     const pre = new Image();
     pre.src = p.image_url;
@@ -1216,6 +1268,17 @@ function galleryEmbedded() {
     if (t) open(Number(t.dataset.i));
   });
   document.getElementById('lbClose').addEventListener('click', close);
+  // 확대보기의 작가 이름 — 갤러리 제 페이지에서는 확대보기를 닫고 이 자리에서 그 작가로 고른다.
+  // 홈 맛보기·예식장 페이지(이름표가 없는 곳)에서는 링크대로 /gallery?a=<작가> 로 간다
+  if (tagsEl) lbVenue.addEventListener('click', (e) => {
+    if (!e.target.closest('a.lb-staff')) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const cur = curList[curIdx];
+    close();
+    if (cur && cur.staff_name) setStaff(cur.staff_name);
+    if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   document.getElementById('lbBackdrop').addEventListener('click', close);
   document.getElementById('lbPrev').addEventListener('click', () => show(curIdx - 1, -1));
   document.getElementById('lbNext').addEventListener('click', () => show(curIdx + 1, 1));

@@ -49,6 +49,10 @@
 .rv-foot { padding-top: 13px; border-top: 1px solid var(--line); }
 
 .rv-who { margin: 0; font-size: .88rem; font-weight: 600; color: var(--ink); }
+/* 설문 후기의 작가 이름 — 누르면 갤러리에서 그 작가 사진만 (대표 2026-12-16). 「사진 보기 ›」 가 누를 수 있다는 표시 */
+.rv-staff { color: inherit; }
+.rv-staff-go { margin-left: 2px; font-size: .8rem; font-weight: 500; color: var(--gold-deep); text-decoration: underline; text-underline-offset: 3px; }
+.rv-staff:hover .rv-staff-go { color: var(--gold); }
 .rv-meta { margin: 3px 0 0; font-size: .78rem; color: var(--ink-soft); }
 
 .rv-empty { text-align: center; color: var(--ink-soft); padding: 40px 0; }

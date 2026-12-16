@@ -29,9 +29,11 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 
 // 틀 파일 자리 (api/reviews.js 와 같은 까닭으로 두 군데를 본다)
 const SHELLS = [path.join(process.cwd(), 'gallery-shell.html'), path.join(__dirname, '..', 'gallery-shell.html')];
-// 틀에서 채우는 빈 칸 셋. 틀의 이 줄들을 고치면 여기도 고친다 (하나라도 못 찾으면 틀을 그대로 낸다)
+// 틀에서 채우는 빈 칸 넷. 틀의 이 줄들을 고치면 여기도 고친다 (하나라도 못 찾으면 틀을 그대로 낸다)
 const SLOTS = {
   tags: '<div class="gallery-tags" id="galleryTags"></div>',
+  // 작가로 골랐을 때 위에 뜨는 줄 (2026-12-16 /gallery?a=<작가>). 안 골랐으면 그대로(숨김)
+  who: '<p class="gallery-who" id="galleryWho" hidden></p>',
   grid: '<div class="gallery-grid2" id="galleryGrid"></div>',
   pager: '<div class="gallery-pager" id="galleryPager"></div>',
 };
@@ -65,7 +67,8 @@ function venuesOf(photos) {
   return Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
 }
 
-function visibleOf(photos, searchTerm) {
+function visibleOf(photos, searchTerm, staff) {
+  if (staff) return photos.filter((p) => p.staff_name === staff);
   if (searchTerm) {
     const t = searchTerm.toLowerCase();
     return photos.filter((p) => (p.venue || '').toLowerCase().includes(t));
@@ -73,9 +76,9 @@ function visibleOf(photos, searchTerm) {
   return photos;
 }
 
-function tagsHtml(venues, searchTerm) {
+function tagsHtml(venues, searchTerm, staff) {
   if (!venues.length) return '';
-  const allActive = !searchTerm ? ' active' : '';
+  const allActive = !searchTerm && !staff ? ' active' : '';
   return `<a class="gtag${allActive}" href="/gallery" data-v="전체">전체</a>` +
     `<span class="gtag gtag-search"><input id="gtagSearch" type="text" placeholder="예식장 검색" autocomplete="off" /></span>` +
     venues.map((v) => `<a class="gtag" href="${esc(venueHref(v))}" data-v="${esc(v)}">${esc(v)}</a>`).join('');
@@ -103,6 +106,11 @@ function pagerHtml(total) {
   html += `<button class="gpg nav" data-p="${page + 1}"${page === pages ? ' disabled' : ''}>›</button>`;
   return html;
 }
+
+// 작가로 골랐을 때 위에 뜨는 줄 (대표 2026-12-16 «그거 누르면 그 작가 사진만 골라서 보게 해줘»)
+const whoHtml = (name, n) => (n
+  ? `<b>${esc(name)} 작가</b> 사진 ${n}장 <a class="gwho-all" href="/gallery">전체 사진 보기</a>`
+  : `<b>${esc(name)} 작가</b> 사진은 아직 없습니다 <a class="gwho-all" href="/gallery">전체 사진 보기</a>`);
 /* ── 여기까지 main.js 와 같은 모양 ── */
 
 // 받은 줄에서 화면에 쓰는 칸만 남긴다 (id 같은 것은 안 싣는다). 사진 주소는 https 만
@@ -127,19 +135,22 @@ const jsonData = (rows) => JSON.stringify(rows).replace(/</g, '\\u003c');
 
 const once = (html, s) => { const i = html.indexOf(s); return i >= 0 && html.indexOf(s, i + 1) < 0; };
 
-// 틀에 끼운다. 빈 칸 셋을 하나씩 정확히 한 번씩 못 찾으면 null
+// 틀에 끼운다. 빈 칸 넷을 하나씩 정확히 한 번씩 못 찾으면 null
 // opts.tags — 이름표 칸 자리에 대신 넣을 글 (예식장 페이지: 이름표 대신 「← 전체」, 칸이 없으니 main.js 도 이름표를 안 그린다)
+// opts.staff — 그 작가 사진만 (/gallery?a=). 예식장 검색보다 먼저다 (main.js 와 같다)
 function fill(shell, photos, searchTerm, opts = {}) {
   for (const s of Object.values(SLOTS)) if (!once(shell, s)) return null;
-  const term = String(searchTerm || '').trim();
-  const list = visibleOf(photos, term);
+  const staff = String(opts.staff || '').trim();
+  const term = staff ? '' : String(searchTerm || '').trim();
+  const list = visibleOf(photos, term, staff);
   // ⚠ 바꿔 넣을 때 String.replace 의 둘째 값으로 글을 바로 주지 않는다 — 글 안의 $& $' 같은 것을
   //   「찾은 글자」로 바꿔 끼운다. 쪼개고 이어 붙인다
   const put = (html, slot, inner, after = '') => {
     const [a, b] = html.split(slot);
     return a + slot.slice(0, -'</div>'.length) + inner + '</div>' + after + b;
   };
-  let out = opts.tags != null ? shell.split(SLOTS.tags).join(opts.tags) : put(shell, SLOTS.tags, tagsHtml(venuesOf(photos), term));
+  let out = opts.tags != null ? shell.split(SLOTS.tags).join(opts.tags) : put(shell, SLOTS.tags, tagsHtml(venuesOf(photos), term, staff));
+  if (staff) out = out.split(SLOTS.who).join(`<p class="gallery-who" id="galleryWho">${whoHtml(staff, list.length)}</p>`);
   out = put(out, SLOTS.grid, photos.length ? gridHtml(list) : '');
   out = put(out, SLOTS.pager, pagerHtml(list.length),
     `\n      <script type="application/json" id="glData">${jsonData(photos)}</script>`);
@@ -290,6 +301,13 @@ function termOf(req) {
   try { return (new URL((req && req.url) || '/', 'https://onthebride.com').searchParams.get('g') || '').slice(0, 60); } catch (_) { return ''; }
 }
 
+// ?a=<작가> 를 읽는다 (후기 페이지·확대보기의 작가 이름 링크). termOf 와 같은 길
+function staffParam(req) {
+  const q = req && req.query && req.query.a;
+  if (q != null) return String(Array.isArray(q) ? q[0] : q).trim().slice(0, 60);
+  try { return (new URL((req && req.url) || '/', ORIGIN).searchParams.get('a') || '').trim().slice(0, 60); } catch (_) { return ''; }
+}
+
 // 예식장 페이지의 예식장 (vercel.json 이 /gallery/:venue 를 ?v= 로 넘긴다). 없으면 null
 function venueOf(req) {
   let v = req && req.query && req.query.v;
@@ -365,7 +383,7 @@ async function handler(req, res) {
     // 틀의 줄을 못 찾았으면(틀을 고쳤는데 HEAD 를 안 고침) 그 예식장으로 거른 갤러리라도
     if (html == null) html = fill(shell, shuffle(rows), venue);
   } else if (rows) {
-    html = fill(shell, shuffle(rows), termOf(req));
+    html = fill(shell, shuffle(rows), termOf(req), { staff: staffParam(req) });
   }
   res.statusCode = status;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -380,6 +398,7 @@ module.exports.clean = clean;
 module.exports.shuffle = shuffle;
 module.exports.termOf = termOf;
 module.exports.venueOf = venueOf;
+module.exports.staffParam = staffParam;
 module.exports.venueSlug = venueSlug;
 module.exports.venueGroups = venueGroups;
 module.exports.venuePage = venuePage;

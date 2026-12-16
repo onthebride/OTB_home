@@ -257,6 +257,7 @@ function headCommon({ title, description, canonical, image, type = 'website', pu
   <meta name="twitter:title" content="${attr(title)}" />
   <meta name="twitter:description" content="${attr(description)}" />
   <meta name="twitter:image" content="${attr(img)}" />
+  <link rel="alternate" type="application/rss+xml" title="${attr(SITE.blogName)}" href="${SITE.origin}/blog/rss.xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Serif+KR:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -595,6 +596,32 @@ ${urls.map((u) => `  <url><loc>${u.loc}</loc>${u.lastmod ? `<lastmod>${u.lastmod
 `;
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap);
   console.log('  ✓ sitemap.xml');
+
+  /* blog/rss.xml (대표 2026-12-16 «seo 상위노출 최적화» 3번) — 네이버 서치어드바이저가 새 글을 빨리 걷어 가는 길.
+     서치어드바이저 「요청 → RSS 제출」 에 이 주소를 넣는다. 글이 새로 나오면 다시 굽기만 하면 된다.
+     시각은 글 날짜 아침 9시(서울)로 적는다 — 구울 때마다 바뀌는 「지금」 을 쓰면 글이 안 바뀌어도 파일이 바뀐다 */
+  const rssDate = (d) => { const t = new Date(String(d).slice(0, 10) + 'T09:00:00+09:00'); return isNaN(t) ? '' : t.toUTCString(); };
+  const rss = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>${esc(SITE.blogName)}</title>
+  <link>${SITE.origin}/blog</link>
+  <description>${esc(SITE.tagline)}</description>
+  <language>ko</language>
+  <atom:link href="${SITE.origin}/blog/rss.xml" rel="self" type="application/rss+xml" />
+  <lastBuildDate>${rssDate(posts[0] && (posts[0].updated || posts[0].date))}</lastBuildDate>
+${posts.map((p) => `  <item>
+    <title>${esc(p.title)}</title>
+    <link>${SITE.origin}/blog/posts/${p.slug}</link>
+    <guid isPermaLink="true">${SITE.origin}/blog/posts/${p.slug}</guid>
+    <pubDate>${rssDate(p.date)}</pubDate>
+    <description>${esc(p.description)}</description>
+  </item>`).join('\n')}
+</channel>
+</rss>
+`;
+  fs.writeFileSync(path.join(ROOT, 'blog', 'rss.xml'), rss);
+  console.log('  ✓ blog/rss.xml');
 
   // robots.txt
   const aiBots = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'ClaudeBot', 'Claude-Web', 'anthropic-ai', 'Applebot-Extended', 'CCBot', 'Amazonbot', 'Bytespider', 'Meta-ExternalAgent'];

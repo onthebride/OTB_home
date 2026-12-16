@@ -34,7 +34,9 @@ const esc = (s) => (s == null ? '' : String(s)).replace(/[&<>"']/g, (c) => ({ '&
 
 /* ── 여기부터 reviews.js 와 같은 모양 (처음 열었을 때: 1쪽 · 예식장 안 고름 · 고르개 접힘) ── */
 const brideLine = (r) => (r.who ? `<p class="rv-who">${esc(r.who)} 님</p>` : '');
-const staffLine = (r) => (r.staff ? `<p class="rv-who">${esc(r.staff)} 작가</p>` : '');
+// 작가 이름은 누르면 갤러리에서 그 작가 사진만 모아 본다 (대표 2026-12-16 «그거 누르면 그 작가 사진만 골라서 보게 해줘»).
+// 「사진 보기 ›」 — 누르면 벌어질 일. ⚠ reviews.js 와 같은 모양 (시험 reviewsssr 이 견준다)
+const staffLine = (r) => (r.staff ? `<p class="rv-who"><a class="rv-staff" href="/gallery?a=${esc(encodeURIComponent(r.staff))}">${esc(r.staff)} 작가 <span class="rv-staff-go">사진 보기 ›</span></a></p>` : '');
 const metaLine = (r) => (r.venue ? `<p class="rv-meta">${esc(r.venue)}</p>` : '');
 
 function surveyCard(r) {

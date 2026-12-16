@@ -31,7 +31,9 @@ const esc = (s) => (s == null ? '' : String(s)).replace(/[&<>"']/g, (c) => ({ '&
      · 촬영 후 설문 후기 = 작가에 대한 평      → 누구를 두고 한 말인지 (대표 작가)
    둘 다 없으면 그 줄을 아예 안 그린다 — 「미지정」 을 손님께 보일 필요가 없다 */
 const brideLine = (r) => (r.who ? `<p class="rv-who">${esc(r.who)} 님</p>` : '');
-const staffLine = (r) => (r.staff ? `<p class="rv-who">${esc(r.staff)} 작가</p>` : '');
+// 작가 이름은 누르면 갤러리에서 그 작가 사진만 모아 본다 (대표 2026-12-16 «그거 누르면 그 작가 사진만 골라서 보게 해줘»).
+// 「사진 보기 ›」 — 누르면 벌어질 일. ⚠ api/reviews.js 와 같은 모양 (시험 reviewsssr 이 견준다)
+const staffLine = (r) => (r.staff ? `<p class="rv-who"><a class="rv-staff" href="/gallery?a=${esc(encodeURIComponent(r.staff))}">${esc(r.staff)} 작가 <span class="rv-staff-go">사진 보기 ›</span></a></p>` : '');
 /* 예식장만 적는다. 날짜는 뺐다 (대표 «날짜 기니까 박스가 다른거랑 크기가 달라 /
    딱히 의미가 없으니») — 예식장 이름이 길면 날짜가 다음 줄로 넘어가 카드 키가 제각각이 됐다.
    자료(ym)는 그대로 받아둔다. 나중에 다시 넣자고 하면 한 줄이면 된다 */
