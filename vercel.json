@@ -13,6 +13,14 @@
     {
       "source": "/gallery",
       "destination": "/api/gallery"
+    },
+    {
+      "source": "/gallery/:venue",
+      "destination": "/api/gallery?v=:venue"
+    },
+    {
+      "source": "/sitemap-gallery.xml",
+      "destination": "/api/gallery?sitemap=1"
     }
   ],
   "redirects": [

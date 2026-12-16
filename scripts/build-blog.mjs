@@ -346,8 +346,10 @@ function renderPost(post, allPosts) {
       <ul>${related.map((p) => `<li><a href="/blog/posts/${p.slug}">${esc(p.title)}</a></li>`).join('')}</ul>
     </section>` : '';
   // 하단 사진 그리드 + 갤러리(해당 예식장으로 검색된 채) 보러가기
-  // 갤러리는 제 페이지(/gallery, 2026-12-14). 옛 /?g=…#gallery 는 홈이 넘겨 주지만 처음부터 바로 건다
-  const galleryLink = post.venue ? `/gallery?g=${encodeURIComponent(post.venue)}` : '/gallery';
+  // 갤러리는 제 페이지(/gallery, 2026-12-14). 예식장이 있으면 그 예식장 페이지(/gallery/<예식장>, 2026-12-16)로 —
+  // 주소 이름은 api/gallery.js 의 venueSlug 와 같아야 한다 (띄어쓰기·붙임표 → -, 작은 글자)
+  const venueSlug = (v) => String(v || '').trim().toLowerCase().replace(/[\s_-]+/g, '-');
+  const galleryLink = post.venue ? `/gallery/${encodeURIComponent(venueSlug(post.venue))}` : '/gallery';
   const photosHtml = (post.grid && post.grid.length) ? `
       <section class="post-photos">
         <h2>${esc(post.venue || '')} 사진</h2>
@@ -501,7 +503,7 @@ ${SITE.brand}는 결혼식 본식 사진을 촬영하는 본식스냅 스튜디�
 ## 주요 페이지
 - [홈](${SITE.origin}/): 스튜디오 소개·갤러리·가격·이벤트·예약 안내
 - [본식스냅 가격](${SITE.origin}/price): 상품 가격·옵션·추가 비용 안내
-- [본식스냅 갤러리](${SITE.origin}/gallery): 예식장별 본식스냅 사진
+- [본식스냅 갤러리](${SITE.origin}/gallery): 예식장별 본식스냅 사진 — 예식장마다 따로 보는 페이지는 ${SITE.origin}/gallery/<예식장 이름> (목록: [예식장 페이지 지도](${SITE.origin}/sitemap-gallery.xml))
 - [본식스냅 이벤트](${SITE.origin}/event): 짝궁·후기 이벤트 — 이벤트마다 10,000원 할인 또는 앨범 1권 추가
 - [${SITE.blogName}](${SITE.origin}/blog): ${SITE.tagline}
 - [예약 신청](${SITE.origin}/booking): 본식스냅 예약 신청
@@ -605,6 +607,7 @@ Disallow: /portal
 ${aiBots.map((b) => `User-agent: ${b}\nAllow: /`).join('\n\n')}
 
 Sitemap: ${SITE.origin}/sitemap.xml
+Sitemap: ${SITE.origin}/sitemap-gallery.xml
 `;
   fs.writeFileSync(path.join(ROOT, 'robots.txt'), robots);
   console.log('  ✓ robots.txt');

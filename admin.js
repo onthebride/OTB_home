@@ -4061,6 +4061,8 @@ function pathLabel(p) {
   if (p.startsWith('/price#')) { const k = p.slice(7); return '가격 페이지 · ' + (HOME_SECTIONS[k] || k); }
   // 갤러리 페이지 (2026-12-14 부터)
   if (p === '/gallery') return '갤러리 페이지';
+  // 예식장 페이지 (2026-12-16 부터) — 주소 글자(%EC…)로 적혀 온다
+  if (p.startsWith('/gallery/')) { let v = p.slice(9); try { v = decodeURIComponent(v); } catch (_) {} return '예식장 사진 · ' + v; }
   // 이벤트 페이지 (2026-12-14 부터)
   if (p === '/event') return '이벤트 페이지';
   if (p === '/blog') return '블로그 목록';

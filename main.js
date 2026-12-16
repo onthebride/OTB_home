@@ -1050,6 +1050,11 @@ function galleryEmbedded() {
   const counts = {};
   photos.forEach((p) => { if (p.venue) counts[p.venue] = (counts[p.venue] || 0) + 1; });
   const venues = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  // 이름표는 예식장 페이지(/gallery/<예식장>)로 가는 링크다 — 검색 로봇이 따라가 예식장마다 제 쪽을 찾게
+  // (대표 2026-12-16 «seo 상위노출 최적화 해줘»). 손님이 누르면 페이지를 옮기지 않고 여기서 거른다(아래).
+  // ⚠ api/gallery.js 의 venueSlug 와 같아야 한다 — 시험 galleryssr 이 견준다
+  const venueSlug = (v) => String(v || '').trim().toLowerCase().replace(/[\s_-]+/g, '-');
+  const venueHref = (v) => '/gallery/' + encodeURIComponent(venueSlug(v));
 
   const visible = () => {
     if (searchTerm) {
@@ -1064,16 +1069,16 @@ function galleryEmbedded() {
     if (!venues.length) { tagsEl.style.display = 'none'; return; }
     const allActive = activeTag === '전체' && !searchTerm ? ' active' : '';
     tagsEl.innerHTML =
-      `<button class="gtag${allActive}" data-v="전체">전체</button>` +
+      `<a class="gtag${allActive}" href="/gallery" data-v="전체">전체</a>` +
       `<span class="gtag gtag-search"><input id="gtagSearch" type="text" placeholder="예식장 검색" autocomplete="off" /></span>` +
-      venues.map((v) => `<button class="gtag${v === activeTag && !searchTerm ? ' active' : ''}" data-v="${esc(v)}">${esc(v)}</button>`).join('');
+      venues.map((v) => `<a class="gtag${v === activeTag && !searchTerm ? ' active' : ''}" href="${esc(venueHref(v))}" data-v="${esc(v)}">${esc(v)}</a>`).join('');
     const si = document.getElementById('gtagSearch');
     si.value = searchTerm;
     si.addEventListener('input', () => {
       searchTerm = si.value.trim();
       activeTag = '전체';
       page = 1;
-      tagsEl.querySelectorAll('button.gtag').forEach((b) => b.classList.toggle('active', searchTerm === '' && b.dataset.v === '전체'));
+      tagsEl.querySelectorAll('.gtag[data-v]').forEach((b) => b.classList.toggle('active', searchTerm === '' && b.dataset.v === '전체'));
       renderGrid();
     });
   };
@@ -1136,8 +1141,11 @@ function galleryEmbedded() {
   hashRealign(); // 갤러리가 채워져 높이가 커진 직후 목표 앵커로 다시 정렬
 
   if (tagsEl) tagsEl.addEventListener('click', (e) => {
-    const b = e.target.closest('button.gtag');
+    const b = e.target.closest('.gtag[data-v]');
     if (!b) return;
+    // 새 탭·새 창으로 열면(ctrl·cmd·shift) 링크대로 예식장 페이지가 열린다
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
     activeTag = b.dataset.v;
     searchTerm = '';
     page = 1;
