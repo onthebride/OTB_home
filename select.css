@@ -180,6 +180,15 @@ button { font-family: inherit; }
 #guideBody li b { color: var(--ink); }
 .sl-guide-warn { margin-top: 10px; font-size: .8rem; color: #b5462f; line-height: 1.6; word-break: keep-all; }
 .sl-guide-warn b { color: #b5462f; }
+/* 셀렉 안내 아래 — 예전 안내의 원본·보정 예시 · 보정의 범위 · 수정 · 앨범 (대표 3663) */
+.sl-gsec { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.sl-gsec h4 { font-size: .84rem; font-weight: 600; color: var(--ink); margin: 0 0 6px; }
+.sl-gsec ul { list-style: none; }
+.sl-gsec p { font-size: .8rem; color: var(--ink-soft); line-height: 1.6; word-break: keep-all; margin: 0 0 4px; }
+/* 예시 사진은 한 장 안에 before·after 가 나란히 들어 있다 — 한 줄에 한 장씩 */
+.sl-ba { display: grid; gap: 8px; margin: 8px 0 4px; }
+.sl-ba img { display: block; width: 100%; border-radius: 6px; border: 1px solid var(--line); }
+.sl-gsec .sl-ba-note { font-size: .74rem; margin-bottom: 6px; }
 /* 접수 창 — 추가 비용 · 계좌 (위) · 고르기 */
 .sl-pay { margin: 4px 0 12px; background: #fbf6ee; border: 1px solid #ead9bd; border-radius: 10px; padding: 10px 12px; }
 .sl-pay-t { font-size: .92rem; }
