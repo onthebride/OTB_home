@@ -30,7 +30,8 @@ const b64bytes = (s) => {
 };
 
 // selRoot: 넣을 해 폴더 — 내 PC 시험에서만 /__연동시험__/ 아래로 바꾼다
-export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y) => '/' + y + ' 자동셀렉' }) {
+// budgetMs: 복사 일 한 번에 드롭박스를 기다리는 한도 — 엣지 함수는 150초쯤에 끊긴다 (12/17 대표 시험 접수에서 2분 반 걸려 끊김)
+export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y) => '/' + y + ' 자동셀렉', budgetMs = 100000 }) {
   const dbx = async (token, ep, body, host = 'api') => {
     const r = await fetchImpl(`https://${host}.dropboxapi.com/2/${ep}`, {
       method: 'POST',
@@ -127,24 +128,39 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
     return best;
   }
 
-  async function batchMove(token, ep, entries) {
+  // 드롭박스 묶음 복사·옮기기. deadline 을 넘기면 { pending, job } — 일은 드롭박스에서 마저 돈다.
+  // 복사(autorename=false): 넣을 자리에 같은 이름이 이미 있으면 「충돌」 — 이어서 하다 겹친 것이니 된 것으로 센다 (사본을 늘리지 않는다)
+  async function batchMove(token, ep, entries, deadline, autorename) {
     if (!entries.length) return { ok: 0, bad: 0 };
-    let r = await dbx(token, ep, { entries, autorename: true });
+    let r = await dbx(token, ep, { entries, autorename });
     if (!r.ok) throw new Error(ep + ' ' + r.status);
     const check = ep.replace('_batch_v2', '_batch/check_v2');
     let job = r.j && r.j.async_job_id;   // in_progress 에는 번호가 안 실려 와서 받아 둔 것을 다시 쓴다
-    for (let i = 0; i < 60 && r.j && r.j['.tag'] !== 'complete'; i++) {
+    while (r.j && r.j['.tag'] !== 'complete') {
       if (r.j.async_job_id) job = r.j.async_job_id;
       if (!job) throw new Error(ep + ' no_job');
+      if (Date.now() > deadline) return { pending: true, job };
       await pause(1500);
       r = await dbx(token, check, { async_job_id: job });
       if (!r.ok) throw new Error(check + ' ' + r.status);
       if (r.j['.tag'] === 'failed') throw new Error(check + ' failed');
     }
-    if (!r.j || r.j['.tag'] !== 'complete') throw new Error(ep + ' timeout');
-    const es = r.j.entries || [];
-    return { ok: es.filter((e) => e['.tag'] === 'success').length, bad: es.filter((e) => e['.tag'] !== 'success').length };
+    const es = (r.j && r.j.entries) || [];
+    const good = (e) => e['.tag'] === 'success' || /conflict/.test(JSON.stringify(e));
+    return { ok: es.filter(good).length, bad: es.filter((e) => !good(e)).length };
   }
+  // 지난번에 걸어 둔 일이 어떤가 — 'in_progress' | 'complete' | 'failed' | 'unknown'(번호가 사라짐 등)
+  async function jobState(token, job) {
+    // 드롭박스 일 번호 자체에 ':' 가 들어 있다 (dbjid:AAD…) — 맨 앞 것에서만 자른다
+    const j = String(job || '');
+    const kind = j.slice(0, j.indexOf(':'));
+    const id = j.slice(j.indexOf(':') + 1);
+    if (!id || !['copy', 'move'].includes(kind)) return 'unknown';
+    const r = await dbx(token, `files/${kind}_batch/check_v2`, { async_job_id: id });
+    if (!r.ok || !r.j) return 'unknown';
+    return ['in_progress', 'complete', 'failed'].includes(r.j['.tag']) ? r.j['.tag'] : 'unknown';
+  }
+
 
   async function nextFolder(token, yroot) {
     const es = await listAllIn(token, yroot, false);
@@ -188,11 +204,16 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
   async function runJob(b) {
     const x = await rpc('svc_select_job_start', { p_booking_id: b });
     if (!x || !x.ok) return { skipped: (x && x.why) || 'none' };
+    const deadline = Date.now() + budgetMs;
     const done = (ok, o) => rpc('svc_select_job_done', { p_booking_id: b, p_gen: x.gen, p_ok: ok, p_dest: o.dest || null,
       p_jpg: o.jpg ?? null, p_raw: o.raw ?? null, p_moved: o.moved ?? null, p_missing: o.missing || [], p_err: o.err || null });
+    // 드롭박스가 아직 옮기는 중 — 일 번호만 적고 손을 놓는다. 10분마다 도는 재시도가 다시 와서 마무리한다 (시도로 안 셈)
+    const wait = async (job) => { await rpc('svc_select_job_wait', { p_booking_id: b, p_gen: x.gen, p_job: job }); return { waiting: job }; };
     try {
       if (!x.token) throw new Error('no_token');
       if (!/^\/온더브라이드 백업\//.test(x.root)) throw new Error('bad_root');
+      // ⓪ 지난번에 걸어 둔 복사가 아직 돌면 또 기다린다 (그사이 새로 걸면 같은 사진을 두 번 옮긴다)
+      if (x.job && (await jobState(x.token, x.job)) === 'in_progress') return await wait(x.job);
       const finals = x.picks || [];
       // ① 공유 폴더 전체 — JPG·RAW
       const all = (await listAllIn(x.token, x.root, true)) || [];
@@ -227,6 +248,8 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
         const ymd = String(x.wedding_date || '').slice(2, 10).replace(/-/g, '');
         dest = `${yroot}/${num}. ${ymd}-${safeName(x.name)} 웹셀렉`;
       }
+      // 정하자마자 적는다 — 끊겨도 다음 번이 새 번호 폴더를 또 만들지 않고 이 폴더를 맞춘다
+      if (dest !== x.dest) await rpc('svc_select_job_dest', { p_booking_id: b, p_gen: x.gen, p_dest: dest });
       // ③ 맞추기 — 없는 것은 복사, 남는 것(사진만)은 「빠진 사진」으로 옮김
       const haveSet = new Set(have.map(norm));
       const wantNames = new Set(want.map((p) => norm(nameOf(p))));
@@ -234,10 +257,16 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
         .map((p) => ({ from_path: x.root + '/' + p, to_path: dest + '/' + nameOf(p) }));
       const toMove = have.filter((n) => (JPGX.test(n) || RAWX.test(n)) && !wantNames.has(norm(n)))
         .map((n) => ({ from_path: dest + '/' + n, to_path: dest + '/' + OUT_DIR + '/' + n }));
-      const c1 = await batchMove(x.token, 'files/copy_batch_v2', toCopy);
-      const m1 = await batchMove(x.token, 'files/move_batch_v2', toMove);
-      if (c1.bad) missing.push(`복사 안 된 파일 ${c1.bad}개`);
+      // 셀렉정보.txt 먼저 — 사진이 들어가는 동안 끊겨도 무엇을 골랐는지는 폴더에 남는다
       await upload(x.token, dest + '/' + INFO, infoText(x, finals, missing));
+      const m1 = await batchMove(x.token, 'files/move_batch_v2', toMove, deadline, true);
+      if (m1.pending) return await wait('move:' + m1.job);
+      const c1 = await batchMove(x.token, 'files/copy_batch_v2', toCopy, deadline, false);
+      if (c1.pending) return await wait('copy:' + c1.job);
+      if (c1.bad) {
+        missing.push(`복사 안 된 파일 ${c1.bad}개`);
+        await upload(x.token, dest + '/' + INFO, infoText(x, finals, missing));
+      }
       const jpg = want.filter((p) => JPGX.test(p)).length;
       const raw = want.filter((p) => RAWX.test(p)).length;
       await done(true, { dest, jpg, raw, moved: m1.ok, missing });
