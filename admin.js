@@ -3154,8 +3154,24 @@ if ($('dcGo')) {
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter') dayCheck(); });
   });
   // 처음 열면 오늘 날짜만 채워두고, 조회는 누를 때 한다
+  dcToday();
+  if ($('dcReset')) $('dcReset').addEventListener('click', dcClear);
+}
+function dcToday() {
   const t = new Date();
   $('dcDate').value = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+}
+/* 초기화 (대표 2026-12-17 «날짜 조회 배정가능작가 조회하는거 초기화 버튼 하나 넣어줘»)
+   — 다음 문의를 붙여넣기 전에 처음 연 모양으로 되돌린다: 붙여넣은 글·읽은 글·시간·결과를 비우고 날짜는 오늘.
+   아래 캘린더는 보던 달 그대로 두고 짚어 둔 칸 표시만 지운다 (이번 달로는 캘린더의 「오늘」).
+   ⚠ 칸에 일부러 손을 대지 않는다(focus) — 폰에서 자판이 저절로 올라온다 */
+function dcClear() {
+  ['dcPaste', 'dcTime'].forEach((id) => { if ($(id)) $(id).value = ''; });
+  const read = $('dcRead');
+  if (read) { read.textContent = ''; read.className = 'dc-read'; }
+  if ($('dcResult')) $('dcResult').innerHTML = '';
+  dcToday();
+  dcMark(null);
 }
 
 /* ===== 월별 일정 · 담당자 배정 ===== */
