@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>온더브라이드 · 사진 셀렉</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="select.css?v=6578be0377" />
+</head>
+<body>
+  <!-- 웹 셀렉 (2026-12-17, 대표 3535·3538) — 내 예약 확인 → 「사진 셀렉하기」 로 들어온다. /select?b=<예약 id>
+       썸네일은 엣지 함수 select-photos 가 드롭박스에서 그때 받아 준다 (저장 안 함) -->
+  <header class="sl-header">
+    <a class="sl-back" id="backLink" href="portal">← 내 예약 확인</a>
+    <img src="assets/logo-black.png" alt="온더브라이드" class="sl-logo" />
+  </header>
+
+  <main class="sl-wrap">
+    <section class="sl-card sl-msg" id="msgCard">
+      <p id="msgText">불러오는 중입니다…</p>
+    </section>
+
+    <section class="sl-intro" id="introCard" hidden>
+      <p class="sl-eyebrow">ONTHEBRIDE</p>
+      <h1 class="sl-title">사진 셀렉</h1>
+      <p class="sl-lead">마음에 드는 사진은 <b>♡</b> 로 장바구니에 담고,<br />장바구니에서 <b>✓ 최종 40장</b>을 골라 접수해 주세요.<br />누르는 대로 바로 저장돼서 나중에 이어서 고르셔도 돼요.</p>
+      <div class="sl-done" id="doneBox" hidden></div>
+      <ul class="sl-rules" id="rulesList"></ul>
+      <!-- 받아서 고른 분 (대표 3561 «다운로드 한 파일 업로드 하면 그거 골라서 썸네일 보여주고 장바구니 넣고 확정») —
+           파일을 올리지 않는다. 이름만 읽어 목록에서 찾는다 -->
+      <details class="sl-up" id="upBox" hidden>
+        <summary>📁 받은 파일로 이미 고르셨나요?</summary>
+        <div class="sl-up-drop" id="upDrop">
+          <p>고르신 사진 파일을 여기에 <b>끌어다 놓거나</b> 아래에서 골라 주세요.<br /><small>파일을 올리는 게 아니라 <b>이름만</b> 읽어서 찾아요. 몇 초면 끝나요.</small></p>
+          <div class="sl-up-btns">
+            <label class="sl-up-btn">사진 고르기<input type="file" id="upFiles" multiple accept=".jpg,.jpeg,image/jpeg" hidden /></label>
+            <label class="sl-up-btn">폴더 고르기<input type="file" id="upDir" multiple webkitdirectory hidden /></label>
+          </div>
+        </div>
+        <div id="upResult"></div>
+      </details>
+      <p class="sl-admin" id="adminNote" hidden>관리자 보기 — 하트를 바꾸지 않아요</p>
+    </section>
+  </main>
+
+  <!-- 위에 붙어 다니는 줄: 전체 / 고른 것 · 고른 수 · 접수 -->
+  <div class="sl-bar" id="bar" hidden>
+    <div class="sl-tabs" role="tablist">
+      <button type="button" class="sl-tab on" id="tabAll" data-v="all" role="tab" aria-selected="true">전체<span id="nAll">0</span></button>
+      <button type="button" class="sl-tab" id="tabCart" data-v="cart" role="tab" aria-selected="false">♡ 장바구니<span id="nCart">0</span></button>
+      <button type="button" class="sl-tab" id="tabFinal" data-v="final" role="tab" aria-selected="false">✓ 최종<span id="nFinal">0 / 40</span></button>
+    </div>
+    <button type="button" class="sl-go" id="goBtn">접수 ›</button>
+  </div>
+
+  <div class="sl-gridwrap">
+    <div class="sl-grid" id="grid"></div>
+    <p class="sl-hint" id="cartHint" hidden>사진 왼쪽 위 <b>○</b> 를 누르면 <b>✓ 최종</b>으로 골라져요.</p>
+    <div class="sl-grid" id="pickGrid" hidden></div>
+    <p class="sl-empty" id="pickEmpty" hidden></p>
+  </div>
+
+  <!-- 크게 보기 -->
+  <div class="sl-view" id="viewer" hidden role="dialog" aria-modal="true" aria-label="사진 크게 보기">
+    <div class="sl-view-top">
+      <span class="sl-view-pos" id="vPos"></span>
+      <button type="button" class="sl-view-x" id="vClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="sl-view-stage" id="vStage">
+      <img id="vImg" alt="" />
+      <span class="sl-view-load" id="vLoad" hidden>불러오는 중…</span>
+    </div>
+    <button type="button" class="sl-view-nav prev" id="vPrev" aria-label="이전 사진">‹</button>
+    <button type="button" class="sl-view-nav next" id="vNext" aria-label="다음 사진">›</button>
+    <div class="sl-view-bot">
+      <span class="sl-view-name" id="vName"></span>
+      <div class="sl-view-acts">
+        <button type="button" class="sl-view-heart" id="vHeart">♡ 담기</button>
+        <button type="button" class="sl-view-final" id="vFinal">○ 최종</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 접수 확인 -->
+  <div class="sl-sheet-bg" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sl-sheet">
+      <div class="sl-sheet-head">
+        <h2 id="sheetTitle">셀렉 확인</h2>
+        <button type="button" class="sl-view-x dark" id="sheetClose" aria-label="닫기">✕</button>
+      </div>
+      <div id="sheetSum"></div>
+      <h3 class="sl-sheet-h">보정 강도</h3>
+      <div class="sl-strength" id="strengthBox">
+        <label><input type="radio" name="strength" value="강" /><span>강</span></label>
+        <label><input type="radio" name="strength" value="중" /><span>중</span></label>
+        <label><input type="radio" name="strength" value="약" /><span>약</span></label>
+      </div>
+      <h3 class="sl-sheet-h">요청 메모 <small>(선택)</small></h3>
+      <textarea id="memoBox" maxlength="1000" rows="3" placeholder="따로 부탁하실 것이 있으면 적어 주세요. 디테일한 보정 요청은 보정파일을 받아 보신 뒤 말씀해 주셔도 돼요."></textarea>
+      <p class="sl-sheet-note" id="sheetNote"></p>
+      <button type="button" class="sl-submit" id="submitBtn">셀렉 접수하기</button>
+    </div>
+  </div>
+
+  <div class="sl-toast" id="toast" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="select.js?v=a56d72868b"></script>
+</body>
+</html>

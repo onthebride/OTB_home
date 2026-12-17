@@ -1,0 +1,328 @@
+// 신부 셀렉 화면의 사진 — 목록 · 썸네일 묶음 · 크게 보기 (2026-12-17, 대표 3535·3538 웹 셀렉)
+//
+// 썸네일은 어디에도 저장하지 않는다. 신부가 화면을 내리면 보이는 줄의 사진을 드롭박스에서 그때 받아 준다
+// (잰 것: 25장 묶음 1.8초, 한 장 약 27KB, 예식 하나 3,835장을 8묶음씩 받으면 약 50초).
+//
+// 이 파일은 엣지 함수(index.ts, Deno)와 내 PC 미리보기(Node)가 같이 쓴다 — Deno·Node 둘 다 있는 것만 쓴다.
+//
+// ⚠ 드롭박스 접근 토큰은 응답에 절대 싣지 않는다. 경로도 신부가 보낸 것을 쓰지 않고,
+//   그 예약의 공유 폴더(dropbox_links.path)를 읽어 만든 목록의 「번호」로만 받는다 — 다른 폴더는 못 본다.
+// ⚠ 기한이 지나면(closed) 썸네일도 안 준다 (대표 3538 «기한 이후에는 썸네일로 셀렉 불가»).
+
+export const CHUNK = 24;                  // 한 묶음 — 3·4·6·8칸 어디서나 줄이 딱 떨어지게
+export const GRID_SIZE = 'w640h480';      // 바둑판 썸네일 (세로 사진도 폰 3칸에서 흐리지 않게)
+export const BIG_SIZE = 'w2048h1536';     // 크게 보기
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const STALE_MS = 24 * 3600 * 1000;        // 목록은 하루에 한 번만 다시 읽는다 (사진이 나중에 더해졌을 때)
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS' };
+const NOSTORE = { 'Cache-Control': 'no-store' };
+const KEEP = { 'Cache-Control': 'private, max-age=604800' };   // 같은 묶음 주소(v 포함)는 일주일 그대로
+
+const json = (o, status = 200, extra = {}) =>
+  new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS, ...extra } });
+
+const b64bytes = (s) => {
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+};
+
+// selRoot: 넣을 해 폴더 — 내 PC 시험에서만 /__연동시험__/ 아래로 바꾼다
+export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y) => '/' + y + ' 자동셀렉' }) {
+  const dbx = async (token, ep, body, host = 'api') => {
+    const r = await fetchImpl(`https://${host}.dropboxapi.com/2/${ep}`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const txt = await r.text();
+    let j = null;
+    try { j = JSON.parse(txt); } catch { /* 드롭박스가 글자로 답할 때가 있다 */ }
+    return { ok: r.ok, status: r.status, j, retry: r.headers.get('Retry-After') };
+  };
+
+  // 공유 폴더 안 JPG 전부 (RAW 폴더·맥 찌꺼기 ._ 파일은 뺀다) — 폴더, 이름 순
+  async function listJpgs(token, root) {
+    const pre = root.length + 1;
+    const out = [];
+    const take = (es) => {
+      for (const e of es || []) {
+        if (e['.tag'] !== 'file' || !/\.jpe?g$/i.test(e.name) || e.name.startsWith('._')) continue;
+        out.push(e.path_display.slice(pre));
+      }
+    };
+    let r = await dbx(token, 'files/list_folder', { path: root, recursive: true, limit: 2000 });
+    if (!r.ok) throw new Error('list ' + r.status);
+    take(r.j.entries);
+    while (r.j.has_more) {
+      r = await dbx(token, 'files/list_folder/continue', { cursor: r.j.cursor });
+      if (!r.ok) throw new Error('list ' + r.status);
+      take(r.j.entries);
+    }
+    const col = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+    return out.sort(col.compare);
+  }
+
+  async function thumbs(token, root, paths, size) {
+    const r = await dbx(token, 'files/get_thumbnail_batch', {
+      entries: paths.map((p) => ({ path: root + '/' + p, format: 'jpeg', size, mode: 'bestfit' })),
+    }, 'content');
+    if (!r.ok) return { err: r.status, retry: r.retry };
+    return { items: r.j.entries.map((e) => (e['.tag'] === 'success' ? e.thumbnail : null)) };
+  }
+
+  const busy = (t) => json({ error: 'busy' }, 503, { 'Retry-After': String(t || 3), ...NOSTORE });
+
+  /* ===== 접수 → 자동셀렉 폴더로 복사 (DB 가 ?job=1 로 부른다, 비밀 값 x-select-secret) =====
+     관리자 셀렉 탭과 같은 규칙: 「/YYYY 자동셀렉/NNNN. YYMMDD-이름」, 번호는 그 해 폴더 안을 세어 다음 것.
+     최종 JPG 와 같은 이름(확장자 뺀·NFC·대소문자 무시) RAW 를 함께 넣는다.
+     수정 접수면 같은 폴더를 맞춘다 — 새로 고른 것만 더하고, 빠진 것은 지우지 않고 「빠진 사진」 폴더로 옮긴다.
+     ⚠ 원본은 그 예약 공유 폴더(/온더브라이드 백업/…)에서만, 넣는 곳은 /YYYY 자동셀렉/ 아래만 */
+  const RAWX = /\.(arw|cr3|cr2|nef|raf|rw2|orf|dng)$/i;
+  const JPGX = /\.jpe?g$/i;
+  const norm = (s) => String(s).normalize('NFC').toLowerCase();
+  const baseOf = (n) => norm(n).replace(/\.[^.]+$/, '');
+  const nameOf = (p) => String(p).split('/').pop();
+  const dirOf = (p) => String(p).split('/').slice(0, -1).join('/');
+  const SEL_NUM_RE = /^(\d{4})\s*\.\s*/;
+  const INFO = '셀렉정보.txt';
+  const OUT_DIR = '빠진 사진';
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  // 드롭박스 머리글(Dropbox-API-Arg)은 ASCII 만 받는다 — 한글은 \uXXXX 로
+  const BS = String.fromCharCode(92);
+  const hdrJson = (o) => JSON.stringify(o).replace(/[^ -~]/g, (ch) => BS + 'u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
+
+  async function listAllIn(token, path, recursive) {
+    const out = [];
+    let r = await dbx(token, 'files/list_folder', { path, recursive, limit: 2000 });
+    if (!r.ok) {
+      if (r.j && /not_found/.test(JSON.stringify(r.j))) return null;
+      throw new Error('list ' + r.status);
+    }
+    out.push(...r.j.entries);
+    while (r.j.has_more) {
+      r = await dbx(token, 'files/list_folder/continue', { cursor: r.j.cursor });
+      if (!r.ok) throw new Error('list ' + r.status);
+      out.push(...r.j.entries);
+    }
+    return out;
+  }
+
+  // 같은 이름 RAW 가 여럿이면(2인 촬영 등) JPG 와 폴더가 가장 많이 겹치는 것
+  function rawFor(jpgRel, raws) {
+    const list = raws.get(baseOf(nameOf(jpgRel))) || [];
+    if (list.length <= 1) return list[0] || null;
+    const a = dirOf(jpgRel).split('/');
+    let best = list[0], score = -1;
+    for (const r of list) {
+      const b = dirOf(r).split('/');
+      let k = 0;
+      while (k < a.length && k < b.length && norm(a[k]) === norm(b[k])) k++;
+      if (k > score) { score = k; best = r; }
+    }
+    return best;
+  }
+
+  async function batchMove(token, ep, entries) {
+    if (!entries.length) return { ok: 0, bad: 0 };
+    let r = await dbx(token, ep, { entries, autorename: true });
+    if (!r.ok) throw new Error(ep + ' ' + r.status);
+    const check = ep.replace('_batch_v2', '_batch/check_v2');
+    let job = r.j && r.j.async_job_id;   // in_progress 에는 번호가 안 실려 와서 받아 둔 것을 다시 쓴다
+    for (let i = 0; i < 60 && r.j && r.j['.tag'] !== 'complete'; i++) {
+      if (r.j.async_job_id) job = r.j.async_job_id;
+      if (!job) throw new Error(ep + ' no_job');
+      await pause(1500);
+      r = await dbx(token, check, { async_job_id: job });
+      if (!r.ok) throw new Error(check + ' ' + r.status);
+      if (r.j['.tag'] === 'failed') throw new Error(check + ' failed');
+    }
+    if (!r.j || r.j['.tag'] !== 'complete') throw new Error(ep + ' timeout');
+    const es = r.j.entries || [];
+    return { ok: es.filter((e) => e['.tag'] === 'success').length, bad: es.filter((e) => e['.tag'] !== 'success').length };
+  }
+
+  async function nextFolder(token, yroot) {
+    const es = await listAllIn(token, yroot, false);
+    if (!es) return '0001';
+    const dirs = es.filter((e) => e['.tag'] === 'folder');
+    let top = 0;
+    for (const d of dirs) { const m = SEL_NUM_RE.exec(d.name); if (m) top = Math.max(top, Number(m[1]) || 0); }
+    return String(Math.max(top, dirs.length) + 1).padStart(4, '0');
+  }
+
+  const safeName = (s) => String(s || '').replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || '신부님';
+
+  function infoText(x, finals, missing) {
+    const extra = Math.max(0, finals.length - 40);
+    const lines = [
+      '온더브라이드 웹 셀렉' + (x.submit_n > 1 ? ` (수정 접수 ${x.submit_n - 1}번째)` : ''),
+      '예식일: ' + String(x.wedding_date || '').slice(0, 10),
+      '접수: ' + (x.submitted_at || ''),
+      `장수: ${finals.length}장` + (extra ? ` (40장 + 추가 ${extra}장)` : ''),
+      '보정 강도: ' + (x.strength || '-'),
+      '메모: ' + (x.memo ? String(x.memo).replace(/\r?\n/g, ' / ') : '-'),
+      '',
+      '최종 사진 (사진 차례)',
+      ...finals.map((p) => nameOf(p)),
+    ];
+    if (missing.length) lines.push('', '못 찾은 파일', ...missing);
+    return BOM + lines.join('\r\n') + '\r\n';
+  }
+  const BOM = String.fromCharCode(0xfeff);   // 윈도 메모장이 한글을 바로 읽게
+
+  async function upload(token, path, text) {
+    const r = await fetchImpl('https://content.dropboxapi.com/2/files/upload', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/octet-stream',
+        'Dropbox-API-Arg': hdrJson({ path, mode: 'overwrite', mute: true }) },
+      body: new TextEncoder().encode(text),
+    });
+    if (!r.ok) throw new Error('upload ' + r.status);
+  }
+
+  async function runJob(b) {
+    const x = await rpc('svc_select_job_start', { p_booking_id: b });
+    if (!x || !x.ok) return { skipped: (x && x.why) || 'none' };
+    const done = (ok, o) => rpc('svc_select_job_done', { p_booking_id: b, p_gen: x.gen, p_ok: ok, p_dest: o.dest || null,
+      p_jpg: o.jpg ?? null, p_raw: o.raw ?? null, p_moved: o.moved ?? null, p_missing: o.missing || [], p_err: o.err || null });
+    try {
+      if (!x.token) throw new Error('no_token');
+      if (!/^\/온더브라이드 백업\//.test(x.root)) throw new Error('bad_root');
+      const finals = x.picks || [];
+      // ① 공유 폴더 전체 — JPG·RAW
+      const all = (await listAllIn(x.token, x.root, true)) || [];
+      const pre = x.root.length + 1;
+      const files = all.filter((e) => e['.tag'] === 'file').map((e) => e.path_display.slice(pre));
+      const jpgSet = new Map(files.filter((p) => JPGX.test(p)).map((p) => [norm(p), p]));
+      const raws = new Map();
+      for (const p of files) if (RAWX.test(p)) { const k = baseOf(nameOf(p)); if (!raws.has(k)) raws.set(k, []); raws.get(k).push(p); }
+      const want = [];   // 넣어야 할 상대 경로
+      const missing = [];
+      for (const rel of finals) {
+        const jp = jpgSet.get(norm(rel));
+        if (!jp) { missing.push(nameOf(rel)); continue; }
+        want.push(jp);
+        const rw = rawFor(jp, raws);
+        if (rw) want.push(rw); else missing.push(nameOf(jp).replace(/\.[^.]+$/, '') + ' (RAW)');
+      }
+      // ② 넣을 폴더 — 전에 넣은 곳이 있고 아직 있으면 거기, 아니면 새 번호
+      // 대표 시험용(demo)은 진짜 자동셀렉이 아니라 /__연동시험__/ 아래로 (보정 쪽이 진짜 셀렉으로 알지 않게)
+      const rootOf = x.demo ? (y) => '/__연동시험__' + selRoot(y) : selRoot;
+      const yroot = rootOf(x.year);
+      let dest = null;
+      let have = [];
+      // 해가 바뀌어 고쳐도 처음 넣은 폴더(지난해 자동셀렉)를 그대로 맞춘다 — 자동셀렉 바로 아래 폴더만
+      const destRoot = x.dest ? x.dest.slice(0, x.dest.lastIndexOf('/')) : '';
+      if (x.dest && (destRoot === yroot || destRoot === rootOf(destRoot.replace(/^.*\/(\d{4}) 자동셀렉$/, '$1')))) {
+        const es = await listAllIn(x.token, x.dest, false);
+        if (es) { dest = x.dest; have = es.filter((e) => e['.tag'] === 'file').map((e) => e.name); }
+      }
+      if (!dest) {
+        const num = await nextFolder(x.token, yroot);
+        const ymd = String(x.wedding_date || '').slice(2, 10).replace(/-/g, '');
+        dest = `${yroot}/${num}. ${ymd}-${safeName(x.name)} 웹셀렉`;
+      }
+      // ③ 맞추기 — 없는 것은 복사, 남는 것(사진만)은 「빠진 사진」으로 옮김
+      const haveSet = new Set(have.map(norm));
+      const wantNames = new Set(want.map((p) => norm(nameOf(p))));
+      const toCopy = want.filter((p) => !haveSet.has(norm(nameOf(p))))
+        .map((p) => ({ from_path: x.root + '/' + p, to_path: dest + '/' + nameOf(p) }));
+      const toMove = have.filter((n) => (JPGX.test(n) || RAWX.test(n)) && !wantNames.has(norm(n)))
+        .map((n) => ({ from_path: dest + '/' + n, to_path: dest + '/' + OUT_DIR + '/' + n }));
+      const c1 = await batchMove(x.token, 'files/copy_batch_v2', toCopy);
+      const m1 = await batchMove(x.token, 'files/move_batch_v2', toMove);
+      if (c1.bad) missing.push(`복사 안 된 파일 ${c1.bad}개`);
+      await upload(x.token, dest + '/' + INFO, infoText(x, finals, missing));
+      const jpg = want.filter((p) => JPGX.test(p)).length;
+      const raw = want.filter((p) => RAWX.test(p)).length;
+      await done(true, { dest, jpg, raw, moved: m1.ok, missing });
+      return { dest, copied: c1.ok, moved: m1.ok, missing: missing.length };
+    } catch (e) {
+      const err = String((e && e.message) || e).slice(0, 200);
+      console.error('select-photos job', err);
+      await done(false, { err }).catch(() => {});
+      return { error: err };
+    }
+  }
+
+  return async (req) => {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    if (req.method === 'POST') {
+      const u0 = new URL(req.url);
+      if (!u0.searchParams.has('job') || !secret || req.headers.get('x-select-secret') !== secret) return json({ error: 'forbidden' }, 403, NOSTORE);
+      const body = await req.json().catch(() => ({}));
+      const b0 = String(body.b || '');
+      if (!UUID.test(b0)) return json({ error: 'bad' }, 400, NOSTORE);
+      const work = runJob(b0);
+      // 엣지에서는 바로 답하고 뒤에서 마저 한다 (DB 의 pg_net 이 오래 안 기다린다)
+      if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) { EdgeRuntime.waitUntil(work); return json({ accepted: true }, 202, NOSTORE); }
+      return json(await work, 200, NOSTORE);
+    }
+    if (req.method !== 'GET') return json({ error: 'method' }, 405, NOSTORE);
+    const u = new URL(req.url);
+    const b = u.searchParams.get('b') || '';
+    if (!UUID.test(b)) return json({ error: 'bad' }, 400, NOSTORE);
+    try {
+      // ① 목록 — 처음 한 번은 드롭박스에서 읽어(8초쯤) 적어 두고, 그다음부터는 적어 둔 것
+      if (u.searchParams.has('list')) {
+        let x = await rpc('svc_select_ctx', { p_booking_id: b, p_from: 0, p_n: 20000 });
+        if (!x || !x.ok) return json({ state: (x && x.state) || 'none' }, 403, NOSTORE);
+        if (!x.token) return busy(30);
+        const stale = !x.listed_at || x.listed_root !== x.root || Date.now() - Date.parse(x.listed_at) > STALE_MS;
+        if (stale) {
+          const files = await listJpgs(x.token, x.root);
+          await rpc('svc_select_files_put', { p_booking_id: b, p_root: x.root, p_files: files });
+          x = await rpc('svc_select_ctx', { p_booking_id: b, p_from: 0, p_n: 20000 });
+        }
+        return json({ v: Date.parse(x.listed_at), n: x.n, chunk: CHUNK, files: x.paths || [] }, 200, NOSTORE);
+      }
+
+      // ② 썸네일 — c=묶음 번호(0부터, CHUNK 장씩) 또는 i=번호들(쉼표, CHUNK 장까지)
+      const c = u.searchParams.get('c');
+      const iq = u.searchParams.get('i');
+      if (c != null || iq != null) {
+        let args;
+        if (c != null) {
+          const ci = Number(c);
+          if (!Number.isInteger(ci) || ci < 0) return json({ error: 'bad' }, 400, NOSTORE);
+          args = { p_booking_id: b, p_from: ci * CHUNK, p_n: CHUNK };
+        } else {
+          const idx = iq.split(',').map(Number);
+          if (!idx.length || idx.length > CHUNK || !idx.every((n) => Number.isInteger(n) && n >= 0)) return json({ error: 'bad' }, 400, NOSTORE);
+          args = { p_booking_id: b, p_idx: idx };
+        }
+        const x = await rpc('svc_select_ctx', args);
+        if (!x || !x.ok) return json({ state: (x && x.state) || 'none' }, 403, NOSTORE);
+        if (!x.token) return busy(30);
+        const paths = (x.paths || []).filter(Boolean);
+        if (!paths.length) return json({ items: [] }, 200, NOSTORE);
+        const t = await thumbs(x.token, x.root, paths, GRID_SIZE);
+        if (t.err) return t.err === 429 ? busy(t.retry) : json({ error: 'dbx', status: t.err }, 502, NOSTORE);
+        const full = t.items.every(Boolean);
+        return json({ items: t.items }, 200, full ? KEEP : { 'Cache-Control': 'private, max-age=60' });
+      }
+
+      // ③ 크게 보기 한 장 — 그림으로 바로
+      const big = u.searchParams.get('big');
+      if (big != null) {
+        const n = Number(big);
+        if (!Number.isInteger(n) || n < 0) return json({ error: 'bad' }, 400, NOSTORE);
+        const x = await rpc('svc_select_ctx', { p_booking_id: b, p_idx: [n] });
+        if (!x || !x.ok) return json({ state: (x && x.state) || 'none' }, 403, NOSTORE);
+        if (!x.token) return busy(30);
+        const p = (x.paths || [])[0];
+        if (!p) return json({ error: 'none' }, 404, NOSTORE);
+        const t = await thumbs(x.token, x.root, [p], BIG_SIZE);
+        if (t.err) return t.err === 429 ? busy(t.retry) : json({ error: 'dbx', status: t.err }, 502, NOSTORE);
+        if (!t.items[0]) return json({ error: 'thumb' }, 502, NOSTORE);
+        return new Response(b64bytes(t.items[0]), { status: 200, headers: { 'Content-Type': 'image/jpeg', ...CORS, ...KEEP } });
+      }
+      return json({ error: 'what' }, 400, NOSTORE);
+    } catch (e) {
+      console.error('select-photos', String((e && e.message) || e).slice(0, 200));
+      return json({ error: 'fail' }, 502, NOSTORE);
+    }
+  };
+}

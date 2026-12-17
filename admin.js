@@ -4571,7 +4571,7 @@ let selRoots = null;   // 셀렉파일 폴더 목록 — 한 번만 읽어 둔�
 
 function renderSelect() {
   const el = $('tab-select');
-  if (!el || el.dataset.ready) { selRecent(); return; }
+  if (!el || el.dataset.ready) { selRecent(); selWeb(); return; }
   el.dataset.ready = '1';
   el.innerHTML =
     '<div class="sel-head">'
@@ -4594,6 +4594,7 @@ function renderSelect() {
     + '<button type="button" class="btn-sm primary" id="selTextGo">이 목록으로 찾기</button>'
     + '</details>'
     + '<div id="selWork"></div>'
+    + '<div id="selWeb"></div>'
     + '<div id="selLog"></div>';
 
   const dz = $('selDrop');
@@ -4626,9 +4627,65 @@ function renderSelect() {
     selStart($('selWho').value.trim(), want.map((n) => ({ name: n, file: null })));
   });
   selRecent();
+  selWeb();
   if (!selHome) {
     sb.rpc('admin_dbx_home').then((r) => { if (r && r.data) selHome = r.data; });
   }
+}
+
+/* ===== 웹 셀렉 — 신부가 「사진 셀렉하기」 에서 고르고 접수한 것 (2026-12-17 대표 3535·3561) =====
+   접수하면 서버(select-photos)가 「/YYYY 자동셀렉/NNNN. YYMMDD-이름 웹셀렉」 으로 JPG·RAW 를 저절로 복사한다.
+   여기서는 상태를 보고, 안 됐으면 「다시 복사」, 신부가 고치게 해 달라면 「접수 되돌리기」.
+   「고른 사진 보기」 는 신부 화면을 관리자 보기(adm=1)로 연다 — 거기서 눌러도 신부 셀렉이 바뀌지 않는다 */
+const SELWEB_COPY = { queued: '복사 기다리는 중', running: '복사하는 중', done: '복사 끝', failed: '⚠ 복사 안 됨' };
+async function selWeb() {
+  const el = $('selWeb');
+  if (!el) return;
+  const { data, error } = await sb.rpc('admin_select_list');
+  if (error) { el.innerHTML = ''; return; }
+  const rows = Array.isArray(data) ? data : [];
+  if (!rows.length) { el.innerHTML = ''; return; }
+  const sent = rows.filter((x) => x.submitted_at);
+  const going = rows.filter((x) => !x.submitted_at);
+  const row = (x) => {
+    const st = x.submitted_at ? (SELWEB_COPY[x.copy_status] || '') : (x.submit_n > 0 ? '✏️ 신부가 고치는 중' : '고르는 중');
+    const bad = x.copy_status === 'failed' || (x.copy_missing && x.copy_missing.length);
+    const extra = Math.max(0, (x.n || 0) - 40);
+    return '<div class="selweb-row' + (bad ? ' bad' : '') + '">'
+      + '<div class="selweb-top">' + (x.demo ? '<i class="selweb-demo">시험</i>' : '') + '<b>' + esc(x.name || '') + '</b><span>' + esc(ymdDot(x.day)) + ' 예식</span>'
+      + '<em class="selweb-st' + (bad ? ' bad' : (x.copy_status === 'done' ? ' ok' : '')) + '">' + esc(st) + '</em></div>'
+      + '<div class="selweb-mid">최종 <b>' + (x.n || 0) + '장</b>' + (extra ? ' (추가 ' + extra + ')' : '')
+      + ' · 장바구니 ' + (x.cart || 0) + (x.strength ? ' · 보정 <b>' + esc(x.strength) + '</b>' : '')
+      + (x.submitted_at ? ' · 접수 ' + esc(fmtDateTime(x.submitted_at)) + (x.submit_n > 1 ? ' (수정 ' + (x.submit_n - 1) + ')' : '') : '')
+      + '</div>'
+      + (x.memo ? '<div class="selweb-memo">' + esc(x.memo) + '</div>' : '')
+      + (x.copy_dest ? '<a class="selweb-dest" href="' + esc(selDbxUrl(x.copy_dest)) + '" target="_blank" rel="noopener">📁 ' + esc(x.copy_dest)
+        + (x.copy_jpg != null ? ' · JPG ' + x.copy_jpg + ' + RAW ' + x.copy_raw : '') + (x.copy_moved ? ' · 빠진 사진 ' + x.copy_moved : '') + '</a>' : '')
+      + (x.copy_missing && x.copy_missing.length ? '<div class="selweb-miss">못 찾은 파일: ' + x.copy_missing.map(esc).join(', ') + '</div>' : '')
+      + (x.copy_err && x.copy_status !== 'done' ? '<div class="selweb-miss">' + esc(x.copy_err) + '</div>' : '')
+      + '<div class="selweb-btns">'
+      + '<a class="btn-sm" href="select?b=' + encodeURIComponent(x.id) + '&adm=1" target="_blank" rel="noopener">고른 사진 보기</a>'
+      + (x.submitted_at ? '<button type="button" class="btn-sm" data-selweb-recopy="' + esc(x.id) + '">다시 복사</button>'
+        + '<button type="button" class="btn-sm muted" data-selweb-reopen="' + esc(x.id) + '">접수 되돌리기</button>' : '')
+      + '</div></div>';
+  };
+  el.innerHTML = '<div class="sel-log selweb"><h3>💗 웹 셀렉 접수</h3>'
+    + (sent.length ? sent.map(row).join('') : '<p class="dbx-msg">아직 접수된 것이 없어요.</p>')
+    + (going.length ? '<details class="selweb-going"><summary>고르는 중 ' + going.length + '명</summary>' + going.map(row).join('') + '</details>' : '')
+    + '</div>';
+  el.querySelectorAll('[data-selweb-recopy]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const r = await sb.rpc('admin_select_recopy', { p_booking_id: b.dataset.selwebRecopy });
+    toast(r.error ? '다시 복사를 못 넣었어요' : '다시 복사를 넣었어요 — 1~2분 뒤 새로고침해 보세요');
+    selWeb();
+  }));
+  el.querySelectorAll('[data-selweb-reopen]').forEach((b) => b.addEventListener('click', async () => {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 되돌려요'; return; }
+    b.disabled = true;
+    const r = await sb.rpc('admin_select_reopen', { p_booking_id: b.dataset.selwebReopen });
+    toast(r.error ? '되돌리지 못했어요' : '신부님이 다시 고를 수 있게 열었어요 (복사된 폴더는 그대로)');
+    selWeb();
+  }));
 }
 
 // 끌어다 놓은 것에서 폴더 이름과 파일들을 꺼낸다

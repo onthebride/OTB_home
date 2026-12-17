@@ -2033,3 +2033,25 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 .md-asg-ok { grid-column: 1 / -1; width: 100%; margin-top: 2px; }
 .md-asg-ok:disabled { opacity: .45; cursor: default; }
 .md-asg-ok.on { background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 600; }
+
+/* 웹 셀렉 접수 (2026-12-17) — 셀렉 탭 위쪽 */
+.selweb { margin: 18px 0 6px; }
+.selweb-row { border: 1px solid var(--line, #e7ded3); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
+.selweb-row.bad { border-color: #e8b9ad; background: #fdf6f4; }
+.selweb-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.selweb-top span { font-size: .8rem; color: var(--ink-soft); }
+.selweb-st { margin-left: auto; font-style: normal; font-size: .76rem; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+.selweb-st.ok { color: #2f7d4f; }
+.selweb-st.bad { color: #b5462f; }
+.selweb-demo { font-style: normal; font-size: .7rem; font-weight: 700; color: #8a6d1f; background: #f6ecd0; border-radius: 4px; padding: 1px 6px; }
+.selweb-mid { font-size: .82rem; margin-top: 4px; color: var(--ink-soft); word-break: keep-all; }
+.selweb-mid b { color: var(--ink); }
+.selweb-memo { font-size: .82rem; margin-top: 6px; padding: 6px 9px; background: #faf7f2; border-radius: 6px; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
+.selweb-dest { display: block; font-size: .78rem; margin-top: 6px; color: var(--ink-soft); text-decoration: none; overflow-wrap: anywhere; }
+.selweb-miss { font-size: .78rem; margin-top: 4px; color: #b5462f; overflow-wrap: anywhere; }
+.selweb-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.selweb-btns .btn-sm { text-decoration: none; color: inherit; }
+.selweb-going summary { cursor: pointer; font-size: .82rem; color: var(--ink-soft); padding: 4px 0; list-style: none; }
+.selweb-going summary::-webkit-details-marker { display: none; }
+.selweb-going summary::after { content: ' ∨'; }
+.selweb-going[open] summary::after { content: ' ∧'; }
