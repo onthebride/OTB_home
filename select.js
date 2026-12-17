@@ -1,7 +1,8 @@
 /* ===== 사진 셀렉 (2026-12-17, 대표 3535·3538·3540·3561) =====
    내 예약 확인 → 「사진 셀렉하기」 → /select?b=<예약 id>
 
-   · ♡ = 장바구니 (장수 제한 없이 담아 두기) → 장바구니에서 ○ 를 눌러 ✓ 최종 40장 → 접수
+   · 🛒 = 장바구니 (장수 제한 없이 담아 두기) → 장바구니에서 ♡ 를 눌러 최종 40장 → 접수
+     (12/17 대표 3588: 처음엔 ♡ 장바구니 · ✓ 최종이었다 — 장바구니는 카트, 최종은 하트로 바꿈)
      (대표 3561 «일단 장바구니 넣고 최종적으로 고를 수 있게»)
    · 받아서 고른 분은 고른 파일을 끌어다 놓으면 이름만 읽어 목록에서 찾아 장바구니에 담는다 — 파일은 안 올린다
    · 접수한 뒤에도 기한 안이면 「접수 수정하기」 (대표 3561 «접수 수정도 할 수 있게»)
@@ -19,14 +20,15 @@
   const readOnly = params.get('adm') === '1';
   const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const BASE = 40;
+  const MAXF = 400;   // 최종 많아야 (DB select_final·select_final_many 와 같다)
 
   let info = null;
   let files = [];          // 공유 폴더 안 상대 경로 (번호 = 차례)
   let ver = 0;             // 목록을 읽은 때 — 썸네일 주소에 붙여 목록이 바뀌면 캐시도 바뀌게
   let CH = 24;
   const idxOf = new Map();
-  const cart = new Set();  // ♡ 장바구니
-  const fin = new Set();   // ✓ 최종 (늘 장바구니 안)
+  const cart = new Set();  // 🛒 장바구니
+  const fin = new Set();   // ♡ 최종 (늘 장바구니 안)
   let view = 'all';
   const busy = new Set();
 
@@ -155,7 +157,9 @@
 
   /* ===== 바둑판 ===== */
   const cellCls = (i) => 'sl-cell' + (cart.has(files[i]) ? ' on' : '') + (fin.has(files[i]) ? ' fin' : '');
-  const cellHtml = (i) => `<div class="${cellCls(i)}" data-i="${i}"><i class="sl-heart" aria-hidden="true"></i><i class="sl-fin" aria-hidden="true"></i></div>`;
+  const ratios = new Map();   // 사진 번호 → 가로÷세로 (썸네일이 오면 안다 — 떼어 내도 칸 크기는 그대로 둔다)
+  const rStyle = (i) => (ratios.has(i) ? ` style="--r:${ratios.get(i)}"` : '');
+  const cellHtml = (i) => `<div class="${cellCls(i)}" data-i="${i}"${rStyle(i)}><i class="sl-cart" aria-hidden="true"></i><i class="sl-fin" aria-hidden="true"></i></div>`;
 
   let chunkEls = [];
   function buildGrid() {
@@ -193,10 +197,52 @@
     return oneThumb.get(i) || null;
   };
   const src = (b64) => 'data:image/jpeg;base64,' + b64;
+  function jpegRatio(b64) {
+    try {
+      const s = atob(b64.slice(0, 65536));
+      let p = 2;
+      while (p + 9 < s.length) {
+        if (s.charCodeAt(p) !== 0xff) return 0;
+        const m = s.charCodeAt(p + 1);
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+          const h = (s.charCodeAt(p + 5) << 8) | s.charCodeAt(p + 6);
+          const w = (s.charCodeAt(p + 7) << 8) | s.charCodeAt(p + 8);
+          return w > 0 && h > 0 ? w / h : 0;
+        }
+        p += 2 + ((s.charCodeAt(p + 2) << 8) | s.charCodeAt(p + 3));
+      }
+    } catch { /* 깨진 글자 — 기본 비율 그대로 */ }
+    return 0;
+  }
+  function setRatio(cell, r) {
+    if (!cell || !(r > 0.2 && r < 5)) return;
+    const v = r.toFixed(4);
+    ratios.set(Number(cell.dataset.i), v);
+    if (cell.style.getPropertyValue('--r') !== v) cell.style.setProperty('--r', v);
+  }
+  /* 줄 높이가 바뀌어도 보던 자리를 그대로 — 바 바로 아래 칸을 붙잡고, 바뀐 뒤 그 칸이 움직인 만큼 되돌린다.
+     (위쪽 묶음이 나중에 와서 줄이 바뀌면 화면이 밀린다. 브라우저 것은 아이폰에 없어 꺼 두고 직접 한다) */
+  function anchorCell() {   // 바 바로 아래 칸 — 3px 틈에 걸리면 조금 옆·아래를 다시 본다
+    const y = Math.max(0, $('bar').getBoundingClientRect().bottom || 0);
+    for (const dy of [4, 12, 24, 48]) {
+      for (const fx of [0.5, 0.25, 0.75]) {
+        const c = document.elementsFromPoint(window.innerWidth * fx, y + dy).map((e) => e.closest && e.closest('.sl-cell')).find(Boolean);
+        if (c) return c;
+      }
+    }
+    return null;
+  }
+  function keepPlace(fn) {
+    const a = anchorCell();
+    const y0 = a ? a.getBoundingClientRect().top : 0;
+    fn();
+    if (a && a.isConnected) { const d = a.getBoundingClientRect().top - y0; if (Math.abs(d) >= 1) window.scrollBy(0, d); }
+  }
 
   function fillCell(cell, b64) {
     if (!cell || cell.querySelector('img')) return;
     if (!b64) { cell.classList.add('bad'); return; }
+    setRatio(cell, jpegRatio(b64));
     const img = document.createElement('img');
     img.alt = '';
     img.decoding = 'async';
@@ -208,7 +254,7 @@
     const d = data.get(c);
     const el = chunkEls[c];
     if (!d || !el) return;
-    el.querySelectorAll('.sl-cell').forEach((cell, k) => fillCell(cell, d[k]));
+    keepPlace(() => el.querySelectorAll('.sl-cell').forEach((cell, k) => fillCell(cell, d[k])));
     attached.add(c);
     data.delete(c); data.set(c, d);           // 최근에 쓴 것을 뒤로 (오래된 것부터 버린다)
   }
@@ -219,7 +265,9 @@
   }
 
   const center = () => window.scrollY + window.innerHeight / 2;
-  const dist = (c) => Math.abs(chunkEls[c].offsetTop + chunkEls[c].offsetHeight / 2 - center());
+  const topOf = (c) => chunkEls[c].firstElementChild.getBoundingClientRect().top + window.scrollY;
+  const botOf = (c) => chunkEls[c].lastElementChild.getBoundingClientRect().bottom + window.scrollY;
+  const dist = (c) => Math.abs((topOf(c) + botOf(c)) / 2 - center());
 
   async function fetchChunk(c) {
     loading.add(c);
@@ -264,15 +312,22 @@
   }
 
   function watch() {
+    const hits = new Map();   // 묶음 → 지금 걸린 칸들
     const io = new IntersectionObserver((ents) => {
       for (const e of ents) {
-        const c = Number(e.target.dataset.c);
-        if (e.isIntersecting) near.add(c); else near.delete(c);
+        const i = Number(e.target.dataset.i);
+        const c = Math.floor(i / CH);
+        if (!hits.has(c)) hits.set(c, new Set());
+        if (e.isIntersecting) hits.get(c).add(i); else hits.get(c).delete(i);
+        if (hits.get(c).size) near.add(c); else near.delete(c);
       }
       pump();
       trim();
     }, { rootMargin: '120% 0px 120% 0px' });
-    chunkEls.forEach((el) => io.observe(el));
+    chunkEls.forEach((el) => {
+      const cs = el.children;
+      new Set([cs[0], cs[cs.length >> 1], cs[cs.length - 1]]).forEach((x) => x && io.observe(x));
+    });
   }
 
   /* 보던 자리 기억 — 3,000장이 넘으니 다음에 열면 거기서부터 */
@@ -283,7 +338,7 @@
     try { c = Number(localStorage.getItem(POS_KEY)) || 0; } catch { /* 사생활 보호 모드 */ }
     if (c > 1 && chunkEls[c]) {
       const bar = $('bar').offsetHeight || 0;
-      window.scrollTo(0, chunkEls[c].getBoundingClientRect().top + window.scrollY - bar - 4);
+      window.scrollTo(0, topOf(c) - bar - 4);
       toast('지난번 보시던 곳부터 보여드려요');
     }
   }
@@ -294,7 +349,7 @@
       if (view !== 'all') return;
       const y = window.scrollY + ($('bar').offsetHeight || 0) + 8;
       let lo = 0, hi = chunkEls.length - 1, best = 0;
-      while (lo <= hi) { const m = (lo + hi) >> 1; if (chunkEls[m].offsetTop <= y) { best = m; lo = m + 1; } else hi = m - 1; }
+      while (lo <= hi) { const m = (lo + hi) >> 1; if (topOf(m) <= y) { best = m; lo = m + 1; } else hi = m - 1; }
       try { localStorage.setItem(POS_KEY, String(best)); } catch { /* 저장 못 해도 그만 */ }
     }, 400);
   }
@@ -302,8 +357,8 @@
   /* ===== 장바구니 · 최종 보기 ===== */
   const listOf = (set) => [...set].map((k) => idxOf.get(k)).filter((i) => i != null).sort((a, b) => a - b);
   const EMPTY = {
-    cart: '장바구니가 비어 있어요.<br>전체에서 마음에 드는 사진의 ♡ 를 눌러 담아 주세요.',
-    final: '최종으로 고른 사진이 없어요.<br>장바구니에서 사진 왼쪽 위 ○ 를 눌러 골라 주세요.',
+    cart: '장바구니가 비어 있어요.<br>전체에서 마음에 드는 사진의 🛒 를 눌러 담아 주세요.',
+    final: '최종으로 고른 사진이 없어요.<br>장바구니에서 사진 왼쪽 위 ♡ 를 눌러 골라 주세요.',
   };
 
   async function renderPicks() {
@@ -324,7 +379,7 @@
         const j = await r.json();
         part.forEach((i, n) => {
           if (j.items && j.items[n]) oneThumb.set(i, j.items[n]);
-          if (view === myView) fillCell(g.querySelector(`.sl-cell[data-i="${i}"]`), j.items && j.items[n]);
+          if (view === myView) keepPlace(() => fillCell(g.querySelector(`.sl-cell[data-i="${i}"]`), j.items && j.items[n]));
         });
       } catch { /* 다음에 다시 */ }
     }
@@ -363,6 +418,55 @@
     const tf = $('tabFinal');
     tf.classList.toggle('full', nf === BASE);
     tf.classList.toggle('over', nf > BASE);
+    paintCartAll();
+  }
+
+  /* 장바구니 「전체 선택」 · 「전체 해제」 (대표 3588) — 단추 글은 누르면 벌어질 일.
+     이미 하트를 몇 장 골라 둔 상태에서 전체 선택, 그리고 전체 해제는 고른 것이 덮이니 한 번 더 눌러야 한다 */
+  let allSureT = 0;
+  function cartAllState() {
+    const keys = [...cart];
+    const on = keys.filter((k) => fin.has(k));
+    return { keys, on, all: keys.length > 0 && on.length === keys.length };
+  }
+  function paintCartAll() {
+    const b = $('cartAll');
+    if (!b || b.dataset.sure === '1') return;
+    const st = cartAllState();
+    b.textContent = st.all ? '♡ 전체 해제' : '♡ 전체 선택';
+    b.classList.toggle('off', st.all);
+  }
+  async function cartAll() {
+    if (!guard()) return;
+    const b = $('cartAll');
+    const st = cartAllState();
+    if (!st.keys.length) return;
+    const on = !st.all;
+    const todo = on ? st.keys.filter((k) => !fin.has(k)) : st.on;
+    if (on && fin.size + todo.length > MAXF) { toast(`최종은 ${num(MAXF)}장까지 고를 수 있어요. 장바구니를 조금 줄여 주세요`); return; }
+    const needSure = !on || st.on.length > 0;
+    if (needSure && b.dataset.sure !== '1') {
+      b.dataset.sure = '1';
+      b.textContent = on ? `한 번 더 누르면 ${num(st.keys.length)}장 모두 ♡` : `한 번 더 누르면 ♡ ${num(st.on.length)}장 모두 풀기`;
+      clearTimeout(allSureT);
+      allSureT = setTimeout(() => { b.dataset.sure = ''; paintCartAll(); }, 4000);
+      return;
+    }
+    clearTimeout(allSureT);
+    b.dataset.sure = '';
+    b.disabled = true;
+    try {
+      await rpc('select_final_many', { p_booking_id: bid, p_keys: todo, p_on: on });
+      todo.forEach((k) => (on ? fin.add(k) : fin.delete(k)));
+      todo.forEach((k) => { const i = idxOf.get(k); if (i != null) document.querySelectorAll(`.sl-cell[data-i="${i}"]`).forEach((c) => { c.className = cellCls(i) + (c.classList.contains('bad') ? ' bad' : ''); }); });
+      updateCount();
+      toast(on ? `장바구니 ${num(st.keys.length)}장을 모두 ♡ 최종으로 골랐어요` : '최종을 모두 풀었어요 (장바구니에는 그대로 있어요)');
+    } catch (e) {
+      toast(whyText(e));
+    } finally {
+      b.disabled = false;
+      paintCartAll();
+    }
   }
 
   function paintCells(i) {
@@ -482,10 +586,10 @@
     box.innerHTML =
       (found.length
         ? `<p class="sl-up-msg ok">찾은 사진 <b>${num(found.length)}장</b>을 장바구니에 담았어요.${r && r.added < found.length ? ` <span class="sl-dim">(이미 담겨 있던 ${num(found.length - r.added)}장 포함)</span>` : ''}</p>`
-          + `<button type="button" class="sl-up-all" id="upAllFinal">이 ${num(found.length)}장 모두 ✓ 최종으로</button>`
+          + `<button type="button" class="sl-up-all" id="upAllFinal">이 ${num(found.length)}장 모두 ♡ 최종으로</button>`
         : '')
       + (miss.length
-        ? `<div class="sl-up-miss"><p><b>못 찾은 사진 ${num(miss.length)}장</b> — 파일 이름이 바뀐 것 같아요.<br><small>휴대폰·카카오톡으로 받으면 이름이 바뀔 수 있어요. 그 사진은 전체에서 찾아 ♡ 를 눌러 주세요.</small></p>`
+        ? `<div class="sl-up-miss"><p><b>못 찾은 사진 ${num(miss.length)}장</b> — 파일 이름이 바뀐 것 같아요.<br><small>휴대폰·카카오톡으로 받으면 이름이 바뀔 수 있어요. 그 사진은 전체에서 찾아 🛒 를 눌러 주세요.</small></p>`
           + `<div class="sl-up-names">${miss.slice(0, 60).map((n) => `<code>${esc(n)}</code>`).join('')}${miss.length > 60 ? ` 외 ${num(miss.length - 60)}장` : ''}</div></div>`
         : '');
     const all = $('upAllFinal');
@@ -500,7 +604,7 @@
     try {
       await rpc('select_add', { p_booking_id: bid, p_keys: lastFound.map((i) => files[i]), p_final: true });
       lastFound.forEach((i) => { fin.add(files[i]); cart.add(files[i]); paintCells(i); });
-      btn.textContent = `✓ 최종으로 골랐어요 (최종 ${num(fin.size)}장)`;
+      btn.textContent = `♡ 최종으로 골랐어요 (최종 ${num(fin.size)}장)`;
       setView('final');
       renderPicks();
     } catch (e) {
@@ -522,8 +626,8 @@
     const h = $('vHeart'), f = $('vFinal');
     h.classList.toggle('on', inCart);
     f.classList.toggle('on', isFin);
-    h.textContent = inCart ? '♥ 담음 · 빼기' : '♡ 담기';
-    f.textContent = isFin ? '✓ 최종 · 빼기' : '○ 최종';
+    h.textContent = inCart ? '🛒 담음 · 빼기' : '🛒 담기';
+    f.textContent = isFin ? '♥ 최종 · 빼기' : '♡ 최종';
     const edit = canEdit();
     h.hidden = f.hidden = !edit && !inCart;
     h.disabled = f.disabled = !edit;
@@ -584,7 +688,7 @@
     let h = `<p class="sl-sum-n">최종 사진 <b>${num(n)}장</b>${extra ? ` <span class="sl-dim">(${BASE}장 + 추가 ${num(extra)}장)</span>` : ''}</p>`;
     h += `<p class="sl-sum-sub">장바구니 ${num(cart.size)}장 중에서 고르셨어요.</p>`;
     if (n < BASE) {
-      h += `<p class="sl-sum-sub warn">최종 ${BASE}장까지 <b>${num(BASE - n)}장</b> 더 골라 주세요. (장바구니에서 사진 왼쪽 위 ○)</p>`;
+      h += `<p class="sl-sum-sub warn">최종 ${BASE}장까지 <b>${num(BASE - n)}장</b> 더 골라 주세요. (장바구니에서 사진 왼쪽 위 ♡)</p>`;
     } else if (extra) {
       h += '<div class="sl-fee">';
       h += `<p>추가 보정 ${num(extra)}장 × ${won(unit)} = <b>${won(extra * unit)}</b></p>`;
@@ -666,7 +770,7 @@
       const cell = e.target.closest('.sl-cell');
       if (!cell) return;
       const i = Number(cell.dataset.i);
-      if (e.target.closest('.sl-heart')) { toggleCart(i); return; }
+      if (e.target.closest('.sl-cart')) { toggleCart(i); return; }
       if (e.target.closest('.sl-fin') && e.currentTarget.id === 'pickGrid') { toggleFinal(i); return; }
       openViewer(i);
     };
@@ -679,6 +783,7 @@
     $('vNext').addEventListener('click', () => step(1));
     $('vHeart').addEventListener('click', () => toggleCart(curIdx()));
     $('vFinal').addEventListener('click', () => toggleFinal(curIdx()));
+    $('cartAll').addEventListener('click', cartAll);
     $('sheetClose').addEventListener('click', () => closeSheet(false));
     $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) closeSheet(false); });
     document.querySelectorAll('input[name="strength"]').forEach((r) => r.addEventListener('change', () => saveMeta(true)));

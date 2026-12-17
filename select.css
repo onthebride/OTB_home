@@ -7,9 +7,11 @@
   --gold: #b08d57;
   --gold-deep: #97743f;
   --pink: #e0587a;
-  --cols: 3;
+  --rowh: 118px;   /* 바둑판 한 줄 높이(대략) — 사진 비율대로 줄을 채우며 조금씩 커진다 */
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* 위쪽 사진이 늦게 와서 줄 높이가 바뀌어도 보던 자리는 select.js keepPlace() 가 직접 잡는다 — 브라우저 것과 겹치지 않게 끈다 */
+html { overflow-anchor: none; }
 /* display 를 준 상자(크게 보기·접수 확인)도 hidden 이면 숨는다 — 없으면 처음부터 화면을 덮는다 */
 [hidden] { display: none !important; }
 body {
@@ -86,38 +88,48 @@ button { font-family: inherit; }
   cursor: pointer; white-space: nowrap; display: flex; flex-direction: column; align-items: center; }
 .sl-tab span { font-size: .78rem; font-weight: 600; opacity: .85; }
 .sl-tab.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-#tabCart span { color: var(--pink); }
-#tabFinal span { color: var(--gold-deep); }
+#tabCart span { color: var(--gold-deep); }
+#tabFinal span { color: var(--pink); }
 #tabFinal.full span { color: #2f7d4f; }
-#tabFinal.over span { color: var(--pink); }
+#tabFinal.over span { color: #b8742a; }
 .sl-go { margin-left: auto; border: 0; background: var(--ink); color: #fff; font-size: .86rem; font-weight: 500; border-radius: 8px;
   padding: 8px 12px; cursor: pointer; white-space: nowrap; }
 
-/* 바둑판 — 24장 묶음이 줄로 딱 떨어진다 (3·4·6·8칸) */
+/* 바둑판 — 사진 원래 비율 그대로, 줄마다 높이를 맞춰 빈틈 없이 (2026-12-17 대표 3587 «3번»).
+   칸마다 --r(가로÷세로)을 select.js 가 사진이 오면 바로 적는다. 오기 전에는 1.33 으로 자리만 잡는다.
+   24장 묶음(.sl-chunk)은 상자를 안 만들어(contents) 묶음 사이에도 줄이 끊기지 않는다 */
 .sl-gridwrap { max-width: 1400px; margin: 0 auto; padding: 3px 0 60px; }
-.sl-chunk { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 3px; margin-bottom: 3px; }
-.sl-cell { position: relative; aspect-ratio: 1 / 1; background: #e6dfd5; overflow: hidden; cursor: pointer;
+.sl-grid { display: flex; flex-wrap: wrap; gap: 3px; }
+.sl-grid::after { content: ''; flex-grow: 999999; }   /* 맨 끝 줄은 늘이지 않는다 */
+.sl-chunk { display: contents; }
+.sl-cell { --r: 1.33; position: relative; flex: var(--r) 1 calc(var(--r) * var(--rowh)); aspect-ratio: var(--r);
+  min-width: 0; background: #e6dfd5; overflow: hidden; cursor: pointer;
   -webkit-tap-highlight-color: transparent; }
 .sl-cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sl-cell.bad::after { content: '!'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #b3a99e; font-size: .9rem; }
-/* 하트 — 오른쪽 위 44px 를 통째로 누르는 자리로 */
-.sl-heart { position: absolute; top: 0; right: 0; width: 44px; height: 44px; cursor: pointer;
-  background: no-repeat center / 24px 24px
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5s-7.3-4.5-9.3-9C1.3 8 3.3 4.6 6.7 4.6c2 0 3.5 1.1 5.3 3 1.8-1.9 3.3-3 5.3-3 3.4 0 5.4 3.4 4 6.9-2 4.5-9.3 9-9.3 9z' fill='rgba(0,0,0,.18)' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-.sl-cell.on .sl-heart {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5s-7.3-4.5-9.3-9C1.3 8 3.3 4.6 6.7 4.6c2 0 3.5 1.1 5.3 3 1.8-1.9 3.3-3 5.3-3 3.4 0 5.4 3.4 4 6.9-2 4.5-9.3 9-9.3 9z' fill='%23e0587a' stroke='white' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-.sl-cell.on::before { content: ''; position: absolute; inset: 0; border: 2px solid var(--pink); z-index: 1; pointer-events: none; }
-.sl-cell.fin::before { border: 4px solid var(--gold); }
-/* ✓ 최종 — 장바구니·최종 보기에서는 왼쪽 위 44px 를 누르는 자리로, 전체 보기에서는 고른 것만 표시 */
+/* 🛒 장바구니 — 오른쪽 위 44px 를 통째로 누르는 자리로 (2026-12-17 대표 3588 «썸네일에도 카트모양») */
+.sl-cart { position: absolute; top: 0; right: 0; width: 44px; height: 44px; cursor: pointer; }
+.sl-cart::after { content: ''; position: absolute; top: 7px; right: 7px; width: 30px; height: 30px; border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,.9); box-shadow: 0 0 2px rgba(0,0,0,.35); box-sizing: border-box;
+  background: rgba(0,0,0,.28) no-repeat 46% 55% / 17px 17px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.5 4h2.6l2.3 10.4c.15.7.75 1.1 1.4 1.1h8.6c.65 0 1.2-.45 1.4-1.1L21 7.5H6' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='9.5' cy='19.6' r='1.7' fill='white'/%3E%3Ccircle cx='17.4' cy='19.6' r='1.7' fill='white'/%3E%3C/svg%3E"); }
+.sl-cell.on .sl-cart::after { background-color: var(--gold); border-color: #fff; }
+.sl-cell.on::before { content: ''; position: absolute; inset: 0; border: 2px solid var(--gold); z-index: 1; pointer-events: none; }
+.sl-cell.fin::before { border: 4px solid var(--pink); }
+/* ♡ 최종 — 장바구니·최종 보기에서는 왼쪽 위 44px 를 누르는 자리로, 전체 보기에서는 고른 것만 표시 */
 .sl-fin { position: absolute; top: 0; left: 0; width: 44px; height: 44px; display: none; z-index: 2; }
-.sl-fin::after { content: ''; position: absolute; top: 8px; left: 8px; width: 24px; height: 24px; border-radius: 50%;
-  border: 2px solid #fff; background: rgba(0,0,0,.22); box-shadow: 0 0 2px rgba(0,0,0,.3); box-sizing: border-box; }
-.sl-cell.fin .sl-fin::after { background: var(--gold) no-repeat center / 14px 14px
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sl-fin::after { content: ''; position: absolute; top: 7px; left: 7px; width: 28px; height: 28px;
+  filter: drop-shadow(0 0 1.5px rgba(0,0,0,.45)); background: no-repeat center / 26px 26px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5s-7.3-4.5-9.3-9C1.3 8 3.3 4.6 6.7 4.6c2 0 3.5 1.1 5.3 3 1.8-1.9 3.3-3 5.3-3 3.4 0 5.4 3.4 4 6.9-2 4.5-9.3 9-9.3 9z' fill='rgba(0,0,0,.2)' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sl-cell.fin .sl-fin::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5s-7.3-4.5-9.3-9C1.3 8 3.3 4.6 6.7 4.6c2 0 3.5 1.1 5.3 3 1.8-1.9 3.3-3 5.3-3 3.4 0 5.4 3.4 4 6.9-2 4.5-9.3 9-9.3 9z' fill='%23e0587a' stroke='white' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 #grid .sl-cell.fin .sl-fin { display: block; pointer-events: none; }
 #pickGrid .sl-fin { display: block; cursor: pointer; }
-.sl-hint { text-align: center; font-size: .84rem; color: var(--ink-soft); padding: 10px 12px 6px; }
-.sl-hint b { color: var(--gold-deep); }
+.sl-hint { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px;
+  text-align: center; font-size: .84rem; color: var(--ink-soft); padding: 10px 12px 8px; }
+.sl-hint b { color: var(--pink); }
+.sl-allbtn { border: 1px solid var(--pink); background: #fff; color: var(--pink); font-size: .84rem; font-weight: 600;
+  border-radius: 18px; padding: 6px 14px; cursor: pointer; white-space: nowrap; }
+.sl-allbtn.off { border-color: var(--line); color: var(--ink-soft); }
+.sl-allbtn[data-sure='1'] { background: var(--pink); color: #fff; border-color: var(--pink); }
+.sl-allbtn:disabled { opacity: .6; cursor: default; }
 #pickGrid .sl-cell:not(.on) img { opacity: .35; }
 .sl-empty { text-align: center; color: var(--ink-soft); font-size: .9rem; padding: 50px 20px; }
 
@@ -148,8 +160,8 @@ button { font-family: inherit; }
 .sl-view-acts { display: flex; gap: 8px; flex-shrink: 0; }
 .sl-view-heart, .sl-view-final { border: 1px solid rgba(255,255,255,.5); background: transparent; color: #fff; font-size: .9rem; font-weight: 500;
   border-radius: 24px; padding: 10px 14px; cursor: pointer; white-space: nowrap; }
-.sl-view-heart.on { background: var(--pink); border-color: var(--pink); }
-.sl-view-final.on { background: var(--gold); border-color: var(--gold); }
+.sl-view-heart.on { background: var(--gold); border-color: var(--gold); }
+.sl-view-final.on { background: var(--pink); border-color: var(--pink); }
 .sl-view-heart:disabled, .sl-view-final:disabled { cursor: default; }
 @media (hover: none) and (max-width: 700px) {
   /* 폰은 옆으로 밀어 넘긴다 — 화살표는 사진을 가리지 않게 흐리게 */
@@ -187,14 +199,14 @@ button { font-family: inherit; }
 .sl-toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 200;
   background: rgba(43,39,36,.92); color: #fff; font-size: .86rem; padding: 10px 16px; border-radius: 20px; max-width: 90vw; text-align: center; word-break: keep-all; }
 
-@media (min-width: 600px) { :root { --cols: 4; } .sl-gridwrap { padding: 6px 10px 60px; } }
+@media (min-width: 600px) { :root { --rowh: 170px; } .sl-gridwrap { padding: 6px 10px 60px; } }
 @media (min-width: 900px) {
-  :root { --cols: 6; }
+  :root { --rowh: 200px; }
   .sl-bar { padding-left: max(16px, calc((100vw - 1400px) / 2 + 10px)); padding-right: max(16px, calc((100vw - 1400px) / 2 + 10px)); }
   .sl-sheet-bg { align-items: center; }
   .sl-sheet { border-radius: 14px; }
 }
-@media (min-width: 1300px) { :root { --cols: 8; } }
+@media (min-width: 1300px) { :root { --rowh: 220px; } }
 @media (max-width: 370px) {
   .sl-bar { gap: 6px; padding-left: 6px; padding-right: 6px; }
   .sl-tab { padding: 5px 7px; font-size: .76rem; }
