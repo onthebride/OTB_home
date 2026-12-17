@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="select.css?v=82e09eac32" />
+  <link rel="stylesheet" href="select.css?v=0c256621dc" />
 </head>
 <body>
   <!-- 웹 셀렉 (2026-12-17, 대표 3535·3538) — 내 예약 확인 → 「사진 셀렉하기」 로 들어온다. /select?b=<예약 id>
@@ -27,12 +27,12 @@
     <section class="sl-intro" id="introCard" hidden>
       <p class="sl-eyebrow">ONTHEBRIDE</p>
       <h1 class="sl-title">사진 셀렉</h1>
-      <p class="sl-lead">마음에 드는 사진을 <b>🛒</b> 로 장바구니에 담아 주세요.<br /><b>40장</b>이 되면 「접수」를 눌러 접수해요.<br />누르는 대로 바로 저장돼서 나중에 이어서 고르셔도 돼요.</p>
+      <p class="sl-lead">마음에 드는 사진을 <b>체크</b>하고,<br /><b>40장</b>이 되면 「접수」를 눌러 주세요.</p>
       <div class="sl-done" id="doneBox" hidden></div>
       <ul class="sl-rules" id="rulesList"></ul>
       <!-- 셀렉 안내를 화면 안에 (대표 3619 «셀렉 안내도 바뀌는거에 맞게 셀렉 페이지에 넣어줘») — 2027 예식부터의 규칙 -->
       <details class="sl-guide" id="guideBox" hidden>
-        <summary>📖 셀렉 안내 · 비용 · 데이터 삭제 <em>꼭 읽어 주세요</em></summary>
+        <summary>📖 셀렉 안내 <em>꼭 읽어 주세요</em></summary>
         <div id="guideBody"></div>
       </details>
       <!-- 받아서 고른 분 (대표 3561 «다운로드 한 파일 업로드 하면 그거 골라서 썸네일 보여주고 장바구니 넣고 확정») —
@@ -40,7 +40,7 @@
       <details class="sl-up" id="upBox" hidden>
         <summary>📁 받은 파일로 이미 고르셨나요?</summary>
         <div class="sl-up-drop" id="upDrop">
-          <p>고르신 사진 파일을 여기에 <b>끌어다 놓거나</b> 아래에서 골라 주세요.<br /><small>파일을 올리는 게 아니라 <b>이름만</b> 읽어서 찾아요. 몇 초면 끝나요.</small></p>
+          <p>고르신 사진 파일을 <b>끌어다 놓거나</b> 골라 주세요.<br /><small>파일은 올라가지 않고 이름만 읽어요.</small></p>
           <div class="sl-up-btns">
             <label class="sl-up-btn">사진 고르기<input type="file" id="upFiles" multiple accept=".jpg,.jpeg,image/jpeg" hidden /></label>
             <label class="sl-up-btn">폴더 고르기<input type="file" id="upDir" multiple webkitdirectory hidden /></label>
@@ -48,7 +48,7 @@
         </div>
         <div id="upResult"></div>
       </details>
-      <p class="sl-admin" id="adminNote" hidden>관리자 보기 — 하트를 바꾸지 않아요</p>
+      <p class="sl-admin" id="adminNote" hidden>관리자 보기 — 체크를 바꾸지 않아요</p>
     </section>
   </main>
 
@@ -56,14 +56,14 @@
   <div class="sl-bar" id="bar" hidden>
     <div class="sl-tabs" role="tablist">
       <button type="button" class="sl-tab on" id="tabAll" data-v="all" role="tab" aria-selected="true">전체<span id="nAll">0</span></button>
-      <button type="button" class="sl-tab" id="tabCart" data-v="cart" role="tab" aria-selected="false">🛒 장바구니<span id="nCart">0 / 40</span></button>
+      <button type="button" class="sl-tab" id="tabCart" data-v="cart" role="tab" aria-selected="false">장바구니<span id="nCart">0 / 40</span></button>
     </div>
     <button type="button" class="sl-go" id="goBtn">접수 ›</button>
   </div>
 
   <div class="sl-gridwrap">
     <div class="sl-grid" id="grid"></div>
-    <p class="sl-hint" id="cartHint" hidden>사진 오른쪽 위 <b>🛒</b> 를 다시 누르면 장바구니에서 빠져요.</p>
+    <p class="sl-hint" id="cartHint" hidden>체크를 다시 누르면 빠져요.</p>
     <div class="sl-grid" id="pickGrid" hidden></div>
     <p class="sl-empty" id="pickEmpty" hidden></p>
   </div>
@@ -83,7 +83,7 @@
     <div class="sl-view-bot">
       <span class="sl-view-name" id="vName"></span>
       <div class="sl-view-acts">
-        <button type="button" class="sl-view-heart" id="vHeart">🛒 담기</button>
+        <button type="button" class="sl-view-heart" id="vHeart">체크하기</button>
       </div>
     </div>
   </div>
@@ -114,6 +114,6 @@
   <div class="sl-toast" id="toast" hidden></div>
 
   <script src="config.js"></script>
-  <script src="select.js?v=579dbcc9d6"></script>
+  <script src="select.js?v=bb5af0ac43"></script>
 </body>
 </html>

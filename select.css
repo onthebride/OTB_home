@@ -49,8 +49,10 @@ button { font-family: inherit; }
 .sl-rules li.done { color: #2f7d4f; }
 .sl-dim { color: #9a9087; font-size: .92em; }
 .sl-admin { margin-top: 10px; font-size: .8rem; color: #b5462f; }
-.sl-done { margin: 14px auto 0; max-width: 460px; background: #e7f3ec; border: 1px solid #cfe5d7; border-radius: 10px; padding: 12px 14px; text-align: center; }
-.sl-done p { font-size: .9rem; color: #24583a; word-break: keep-all; }
+.sl-done { margin: 14px auto 0; max-width: 460px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; text-align: center; }
+.sl-done p { font-size: .9rem; color: var(--ink); word-break: keep-all; }
+.sl-done .sl-eta { margin-top: 4px; color: var(--ink-soft); }
+.sl-done .sl-eta b { color: var(--gold-deep); }
 .sl-done small { display: block; font-size: .78rem; color: var(--ink-soft); margin-top: 6px; word-break: keep-all; }
 .sl-done.editing { background: #fbf3e4; border-color: #eedcb8; }
 .sl-done.editing p { color: var(--gold-deep); }
@@ -88,7 +90,7 @@ button { font-family: inherit; }
   cursor: pointer; white-space: nowrap; display: flex; flex-direction: column; align-items: center; }
 .sl-tab span { font-size: .78rem; font-weight: 600; opacity: .85; }
 .sl-tab.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-#tabCart span { color: var(--gold-deep); }
+#tabCart span { color: var(--pink); }
 #tabCart.full span { color: #2f7d4f; }
 #tabCart.over span { color: #b8742a; }
 .sl-go { margin-left: auto; border: 0; background: var(--ink); color: #fff; font-size: .86rem; font-weight: 500; border-radius: 8px;
@@ -106,15 +108,15 @@ button { font-family: inherit; }
   -webkit-tap-highlight-color: transparent; }
 .sl-cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sl-cell.bad::after { content: '!'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #b3a99e; font-size: .9rem; }
-/* 🛒 장바구니 — 오른쪽 위 44px 를 통째로 누르는 자리로 (2026-12-17 대표 3588 «썸네일에도 카트모양») */
-.sl-cart { position: absolute; top: 0; right: 0; width: 44px; height: 44px; cursor: pointer; }
-.sl-cart::after { content: ''; position: absolute; top: 7px; right: 7px; width: 30px; height: 30px; border-radius: 50%;
-  border: 1.5px solid rgba(255,255,255,.9); box-shadow: 0 0 2px rgba(0,0,0,.35); box-sizing: border-box;
-  background: rgba(0,0,0,.28) no-repeat 46% 55% / 17px 17px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.5 4h2.6l2.3 10.4c.15.7.75 1.1 1.4 1.1h8.6c.65 0 1.2-.45 1.4-1.1L21 7.5H6' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='9.5' cy='19.6' r='1.7' fill='white'/%3E%3Ccircle cx='17.4' cy='19.6' r='1.7' fill='white'/%3E%3C/svg%3E"); }
-.sl-cell.on .sl-cart::after { background-color: var(--gold); border-color: #fff; }
-.sl-cell.on::before { content: ''; position: absolute; inset: 0; border: 2px solid var(--gold); z-index: 1; pointer-events: none; }
+/* ☑ 장바구니 체크 — 오른쪽 아래 44px 를 통째로 누르는 자리로 (12/17 대표 3638 «우 하단으로»)
+   12/18 대표 3656 «그냥 체크 박스로 가자» — 🛒(3588) → ♡(3634·3648·3652) → 체크 박스.
+   안 고름: 흰 선 얇은 네모 · 고름: 붉은 네모(#ff3b30, 3652 «붉은색») 에 흰 ✓ · 사진 둘레 선도 같은 붉은색 */
+.sl-chk { position: absolute; bottom: 0; right: 0; width: 44px; height: 44px; cursor: pointer;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); background: no-repeat center / 22px 22px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3.5' y='3.5' width='17' height='17' rx='4' fill='rgba(0,0,0,.15)' stroke='white' stroke-width='1.3'/%3E%3C/svg%3E"); }
+.sl-cell.on .sl-chk { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3.5' y='3.5' width='17' height='17' rx='4' fill='%23ff3b30'/%3E%3Cpath d='M8 12.4l2.8 2.8 5.4-5.6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sl-cell.on::before { content: ''; position: absolute; inset: 0; border: 2px solid #ff3b30; z-index: 1; pointer-events: none; }
 .sl-hint { text-align: center; font-size: .84rem; color: var(--ink-soft); padding: 10px 12px 8px; }
-.sl-hint b { color: var(--gold-deep); }
+.sl-hint b { color: var(--pink); }
 #pickGrid .sl-cell:not(.on) img { opacity: .35; }
 .sl-empty { text-align: center; color: var(--ink-soft); font-size: .9rem; padding: 50px 20px; }
 
@@ -144,7 +146,7 @@ button { font-family: inherit; }
 .sl-view-acts { display: flex; gap: 8px; flex-shrink: 0; }
 .sl-view-heart { border: 1px solid rgba(255,255,255,.5); background: transparent; color: #fff; font-size: .9rem; font-weight: 500;
   border-radius: 24px; padding: 10px 14px; cursor: pointer; white-space: nowrap; }
-.sl-view-heart.on { background: var(--gold); border-color: var(--gold); }
+.sl-view-heart.on { background: var(--pink); border-color: var(--pink); }
 .sl-view-heart:disabled { cursor: default; }
 @media (hover: none) and (max-width: 700px) {
   /* 폰은 옆으로 밀어 넘긴다 — 화살표는 사진을 가리지 않게 흐리게 */
@@ -172,13 +174,12 @@ button { font-family: inherit; }
 .sl-guide[open] summary::after { content: " ∧"; }
 .sl-guide summary em { font-style: normal; font-size: .74rem; font-weight: 500; color: #b5462f; margin-left: 4px; }
 #guideBody { padding: 0 14px 12px; }
-#guideBody h4 { font-size: .84rem; margin: 10px 0 4px; color: var(--gold-deep); }
-#guideBody ul { list-style: none; }
+.sl-guide-list { list-style: none; }
 #guideBody li { position: relative; padding-left: 12px; font-size: .82rem; color: var(--ink-soft); line-height: 1.6; word-break: keep-all; }
 #guideBody li::before { content: ""; position: absolute; left: 2px; top: .68em; width: 4px; height: 4px; border-radius: 50%; background: var(--gold); }
 #guideBody li b { color: var(--ink); }
-.sl-guide-warn { margin-top: 12px; background: #fdf1ee; border: 1px solid #efc6bb; border-radius: 8px; padding: 2px 10px 8px; }
-.sl-guide-warn h4 { color: #b5462f !important; }
+.sl-guide-warn { margin-top: 10px; font-size: .8rem; color: #b5462f; line-height: 1.6; word-break: keep-all; }
+.sl-guide-warn b { color: #b5462f; }
 /* 접수 창 — 추가 비용 · 계좌 (위) · 고르기 */
 .sl-pay { margin: 4px 0 12px; background: #fbf6ee; border: 1px solid #ead9bd; border-radius: 10px; padding: 10px 12px; }
 .sl-pay-t { font-size: .92rem; }

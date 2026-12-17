@@ -1,7 +1,8 @@
 /* ===== 사진 셀렉 (2026-12-17, 대표 3535·3538·3540·3561) =====
    내 예약 확인 → 「사진 셀렉하기」 → /select?b=<예약 id>
 
-   · 🛒 = 장바구니. 다시 누르면 빠진다. 40장 이상 담고 「접수」 하면 장바구니 그대로 접수된다
+   · 체크 = 장바구니. 다시 누르면 빠진다. 40장 이상 담고 「접수」 하면 장바구니 그대로 접수된다
+     (12/18 대표 3656 «그냥 체크 박스로 가자» — 3588 🛒 → 3634 ♡ → 체크 박스)
      (12/17 대표 3598 «장바구니에 최종을 따로 고를 필요없겠다». 그 전엔 장바구니 → 최종(♡/✓)을 따로 골랐다 — 3561·3588)
    · 받아서 고른 분은 고른 파일을 끌어다 놓으면 이름만 읽어 목록에서 찾아 장바구니에 담는다 — 파일은 안 올린다
    · 접수한 뒤에도 기한 안이면 「접수 수정하기」 (대표 3561 «접수 수정도 할 수 있게»)
@@ -33,7 +34,7 @@
   let ver = '';            // 목록 버전 — 썸네일 주소에 붙인다. 서버 목록과 다르면 409 → 다시 연다
   let CH = 24;
   const idxOf = new Map();
-  const cart = new Set();  // 🛒 장바구니 = 접수할 사진
+  const cart = new Set();  // 체크한 사진(장바구니) = 접수할 사진
   let view = 'all';
   const busy = new Set();
 
@@ -136,31 +137,28 @@
   }
 
   function renderIntro() {
-    const A = Number(info.albums) || 0;
     const unit = won(info.unit || 5000);
     const rows = [];
     const done = $('doneBox');
     if (info.state === 'done') {
       done.hidden = false;
       const cd = calc((info.finals || []).length);
-      done.innerHTML = `<p><b>✓ ${ymdDot(info.submitted_at)} 에 접수됐어요</b> · 사진 ${num((info.finals || []).length)}장 · 보정 ${esc(info.strength || '-')}`
+      done.innerHTML = `<p><b>✓ ${ymdDot(info.submitted_at)} 접수</b> · 사진 ${num((info.finals || []).length)}장 · 보정 ${esc(info.strength || '-')}`
         + (info.fast ? ' · ⚡ 빠른 작업' : '') + (Number(info.albums_add) > 0 ? ` · 앨범 추가 ${num(info.albums_add)}권` : '') + '</p>'
+        + `<p class="sl-eta">보정 마무리 예상 <b>${eta(info.submitted_at)}</b> 무렵</p>`
         + (cd.total > 0 ? payHtml(cd, true) : '')
         + (info.can_edit && !readOnly
-          ? '<button type="button" class="sl-edit" id="editBtn">접수 수정하기</button><small>고치신 뒤 다시 「접수」를 눌러야 반영돼요.</small>'
+          ? '<button type="button" class="sl-edit" id="editBtn">접수 수정하기</button>'
           : (readOnly ? '' : '<small>셀렉 기한이 지나 이제는 바꿀 수 없어요.</small>'));
     } else if (Number(info.submit_n) > 0) {
       done.hidden = false;
       done.className = 'sl-done editing';
-      done.innerHTML = '<p><b>접수를 고치는 중이에요.</b></p><small>다 고치시면 위의 「접수」를 다시 눌러 주세요. 누르기 전까지는 예전 접수대로 작업해요.</small>';
+      done.innerHTML = '<p><b>접수를 고치는 중이에요.</b></p><small>다 고치시면 「접수」를 다시 눌러 주세요.</small>';
     }
-    if (info.state !== 'done') {
-      rows.push(`셀렉 기한 <b>${ymdDot(info.deadline)}</b> 까지 <span class="sl-dim">(${info.new_rule ? '원본 링크를 보내드린 날부터 6개월' : '예식일부터 1년'})</span>`);
-    }
-    rows.push(`40장을 넘으면 추가 보정비 장당 <b>${unit}</b>`);
-    if (A > 0) rows.push(`앨범에도 넣으시면 페이지 추가 장당 ${unit} × 앨범 <b>${A}권</b>`);
-    rows.push('사진을 누르면 크게 볼 수 있어요');
+    if (info.state !== 'done') rows.push(`셀렉 기한 <b>${ymdDot(info.deadline)}</b> 까지`);
+    rows.push(`40장 넘으면 장당 <b>${unit}</b>`);
     $('rulesList').innerHTML = rows.map((r) => `<li>${r}</li>`).join('');
+    $('rulesList').hidden = info.state === 'done';   // 접수 뒤엔 금액 상자에 다 있다
     $('guideBody').innerHTML = guideHtml();
     $('guideBox').hidden = false;
     if (readOnly) $('adminNote').hidden = false;
@@ -170,7 +168,7 @@
   const cellCls = (i) => 'sl-cell' + (cart.has(files[i]) ? ' on' : '');
   const ratios = new Map();   // 사진 번호 → 가로÷세로 (썸네일이 오면 안다 — 떼어 내도 칸 크기는 그대로 둔다)
   const rStyle = (i) => (ratios.has(i) ? ` style="--r:${ratios.get(i)}"` : '');
-  const cellHtml = (i) => `<div class="${cellCls(i)}" data-i="${i}"${rStyle(i)}><i class="sl-cart" aria-hidden="true"></i></div>`;
+  const cellHtml = (i) => `<div class="${cellCls(i)}" data-i="${i}"${rStyle(i)}><i class="sl-chk" aria-hidden="true"></i></div>`;
 
   let chunkEls = [];
   function buildGrid() {
@@ -397,7 +395,7 @@
   /* ===== 장바구니 보기 ===== */
   const listOf = (set) => [...set].map((k) => idxOf.get(k)).filter((i) => i != null).sort((a, b) => a - b);
   const EMPTY = {
-    cart: '장바구니가 비어 있어요.<br>전체에서 마음에 드는 사진의 🛒 를 눌러 담아 주세요.',
+    cart: '장바구니가 비어 있어요.<br>마음에 드는 사진을 체크해 주세요.',
   };
 
   async function renderPicks() {
@@ -554,7 +552,7 @@
         ? `<p class="sl-up-msg ok">찾은 사진 <b>${num(found.length)}장</b>을 장바구니에 담았어요.${r && r.added < found.length ? ` <span class="sl-dim">(이미 담겨 있던 ${num(found.length - r.added)}장 포함)</span>` : ''}</p>`
         : '')
       + (miss.length
-        ? `<div class="sl-up-miss"><p><b>못 찾은 사진 ${num(miss.length)}장</b> — 파일 이름이 바뀐 것 같아요.<br><small>휴대폰·카카오톡으로 받으면 이름이 바뀔 수 있어요. 그 사진은 전체에서 찾아 🛒 를 눌러 주세요.</small></p>`
+        ? `<div class="sl-up-miss"><p><b>못 찾은 사진 ${num(miss.length)}장</b> — 파일 이름이 바뀐 것 같아요.<br><small>휴대폰·카카오톡으로 받으면 이름이 바뀔 수 있어요. 그 사진은 전체에서 찾아 체크해 주세요.</small></p>`
           + `<div class="sl-up-names">${miss.slice(0, 60).map((n) => `<code>${esc(n)}</code>`).join('')}${miss.length > 60 ? ` 외 ${num(miss.length - 60)}장` : ''}</div></div>`
         : '');
     if (found.length) { setView('cart'); renderPicks(); }
@@ -574,7 +572,7 @@
     const inCart = cart.has(k);
     const h = $('vHeart');
     h.classList.toggle('on', inCart);
-    h.textContent = inCart ? '🛒 담음 · 빼기' : '🛒 담기';
+    h.textContent = inCart ? '✓ 체크됨 · 빼기' : '체크하기';
     const edit = canEdit();
     h.hidden = !edit && !inCart;
     h.disabled = !edit;
@@ -642,25 +640,24 @@
   // 입금하실 금액 + 계좌 (대표 3619 «접수하면 위에 가격이랑 계좌번호 안내»)
   function payHtml(c, after) {
     return '<div class="sl-pay">'
-      + `<p class="sl-pay-t">💳 ${after ? '입금하실 금액' : '추가 비용'} <b>${won(c.total)}</b></p>`
+      + `<p class="sl-pay-t">${after ? '입금하실 금액' : '추가 비용'} <b>${won(c.total)}</b></p>`
       + '<ul>' + c.lines.map((l) => `<li><span>${l[0]}</span><b>${won(l[1])}</b></li>`).join('') + '</ul>'
       + `<p class="sl-pay-bank">${esc(BANK)} <button type="button" class="sl-copy" data-copy="${BANK_NO}">계좌 복사</button></p>`
-      + `<p class="sl-dim">${after ? '입금하시고 채팅으로 알려 주세요.' : '접수하신 뒤 입금하시고 채팅으로 알려 주세요.'}${info.fast ? (after ? ' ⚡ 빠른 작업이라 작업 순서 맨 앞에 넣었어요.' : ' ⚡ 빠른 작업은 접수하시면 작업 순서가 맨 앞으로 가요.') : ''}</p>`
       + '</div>';
   }
   function sheetSummary(c) {
     let h = `<p class="sl-sum-n">담은 사진 <b>${num(c.n)}장</b>${c.extra ? ` <span class="sl-dim">(${BASE}장 + 추가 ${num(c.extra)}장)</span>` : ''}</p>`;
-    if (c.n < BASE) h += `<p class="sl-sum-sub warn">${BASE}장까지 <b>${num(BASE - c.n)}장</b> 더 담아 주세요. (전체에서 사진 오른쪽 위 🛒)</p>`;
+    if (c.n < BASE) h += `<p class="sl-sum-sub warn">${BASE}장까지 <b>${num(BASE - c.n)}장</b> 더 담아 주세요.</p>`;
     return h;
   }
   function optsHtml(c) {
     const addA = Number(info.albums_add) || 0;
     let h = '<div class="sl-opts">';
-    h += `<label class="sl-opt"><input type="checkbox" id="optFast"${info.fast ? ' checked' : ''} /><span><b>⚡ 빠른 작업</b> ${won(info.fast_fee || 100000)}<small>보정본 약 일주일 · 앨범 15~20일 · 작업 순서가 맨 앞으로</small></span></label>`;
-    h += `<div class="sl-opt sl-opt-n"><span><b>📚 앨범 추가</b> 1권 ${won(info.album_fee || 50000)}<small>${Number(info.albums) > 0 ? `지금 앨범 ${num(info.albums)}권` : '지금 앨범 없음'}</small></span>`
+    h += `<label class="sl-opt"><input type="checkbox" id="optFast"${info.fast ? ' checked' : ''} /><span><b>⚡ 빠른 작업</b> ${won(info.fast_fee || 100000)}<small>보정본 약 1주 · 작업 순서 맨 앞</small></span></label>`;
+    h += `<div class="sl-opt sl-opt-n"><span><b>📚 앨범 추가</b> 1권 ${won(info.album_fee || 50000)}${Number(info.albums) > 0 ? `<small>지금 ${num(info.albums)}권</small>` : ''}</span>`
       + `<span class="sl-step"><button type="button" data-albums="-1" aria-label="앨범 한 권 빼기"${addA <= 0 ? ' disabled' : ''}>−</button><b>${num(addA)}권</b><button type="button" data-albums="1" aria-label="앨범 한 권 더하기"${addA >= 10 ? ' disabled' : ''}>+</button></span></div>`;
     if (c.extra && c.A > 0) {
-      h += `<label class="sl-opt"><input type="checkbox" id="optPages"${info.album_pages ? ' checked' : ''} /><span><b>추가 ${num(c.extra)}장도 앨범에 넣기</b><small>페이지 추가 장당 ${won(info.unit || 5000)} × ${c.A}권 · 앨범마다 다르게 하실 건 메모에 적어 주세요</small></span></label>`;
+      h += `<label class="sl-opt"><input type="checkbox" id="optPages"${info.album_pages ? ' checked' : ''} /><span><b>추가 ${num(c.extra)}장도 앨범에 넣기</b><small>페이지 장당 ${won(info.unit || 5000)} × ${c.A}권</small></span></label>`;
     }
     return h + '</div>';
   }
@@ -673,7 +670,7 @@
     const btn = $('submitBtn');
     btn.disabled = c.n < BASE;
     btn.textContent = c.n < BASE ? `${BASE}장을 채워 주세요` : (again ? '수정 접수하기' : '셀렉 접수하기');
-    $('sheetNote').textContent = '접수한 뒤에도 셀렉 기한 안에는 「접수 수정하기」로 고치실 수 있어요. 작업 기간은 접수일부터 약 130일이에요.';
+    $('sheetNote').innerHTML = `보정 마무리 예상 <b>${eta(null)}</b> 무렵${info.fast ? ' (빠른 작업)' : ''}`;
   }
   // 고르기 저장 — 누르는 대로 (접수 전까지 바꿀 수 있다)
   let optT = 0;
@@ -685,34 +682,27 @@
     optT = setTimeout(go, 500);
     return null;
   }
-  /* 셀렉 안내 — 2027 예식부터 (대표 3619 · 3616 «원본과 보정파일은 2주일 뒤 삭제 / 기한안에 필요하면 다시 받아라 그 뒤는 없다») */
+  /* 보정 마무리 예상 — 접수일부터 약 130일, ⚡ 빠른 작업은 약 1주 (셀렉 안내와 같은 말 · 대표 3634 «보정 마무리 예상 시점 안내») */
+  const RETOUCH_DAYS = 130, FAST_DAYS = 7;
+  function eta(from) {
+    const d = from ? new Date(from) : new Date();
+    d.setDate(d.getDate() + (info.fast ? FAST_DAYS : RETOUCH_DAYS));
+    return ymdDot(d.toISOString());
+  }
+  /* 셀렉 안내 — 짧게 (대표 3634 «설명글이 너무 많다 줄일 수 있는건 줄여주고 너무 자세한 설명은 빼줘»)
+     남긴 것: 기한 · 비용 · 보정 기간 · 원본·보정본 삭제 (대표 3616 «기한안에 필요하면 다시 받아라 그 뒤는 없다») */
   function guideHtml() {
     const unit = won(info.unit || 5000);
-    const sec = (t, items) => `<h4>${t}</h4><ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>`;
-    return sec('고르는 법', [
-      '마음에 드는 사진의 <b>🛒</b> 를 누르면 장바구니에 담겨요. 다시 누르면 빠져요.',
-      '<b>40장</b>이 되면 위의 「접수」 → <b>보정 강도(강 · 중 · 약)</b>를 고르고 접수해 주세요.',
-      '디테일한 보정 요청은 미리 안 하셔도 돼요. 보정본을 받아 보시고 <b>사진마다 코멘트</b>로 말씀해 주시면 얼마든지 고쳐 드려요.',
-      '접수한 뒤에도 셀렉 기한 안에는 「접수 수정하기」로 고치실 수 있어요.',
-    ])
-      + sec('기한', [
-        `셀렉 기한은 <b>${info.new_rule ? '원본 링크를 받으신 날부터 6개월' : '예식일부터 1년'}</b>이에요. (내 기한: <b>${ymdDot(info.deadline)}</b>)`,
-        `기한이 지나면 <b>${esc(info.fee || 10)}만원</b> 입금이 확인된 뒤 접수할 수 있어요.`,
-      ])
-      + sec('비용', [
-        `40장을 넘으면 추가 보정비 장당 <b>${unit}</b>`,
-        `추가 사진을 앨범에도 넣으면 페이지 추가 장당 <b>${unit}</b> × 앨범 권수`,
-        `앨범 추가 1권 <b>${won(info.album_fee || 50000)}</b>`,
-        `⚡ 빠른 작업 <b>${won(info.fast_fee || 100000)}</b> — 보정본 약 일주일, 앨범 15~20일, 작업 순서가 맨 앞으로`,
-        `입금 계좌: <b>${esc(BANK)}</b>`,
-      ])
-      + sec('작업 기간', [
-        '접수하신 날부터 <b>약 130일</b>이에요. 접수 순서대로 작업해요.',
-      ])
-      + '<div class="sl-guide-warn"><h4>⚠️ 원본·보정본 삭제</h4><ul>'
-      + '<li>보정본을 확인하시고 <b>최종 승인</b>을 누르신 날(앨범이 있으면 <b>앨범 발송</b>일)부터 <b>2주 뒤</b>, 원본과 보정본은 서버에서 <b>삭제</b>돼요.</li>'
-      + '<li>필요한 사진은 그 안에 꼭 받아 두세요. <b>삭제된 뒤에는 다시 받으실 수 없어요.</b></li>'
-      + '</ul></div>';
+    const row = (t, x) => `<li><b>${t}</b> ${x}</li>`;
+    return '<ul class="sl-guide-list">'
+      + row('기한', `${ymdDot(info.deadline)}까지 · 지나면 ${esc(info.fee || 10)}만원 입금 뒤 접수`)
+      + row('추가 보정', `40장 넘으면 장당 ${unit} (앨범에도 넣으면 페이지 장당 ${unit} × 권수)`)
+      + row('앨범 추가', `1권 ${won(info.album_fee || 50000)}`)
+      + row('⚡ 빠른 작업', `${won(info.fast_fee || 100000)} · 보정본 약 1주`)
+      + row('보정 기간', '접수일부터 약 130일 · 세부 요청은 보정본을 보고 사진마다 말씀해 주세요')
+      + row('계좌', esc(BANK))
+      + '</ul>'
+      + '<p class="sl-guide-warn"><b>⚠️ 최종 승인(앨범은 발송) 2주 뒤 원본·보정본이 삭제돼요.</b> 그 전에 꼭 받아 두세요. 삭제된 뒤에는 다시 받을 수 없어요.</p>';
   }
   function openSheet() {
     if (!canEdit()) return;
@@ -780,7 +770,7 @@
       const cell = e.target.closest('.sl-cell');
       if (!cell) return;
       const i = Number(cell.dataset.i);
-      if (e.target.closest('.sl-cart')) { toggleCart(i); return; }
+      if (e.target.closest('.sl-chk')) { toggleCart(i); return; }
       openViewer(i);
     };
     $('grid').addEventListener('click', onGrid);

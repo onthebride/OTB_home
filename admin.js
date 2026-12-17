@@ -4571,10 +4571,17 @@ let selRoots = null;   // 셀렉파일 폴더 목록 — 한 번만 읽어 둔�
 
 function renderSelect() {
   const el = $('tab-select');
-  if (!el || el.dataset.ready) { selRecent(); selWeb(); return; }
+  if (!el || el.dataset.ready) { selRecent(); selWeb(); rtLoad(); return; }
   el.dataset.ready = '1';
   el.innerHTML =
-    '<div class="sel-head">'
+    // 대표 3616 «셀렉 메뉴 아래 보정작업과 셀렉 로우찾기로 서브메뉴» — 보정 작업이 먼저
+    '<div class="dash-subtabs" id="selSubtabs">'
+    + '<button type="button" class="sub-tab active" data-ssub="work">보정 작업</button>'
+    + '<button type="button" class="sub-tab" data-ssub="raw">셀렉 RAW 찾기</button>'
+    + '</div>'
+    + '<div id="selPaneWork"><div id="rtBox"></div><div id="selWeb"></div></div>'
+    + '<div id="selPaneRaw" hidden>'
+    + '<div class="sel-head">'
     + '<h2>셀렉 RAW 찾기</h2>'
     + '<p class="sel-lead">신부가 보낸 <b>셀렉 폴더를 여기 끌어다 놓으면</b> 폴더 이름으로 예식을 찾아,'
     + ' 그 예식 RAW 중에서 같은 사진을 골라 줍니다.<br />'
@@ -4594,8 +4601,17 @@ function renderSelect() {
     + '<button type="button" class="btn-sm primary" id="selTextGo">이 목록으로 찾기</button>'
     + '</details>'
     + '<div id="selWork"></div>'
-    + '<div id="selWeb"></div>'
-    + '<div id="selLog"></div>';
+    + '<div id="selLog"></div>'
+    + '</div>';
+  // ⚠ 다른 탭에도 .sub-tab 이 있다 — 셀렉 탭 안에서만 찾는다
+  const subBar = $('selSubtabs');
+  if (subBar) subBar.addEventListener('click', (e) => {
+    const b = e.target.closest('.sub-tab');
+    if (!b) return;
+    el.querySelectorAll('#selSubtabs .sub-tab').forEach((x) => x.classList.toggle('active', x === b));
+    $('selPaneWork').hidden = b.dataset.ssub !== 'work';
+    $('selPaneRaw').hidden = b.dataset.ssub !== 'raw';
+  });
 
   const dz = $('selDrop');
   ['dragenter', 'dragover'].forEach((n) => dz.addEventListener(n, (e) => {
@@ -4628,6 +4644,7 @@ function renderSelect() {
   });
   selRecent();
   selWeb();
+  rtLoad();
   if (!selHome) {
     sb.rpc('admin_dbx_home').then((r) => { if (r && r.data) selHome = r.data; });
   }
@@ -4645,8 +4662,10 @@ async function selWeb() {
   if (error) { el.innerHTML = ''; return; }
   const rows = Array.isArray(data) ? data : [];
   if (!rows.length) { el.innerHTML = ''; return; }
-  const sent = rows.filter((x) => x.submitted_at);
-  const going = rows.filter((x) => !x.submitted_at);
+  // 접수된 것은 위 보정 작업 목록에 있다 (12/17 대표 3616) — 여기는 아직 고르는 중인 것만
+  const sent = [];
+  const going = rows.filter((x) => !x.submitted_at && !(x.submit_n > 0));
+  if (!going.length) { el.innerHTML = ''; return; }
   const row = (x) => {
     const st = x.submitted_at ? (SELWEB_COPY[x.copy_status] || '') : (x.submit_n > 0 ? '✏️ 신부가 고치는 중' : '고르는 중');
     const bad = x.copy_status === 'failed' || (x.copy_missing && x.copy_missing.length);
@@ -4670,8 +4689,8 @@ async function selWeb() {
         + '<button type="button" class="btn-sm muted" data-selweb-reopen="' + esc(x.id) + '">접수 되돌리기</button>' : '')
       + '</div></div>';
   };
-  el.innerHTML = '<div class="sel-log selweb"><h3>💗 웹 셀렉 접수</h3>'
-    + (sent.length ? sent.map(row).join('') : '<p class="dbx-msg">아직 접수된 것이 없어요.</p>')
+  el.innerHTML = '<div class="sel-log selweb">'
+    + (sent.length ? sent.map(row).join('') : '')
     + (going.length ? '<details class="selweb-going"><summary>고르는 중 ' + going.length + '명</summary>' + going.map(row).join('') + '</details>' : '')
     + '</div>';
   el.querySelectorAll('[data-selweb-recopy]').forEach((b) => b.addEventListener('click', async () => {
@@ -4687,6 +4706,180 @@ async function selWeb() {
     toast(r.error ? '되돌리지 못했어요' : '신부님이 다시 고를 수 있게 열었어요 (복사된 폴더는 그대로)');
     selWeb();
   }));
+}
+
+/* ===== 보정 작업 (2026-12-17 대표 3616·3619) =====
+   «접수되면 순서대로 보정작업 탭에 작업 스케줄 / 작업 할 순서가 되면 바로 다운로드 버튼으로 다운로드 하고 작업하고
+    보정파일 올리는것도 거기로» · «빠른작업 … 체크 하면 순서를 앞으로 자동으로»
+   차례 = 끝나지 않은 것 중 ⚡ 빠른 작업 먼저, 그다음 처음 접수한 때 순서 (대표가 ↑↓ 로 바꿀 수 있다).
+   셀렉 파일 받기 — 셀렉 폴더(JPG·RAW·셀렉정보.txt)를 드롭박스가 통째로 묶어 내려준다.
+   보정본 올리기 — 그 셀렉 폴더 안 「보정본」 으로 (같은 이름이면 덮어씀 — 고친 사진을 다시 올릴 때).
+   1단계: 대기 ⇄ 작업 중. 신부에게 보내기 · 코멘트 · 최종 승인 · 삭제는 다음 단계 */
+const RT_ST = { wait: '기다림', working: '작업 중', sent: '신부 확인 중', revise: '수정 요청', approved: '최종 승인', shipped: '앨범 발송', deleted: '삭제됨' };
+const rtCount = {};      // 예약 → 보정본 폴더 안 사진 수
+const rtOpen = new Set(); // 펼쳐 둔 줄 (다시 그려도 그대로)
+async function rtLoad() {
+  const el = $('rtBox');
+  if (!el) return;
+  const { data, error } = await sb.rpc('admin_retouch_list');
+  if (error) { el.innerHTML = '<p class="dbx-msg">보정 작업 목록을 못 읽었어요: ' + esc(error.message) + '</p>'; return; }
+  const rows = Array.isArray(data) ? data : [];
+  const act = rows.filter((x) => x.status === 'wait' || x.status === 'working');
+  const chk = rows.filter((x) => x.status === 'sent' || x.status === 'revise');
+  const fin = rows.filter((x) => x.done);
+  if (act.length && !rtOpen.size) rtOpen.add(act[0].id);   // 처음엔 지금 차례를 펼쳐 둔다
+  const head = '<div class="rt-head"><h3>보정 작업</h3><p>접수 순서대로 · <b>⚡ 빠른 작업</b>은 맨 앞 · ↑↓ 로 순서를 바꿀 수 있어요</p></div>';
+  el.innerHTML = head
+    // ↑↓ 는 옆 줄과 자리를 바꾼다 — ⚡ 빠른 작업과 아닌 것 사이는 못 넘으니 그 자리에선 못 누르게
+    + (act.length ? act.map((x, i) => rtRow(x, i + 1, i > 0 && !!act[i - 1].fast === !!x.fast, i < act.length - 1 && !!act[i + 1].fast === !!x.fast)).join('') : '<p class="dbx-msg">작업할 셀렉이 없어요.</p>')
+    + (chk.length ? '<h4 class="rt-sub">신부 확인 중 ' + chk.length + '</h4>' + chk.map((x) => rtRow(x, 0)).join('') : '')
+    + (fin.length ? '<details class="rt-fin"><summary>끝난 작업 ' + fin.length + '</summary>' + fin.map((x) => rtRow(x, 0)).join('') + '</details>' : '');
+  rtBind(el);
+  // 펼쳐 둔 줄은 보정본이 몇 장 올라갔나 본다
+  rows.filter((x) => rtOpen.has(x.id) && x.copy_dest).forEach((x) => rtCountLoad(x.id));
+}
+function rtRow(x, no, canUp, canDown) {
+  const extra = Math.max(0, (x.n || 0) - 40);
+  const open = rtOpen.has(x.id);
+  const copyBad = x.copy_status === 'failed';
+  const copyNote = x.copy_status === 'done' ? '' : (copyBad ? '⚠ 복사 안 됨' : (x.copy_status === 'running' || x.copy_status === 'queued' ? '폴더로 복사하는 중' : ''));
+  const badges = (x.demo ? '<i class="rt-b demo">시험</i>' : '')
+    + (x.fast ? '<i class="rt-b fast">⚡ 빠른 작업' + (x.fast_paid_at ? ' · 입금됨' : ' · 입금 전') + '</i>' : '')
+    + (x.albums_add > 0 ? '<i class="rt-b">앨범 +' + x.albums_add + '</i>' : '')
+    + (x.editing ? '<i class="rt-b warn">✏️ 신부가 고치는 중</i>' : '');
+  const sum = '<summary>'
+    + (no ? '<span class="rt-no">' + no + '</span>' : '')
+    + '<span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span>' + badges + '</span>'
+    + '<span class="rt-st rt-st-' + esc(x.status) + '">' + esc(RT_ST[x.status] || x.status) + '</span>'
+    + (no ? rtMoveBtns(x, canUp, canDown) : '')
+    + '</summary>';
+  if (!open) {
+    return '<details class="rt-row" data-rt="' + esc(x.id) + '">' + sum + '</details>';
+  }
+  const cnt = rtCount[x.id];
+  const body = '<div class="rt-body">'
+    + '<p class="rt-info">사진 <b>' + (x.n || 0) + '장</b>' + (extra ? ' (40 + 추가 ' + extra + ')' : '')
+    + ' · 보정 <b>' + esc(x.strength || '-') + '</b>'
+    + ' · 앨범 ' + ((x.albums || 0) + (x.albums_add || 0)) + '권' + (extra && (x.albums || 0) + (x.albums_add || 0) > 0 ? (x.album_pages ? ' (추가 사진도 앨범에)' : ' (추가 사진은 앨범 빼고)') : '')
+    + ' · 접수 ' + esc(fmtDateTime(x.submitted_at || x.queued_at)) + (x.submit_n > 1 ? ' (수정 ' + (x.submit_n - 1) + ')' : '') + '</p>'
+    + (x.memo ? '<p class="rt-memo">' + esc(x.memo) + '</p>' : '')
+    + (copyNote ? '<p class="rt-warn">' + esc(copyNote) + '</p>' : '')
+    + (x.fast ? '<label class="rt-paid"><input type="checkbox" data-rt-paid="' + esc(x.id) + '"' + (x.fast_paid_at ? ' checked' : '') + ' /> ⚡ 빠른 작업 입금 확인</label>' : '')
+    + '<div class="rt-btns">'
+    + (x.copy_dest ? '<button type="button" class="btn-sm btn-primary-sm" data-rt-dl="' + esc(x.id) + '">⬇ 셀렉 파일 받기</button>'
+      + '<a class="btn-sm" href="' + esc(selDbxUrl(x.copy_dest)) + '" target="_blank" rel="noopener">📁 드롭박스에서 열기</a>' : '')
+    + (x.status === 'wait' ? '<button type="button" class="btn-sm" data-rt-st="working" data-id="' + esc(x.id) + '">▶ 작업 시작</button>' : '')
+    + (x.status === 'working' ? '<button type="button" class="btn-sm muted" data-rt-st="wait" data-id="' + esc(x.id) + '">작업 멈춤 (기다림으로)</button>' : '')
+    + '<a class="btn-sm" href="select?b=' + encodeURIComponent(x.id) + '&adm=1" target="_blank" rel="noopener">고른 사진 보기</a>'
+    + (copyBad || x.copy_status === 'done' ? '<button type="button" class="btn-sm" data-selweb-recopy="' + esc(x.id) + '">다시 복사</button>' : '')
+    + (x.submitted_at && (x.status === 'wait' || x.status === 'working') ? '<button type="button" class="btn-sm muted" data-selweb-reopen="' + esc(x.id) + '">접수 되돌리기</button>' : '')
+    + '</div>'
+    + (x.copy_dest && (x.status === 'wait' || x.status === 'working')
+      ? '<div class="rt-up" data-rt-up="' + esc(x.id) + '">'
+        + '<p class="rt-up-t">보정본 올리기 <span class="rt-cnt">' + (cnt == null ? '' : '— 지금 <b>' + cnt + '장</b> / ' + (x.n || 0) + '장') + '</span></p>'
+        + '<p class="rt-up-s">보정한 JPG 를 여기에 끌어다 놓거나 고르세요. 셀렉 폴더 안 「보정본」 으로 들어가요. 같은 이름이면 새 것으로 바뀌어요.</p>'
+        + '<label class="btn-sm">파일 고르기<input type="file" multiple accept=".jpg,.jpeg,image/jpeg" hidden data-rt-files="' + esc(x.id) + '" /></label>'
+        + '<p class="rt-up-msg" data-rt-msg="' + esc(x.id) + '"></p>'
+        + '</div>'
+      : '')
+    + '</div>';
+  return '<details class="rt-row" open data-rt="' + esc(x.id) + '">' + sum + body + '</details>';
+}
+// ↑ 는 누르면 위로, ↓ 는 누르면 아래로 (끝이면 못 누름)
+function rtMoveBtns(x, canUp, canDown) {
+  return '<div class="rt-move">'
+    + '<button type="button" class="btn-sm" data-rt-mv="-1" data-id="' + esc(x.id) + '"' + (canUp ? '' : ' disabled') + ' aria-label="한 칸 위로">↑ 위로</button>'
+    + '<button type="button" class="btn-sm" data-rt-mv="1" data-id="' + esc(x.id) + '"' + (canDown ? '' : ' disabled') + ' aria-label="한 칸 아래로">↓ 아래로</button>'
+    + '</div>';
+}
+async function rtCountLoad(id) {
+  const r = await sb.rpc('admin_retouch_ls_req', { p_booking_id: id });
+  if (r.error || !r.data || !r.data.req) return;
+  const res = await dbxWait('admin_dbx_ls_res', { p_req: r.data.req });
+  const n = res && res.missing ? 0 : (res && res.entries ? res.entries.filter((e) => !e.dir && /\.jpe?g$/i.test(e.name)).length : null);
+  if (n == null) return;
+  rtCount[id] = n;
+  const box = document.querySelector('[data-rt-up="' + CSS.escape(id) + '"] .rt-cnt');
+  if (box) box.innerHTML = '— 지금 <b>' + n + '장</b>';
+}
+function rtBind(el) {
+  el.querySelectorAll('details.rt-row').forEach((d) => d.addEventListener('toggle', () => {
+    const id = d.dataset.rt;
+    if (d.open === rtOpen.has(id)) return;
+    if (d.open) rtOpen.add(id); else rtOpen.delete(id);
+    rtLoad();
+  }));
+  el.querySelectorAll('[data-rt-mv]').forEach((b) => b.addEventListener('click', async (e) => {
+    e.preventDefault();
+    b.disabled = true;
+    const r = await sb.rpc('admin_retouch_move', { p_booking_id: b.dataset.id, p_dir: Number(b.dataset.rtMv) });
+    if (r.error) toast('순서를 못 바꿨어요: ' + r.error.message);
+    rtLoad();
+  }));
+  el.querySelectorAll('[data-rt-st]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const r = await sb.rpc('admin_retouch_status', { p_booking_id: b.dataset.id, p_status: b.dataset.rtSt });
+    toast(r.error ? '못 바꿨어요: ' + r.error.message : (b.dataset.rtSt === 'working' ? '작업 중으로 바꿨어요' : '기다림으로 돌렸어요'));
+    rtLoad();
+  }));
+  el.querySelectorAll('[data-rt-paid]').forEach((c) => c.addEventListener('change', async () => {
+    const r = await sb.rpc('admin_retouch_fast_paid', { p_booking_id: c.dataset.rtPaid, p_paid: c.checked });
+    toast(r.error ? '못 바꿨어요: ' + r.error.message : (c.checked ? '빠른 작업 입금 확인했어요' : '입금 확인을 풀었어요'));
+    rtLoad();
+  }));
+  el.querySelectorAll('[data-rt-dl]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const old = b.textContent;
+    b.textContent = '링크 만드는 중…';
+    const r = await sb.rpc('admin_retouch_link_req', { p_booking_id: b.dataset.rtDl });
+    const res = r.error ? { error: r.error.message } : (r.data && r.data.error ? r.data : await dbxWait('admin_retouch_link_res', { p_req: r.data.req }));
+    b.disabled = false;
+    b.textContent = old;
+    if (!res || !res.url) { toast('받기 링크를 못 만들었어요: ' + ((res && res.error) || '')); return; }
+    // dl=1 — 드롭박스가 폴더를 zip 하나로 묶어 내려준다 (페이지는 그대로)
+    const u = res.url.replace(/([?&])dl=0/, '$1dl=1') + (/[?&]dl=1/.test(res.url.replace(/([?&])dl=0/, '$1dl=1')) ? '' : (res.url.includes('?') ? '&dl=1' : '?dl=1'));
+    toast('셀렉 파일을 받기 시작해요 (zip)');
+    window.location.href = u;
+  }));
+  // 보정본 올리기
+  el.querySelectorAll('[data-rt-up]').forEach((zone) => {
+    const id = zone.dataset.rtUp;
+    ['dragenter', 'dragover'].forEach((n) => zone.addEventListener(n, (e) => { e.preventDefault(); zone.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((n) => zone.addEventListener(n, () => zone.classList.remove('over')));
+    zone.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      const got = await selFromDrop(e.dataTransfer);
+      rtUpload(id, got.items);
+    });
+  });
+  el.querySelectorAll('[data-rt-files]').forEach((inp) => inp.addEventListener('change', () => {
+    rtUpload(inp.dataset.rtFiles, Array.from(inp.files || []).map((f2) => ({ name: f2.name, file: f2 })));
+    inp.value = '';
+  }));
+  // 다시 복사 · 접수 되돌리기 — 웹 셀렉 목록에 있던 손잡이를 그대로 쓴다
+  el.querySelectorAll('[data-selweb-recopy]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const r = await sb.rpc('admin_select_recopy', { p_booking_id: b.dataset.selwebRecopy });
+    toast(r.error ? '다시 복사를 못 넣었어요' : '다시 복사를 넣었어요 — 1~2분 뒤 새로고침해 보세요');
+    rtLoad();
+  }));
+  el.querySelectorAll('[data-selweb-reopen]').forEach((b) => b.addEventListener('click', async () => {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 되돌려요'; return; }
+    b.disabled = true;
+    const r = await sb.rpc('admin_select_reopen', { p_booking_id: b.dataset.selwebReopen });
+    toast(r.error ? '되돌리지 못했어요' : '신부님이 다시 고를 수 있게 열었어요 (복사된 폴더는 그대로)');
+    rtLoad();
+  }));
+}
+async function rtUpload(id, items) {
+  const msg = document.querySelector('[data-rt-msg="' + CSS.escape(id) + '"]');
+  const jpg = (items || []).filter((it) => /\.jpe?g$/i.test(it.name) && !String(it.name).startsWith('._'));
+  if (!jpg.length) { if (msg) msg.textContent = 'JPG 파일이 없어요.'; return; }
+  if (msg) msg.textContent = '올리는 중… 0 / ' + jpg.length;
+  const out = await selUpload(null, jpg, (d, bad) => { if (msg) msg.textContent = '올리는 중… ' + d + ' / ' + jpg.length + (bad ? ' (못 올린 것 ' + bad + ')' : ''); },
+    (names) => sb.rpc('admin_retouch_up_req', { p_booking_id: id, p_names: names }));
+  if (msg) msg.textContent = out.done + '장 올렸어요' + (out.failed.length ? ' · 못 올린 것 ' + out.failed.length + '장: ' + out.failed.slice(0, 5).map((x) => x.name).join(', ') : '') + (out.stopped ? ' · ' + out.stopped : '');
+  rtCountLoad(id);
 }
 
 // 끌어다 놓은 것에서 폴더 이름과 파일들을 꺼낸다
@@ -5094,7 +5287,7 @@ async function selShow(rbox, ctx, folder, got, items) {
 /* 신부가 보낸 JPG 올리기.
    파일은 우리 서버를 거치지 않는다 — 서버는 '이 경로에만 쓸 수 있는' 임시 링크만 내주고,
    알맹이는 대표 PC 에서 드롭박스로 곧장 간다. 한 번에 8장씩 받는다(그 이상은 드롭박스가 막는다). */
-async function selUpload(dest, items, onProg) {
+async function selUpload(dest, items, onProg, reqUp) {
   const failed = [];      // 못 올린 것들 (이름)
   let done = 0;
   let stop = '';          // 아예 더 갈 수 없는 사정(연결 끊김 등)
@@ -5105,7 +5298,7 @@ async function selUpload(dest, items, onProg) {
     let got = null;
     for (let tryN = 0; tryN < 2 && !got; tryN++) {
       if (tryN) await new Promise((x) => setTimeout(x, 1500));
-      const r = await sb.rpc('admin_dbx_up_req', { p_dest: dest, p_names: part.map((x) => x.name) });
+      const r = reqUp ? await reqUp(part.map((x) => x.name)) : await sb.rpc('admin_dbx_up_req', { p_dest: dest, p_names: part.map((x) => x.name) });
       if (r.error) { if (tryN) stop = r.error.message; continue; }
       if (r.data && r.data.error) { stop = r.data.error; break; }   // 경로가 막힌 것 — 다시 해도 소용없다
       const res = await dbxWait('admin_dbx_up_res', { p_reqs: r.data.reqs }, 40000);
