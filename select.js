@@ -20,6 +20,13 @@
   const readOnly = params.get('adm') === '1';
   const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const BASE = 40;
+  // 추가 비용 입금 계좌 (셀렉 안내 페이지·가격 안내와 같은 것)
+  const BANK_ACC = {
+    bank: '카카오뱅크', no: '3333-01-3327565',
+    holder: '김병훈',   // 예금주 — 손님이 입금할 계좌라 그대로 (repopii 시험은 holder: 줄만 봐준다)
+  };
+  const BANK = `${BANK_ACC.bank} ${BANK_ACC.no} ${BANK_ACC.holder}`;
+  const BANK_NO = BANK_ACC.no;
 
   let info = null;
   let files = [];          // 공유 폴더 안 상대 경로 (번호 = 차례)
@@ -91,9 +98,9 @@
     (info.picks || []).forEach((k) => cart.add(k));
     // 접수된 것을 볼 때는 접수한 그대로
     if (info.state === 'done' && (info.finals || []).length) { cart.clear(); info.finals.forEach((k) => cart.add(k)); }
-    const guide = `<a href="select-guide?b=${esc(bid)}">셀렉 안내</a>`;
+    if (info.state === 'old') { msg('웹 셀렉은 <b>2027년 예식</b>부터예요.<br>보내드린 <a href="select-guide?b=' + esc(bid) + '">셀렉 안내</a>대로 진행해 주세요.'); return; }
     if (info.state === 'wait') { msg('원본 사진이 준비되면 여기서 바로 고르실 수 있어요. 🤍'); return; }
-    if (info.state === 'nofolder') { msg(`이 예약은 웹 셀렉이 준비되어 있지 않아요.<br>${guide}대로 메일로 보내 주시거나 채팅으로 말씀해 주세요.`); return; }
+    if (info.state === 'nofolder') { msg('이 예약은 웹 셀렉이 아직 준비되어 있지 않아요.<br>채팅으로 말씀해 주시면 바로 열어 드릴게요.'); return; }
     if (info.state === 'closed') {
       msg(`셀렉 기한(<b>${ymdDot(info.deadline)}</b>)이 지났어요.<br>기한이 지난 뒤에는 <b>${esc(info.fee)}만원</b> 입금이 확인되면 접수할 수 있어요.<br>받아 두신 JPG 로 고르신 뒤 채팅으로 말씀해 주세요.`);
       return;
@@ -135,7 +142,10 @@
     const done = $('doneBox');
     if (info.state === 'done') {
       done.hidden = false;
-      done.innerHTML = `<p><b>✓ ${ymdDot(info.submitted_at)} 에 접수됐어요</b> · 사진 ${num((info.finals || []).length)}장 · 보정 ${esc(info.strength || '-')}</p>`
+      const cd = calc((info.finals || []).length);
+      done.innerHTML = `<p><b>✓ ${ymdDot(info.submitted_at)} 에 접수됐어요</b> · 사진 ${num((info.finals || []).length)}장 · 보정 ${esc(info.strength || '-')}`
+        + (info.fast ? ' · ⚡ 빠른 작업' : '') + (Number(info.albums_add) > 0 ? ` · 앨범 추가 ${num(info.albums_add)}권` : '') + '</p>'
+        + (cd.total > 0 ? payHtml(cd, true) : '')
         + (info.can_edit && !readOnly
           ? '<button type="button" class="sl-edit" id="editBtn">접수 수정하기</button><small>고치신 뒤 다시 「접수」를 눌러야 반영돼요.</small>'
           : (readOnly ? '' : '<small>셀렉 기한이 지나 이제는 바꿀 수 없어요.</small>'));
@@ -151,6 +161,8 @@
     if (A > 0) rows.push(`앨범에도 넣으시면 페이지 추가 장당 ${unit} × 앨범 <b>${A}권</b>`);
     rows.push('사진을 누르면 크게 볼 수 있어요');
     $('rulesList').innerHTML = rows.map((r) => `<li>${r}</li>`).join('');
+    $('guideBody').innerHTML = guideHtml();
+    $('guideBox').hidden = false;
     if (readOnly) $('adminNote').hidden = false;
   }
 
@@ -614,31 +626,93 @@
   }
 
   /* ===== 접수 확인 ===== */
-  function sheetSummary() {
-    const n = cart.size;
-    const extra = Math.max(0, n - BASE);
-    const A = Number(info.albums) || 0;
+  /* 추가 비용 — 40장 넘는 보정 · 그 사진을 앨범에도 넣으면 페이지 · 앨범 추가 · 빠른 작업 (가격은 DB select_prices 에서 온다) */
+  function calc(n) {
     const unit = Number(info.unit) || 5000;
-    let h = `<p class="sl-sum-n">담은 사진 <b>${num(n)}장</b>${extra ? ` <span class="sl-dim">(${BASE}장 + 추가 ${num(extra)}장)</span>` : ''}</p>`;
-    if (n < BASE) {
-      h += `<p class="sl-sum-sub warn">${BASE}장까지 <b>${num(BASE - n)}장</b> 더 담아 주세요. (전체에서 사진 오른쪽 위 🛒)</p>`;
-    } else if (extra) {
-      h += '<div class="sl-fee">';
-      h += `<p>추가 보정 ${num(extra)}장 × ${won(unit)} = <b>${won(extra * unit)}</b></p>`;
-      if (A > 0) h += `<p>앨범 ${A}권에 모두 넣으시면 페이지 추가 ${num(extra)}장 × ${A}권 × ${won(unit)} = <b>${won(extra * A * unit)}</b></p>`;
-      h += `<p class="sl-dim">${A > 0 ? '앨범마다 넣을 사진을 다르게 하셔도 돼요. ' : ''}추가 비용은 접수 뒤 따로 안내드려요.</p>`;
-      h += '</div>';
-    }
+    const extra = Math.max(0, n - BASE);
+    const addA = Number(info.albums_add) || 0;
+    const A = (Number(info.albums) || 0) + addA;
+    const lines = [];
+    if (extra) lines.push([`추가 보정 ${num(extra)}장 × ${won(unit)}`, extra * unit]);
+    if (extra && A > 0 && info.album_pages) lines.push([`앨범 페이지 추가 ${num(extra)}장 × ${A}권 × ${won(unit)}`, extra * A * unit]);
+    if (addA) lines.push([`앨범 추가 ${num(addA)}권 × ${won(info.album_fee || 50000)}`, addA * (Number(info.album_fee) || 50000)]);
+    if (info.fast) lines.push(['⚡ 빠른 작업', Number(info.fast_fee) || 100000]);
+    return { n, extra, A, lines, total: lines.reduce((t, l) => t + l[1], 0) };
+  }
+  // 입금하실 금액 + 계좌 (대표 3619 «접수하면 위에 가격이랑 계좌번호 안내»)
+  function payHtml(c, after) {
+    return '<div class="sl-pay">'
+      + `<p class="sl-pay-t">💳 ${after ? '입금하실 금액' : '추가 비용'} <b>${won(c.total)}</b></p>`
+      + '<ul>' + c.lines.map((l) => `<li><span>${l[0]}</span><b>${won(l[1])}</b></li>`).join('') + '</ul>'
+      + `<p class="sl-pay-bank">${esc(BANK)} <button type="button" class="sl-copy" data-copy="${BANK_NO}">계좌 복사</button></p>`
+      + `<p class="sl-dim">${after ? '입금하시고 채팅으로 알려 주세요.' : '접수하신 뒤 입금하시고 채팅으로 알려 주세요.'}${info.fast ? (after ? ' ⚡ 빠른 작업이라 작업 순서 맨 앞에 넣었어요.' : ' ⚡ 빠른 작업은 접수하시면 작업 순서가 맨 앞으로 가요.') : ''}</p>`
+      + '</div>';
+  }
+  function sheetSummary(c) {
+    let h = `<p class="sl-sum-n">담은 사진 <b>${num(c.n)}장</b>${c.extra ? ` <span class="sl-dim">(${BASE}장 + 추가 ${num(c.extra)}장)</span>` : ''}</p>`;
+    if (c.n < BASE) h += `<p class="sl-sum-sub warn">${BASE}장까지 <b>${num(BASE - c.n)}장</b> 더 담아 주세요. (전체에서 사진 오른쪽 위 🛒)</p>`;
     return h;
   }
+  function optsHtml(c) {
+    const addA = Number(info.albums_add) || 0;
+    let h = '<div class="sl-opts">';
+    h += `<label class="sl-opt"><input type="checkbox" id="optFast"${info.fast ? ' checked' : ''} /><span><b>⚡ 빠른 작업</b> ${won(info.fast_fee || 100000)}<small>보정본 약 일주일 · 앨범 15~20일 · 작업 순서가 맨 앞으로</small></span></label>`;
+    h += `<div class="sl-opt sl-opt-n"><span><b>📚 앨범 추가</b> 1권 ${won(info.album_fee || 50000)}<small>${Number(info.albums) > 0 ? `지금 앨범 ${num(info.albums)}권` : '지금 앨범 없음'}</small></span>`
+      + `<span class="sl-step"><button type="button" data-albums="-1" aria-label="앨범 한 권 빼기"${addA <= 0 ? ' disabled' : ''}>−</button><b>${num(addA)}권</b><button type="button" data-albums="1" aria-label="앨범 한 권 더하기"${addA >= 10 ? ' disabled' : ''}>+</button></span></div>`;
+    if (c.extra && c.A > 0) {
+      h += `<label class="sl-opt"><input type="checkbox" id="optPages"${info.album_pages ? ' checked' : ''} /><span><b>추가 ${num(c.extra)}장도 앨범에 넣기</b><small>페이지 추가 장당 ${won(info.unit || 5000)} × ${c.A}권 · 앨범마다 다르게 하실 건 메모에 적어 주세요</small></span></label>`;
+    }
+    return h + '</div>';
+  }
   function paintSheet() {
-    $('sheetSum').innerHTML = sheetSummary();
-    const n = cart.size;
+    const c = calc(cart.size);
+    $('payBox').innerHTML = c.total > 0 ? payHtml(c, false) : '';
+    $('sheetSum').innerHTML = sheetSummary(c);
+    $('optsBox').innerHTML = optsHtml(c);
     const again = Number(info.submit_n) > 0;
     const btn = $('submitBtn');
-    btn.disabled = n < BASE;
-    btn.textContent = n < BASE ? `${BASE}장을 채워 주세요` : (again ? '수정 접수하기' : '셀렉 접수하기');
+    btn.disabled = c.n < BASE;
+    btn.textContent = c.n < BASE ? `${BASE}장을 채워 주세요` : (again ? '수정 접수하기' : '셀렉 접수하기');
     $('sheetNote').textContent = '접수한 뒤에도 셀렉 기한 안에는 「접수 수정하기」로 고치실 수 있어요. 작업 기간은 접수일부터 약 130일이에요.';
+  }
+  // 고르기 저장 — 누르는 대로 (접수 전까지 바꿀 수 있다)
+  let optT = 0;
+  function saveOpts(now) {
+    clearTimeout(optT);
+    const go = () => rpc('select_opts_save', { p_booking_id: bid, p_fast: !!info.fast, p_albums_add: Number(info.albums_add) || 0, p_album_pages: info.album_pages !== false })
+      .catch((e) => toast(whyText(e)));
+    if (now) return go();
+    optT = setTimeout(go, 500);
+    return null;
+  }
+  /* 셀렉 안내 — 2027 예식부터 (대표 3619 · 3616 «원본과 보정파일은 2주일 뒤 삭제 / 기한안에 필요하면 다시 받아라 그 뒤는 없다») */
+  function guideHtml() {
+    const unit = won(info.unit || 5000);
+    const sec = (t, items) => `<h4>${t}</h4><ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+    return sec('고르는 법', [
+      '마음에 드는 사진의 <b>🛒</b> 를 누르면 장바구니에 담겨요. 다시 누르면 빠져요.',
+      '<b>40장</b>이 되면 위의 「접수」 → <b>보정 강도(강 · 중 · 약)</b>를 고르고 접수해 주세요.',
+      '디테일한 보정 요청은 미리 안 하셔도 돼요. 보정본을 받아 보시고 <b>사진마다 코멘트</b>로 말씀해 주시면 얼마든지 고쳐 드려요.',
+      '접수한 뒤에도 셀렉 기한 안에는 「접수 수정하기」로 고치실 수 있어요.',
+    ])
+      + sec('기한', [
+        `셀렉 기한은 <b>${info.new_rule ? '원본 링크를 받으신 날부터 6개월' : '예식일부터 1년'}</b>이에요. (내 기한: <b>${ymdDot(info.deadline)}</b>)`,
+        `기한이 지나면 <b>${esc(info.fee || 10)}만원</b> 입금이 확인된 뒤 접수할 수 있어요.`,
+      ])
+      + sec('비용', [
+        `40장을 넘으면 추가 보정비 장당 <b>${unit}</b>`,
+        `추가 사진을 앨범에도 넣으면 페이지 추가 장당 <b>${unit}</b> × 앨범 권수`,
+        `앨범 추가 1권 <b>${won(info.album_fee || 50000)}</b>`,
+        `⚡ 빠른 작업 <b>${won(info.fast_fee || 100000)}</b> — 보정본 약 일주일, 앨범 15~20일, 작업 순서가 맨 앞으로`,
+        `입금 계좌: <b>${esc(BANK)}</b>`,
+      ])
+      + sec('작업 기간', [
+        '접수하신 날부터 <b>약 130일</b>이에요. 접수 순서대로 작업해요.',
+      ])
+      + '<div class="sl-guide-warn"><h4>⚠️ 원본·보정본 삭제</h4><ul>'
+      + '<li>보정본을 확인하시고 <b>최종 승인</b>을 누르신 날(앨범이 있으면 <b>앨범 발송</b>일)부터 <b>2주 뒤</b>, 원본과 보정본은 서버에서 <b>삭제</b>돼요.</li>'
+      + '<li>필요한 사진은 그 안에 꼭 받아 두세요. <b>삭제된 뒤에는 다시 받으실 수 없어요.</b></li>'
+      + '</ul></div>';
   }
   function openSheet() {
     if (!canEdit()) return;
@@ -678,6 +752,8 @@
     try {
       clearTimeout(saveT);
       await rpc('select_save', { p_booking_id: bid, p_strength: info.strength, p_memo: $('memoBox').value });
+      clearTimeout(optT);   // 고른 것이 안 적히면 접수하지 않는다 (금액이 틀린 채 접수되지 않게)
+      await rpc('select_opts_save', { p_booking_id: bid, p_fast: !!info.fast, p_albums_add: Number(info.albums_add) || 0, p_album_pages: info.album_pages !== false });
       await rpc('select_submit', { p_booking_id: bid });
       try { localStorage.removeItem(POS_KEY); } catch { /* 그만 */ }
       location.replace(location.pathname + location.search);
@@ -720,6 +796,27 @@
     document.querySelectorAll('input[name="strength"]').forEach((r) => r.addEventListener('change', () => saveMeta(true)));
     $('memoBox').addEventListener('input', () => saveMeta(false));
     $('submitBtn').addEventListener('click', submit);
+    // 접수 창의 고르기 — 빠른 작업 · 앨범 추가 · 추가 사진도 앨범에
+    $('optsBox').addEventListener('change', (e) => {
+      if (e.target.id === 'optFast') info.fast = e.target.checked;
+      else if (e.target.id === 'optPages') info.album_pages = e.target.checked;
+      else return;
+      paintSheet();
+      saveOpts(false);
+    });
+    $('optsBox').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-albums]');
+      if (!b) return;
+      info.albums_add = Math.max(0, Math.min(10, (Number(info.albums_add) || 0) + Number(b.dataset.albums)));
+      paintSheet();
+      saveOpts(false);
+    });
+    // 계좌 복사 (접수 창 · 접수된 화면)
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('.sl-copy');
+      if (!b) return;
+      try { navigator.clipboard.writeText(b.dataset.copy); toast('계좌번호를 복사했어요'); } catch { toast(b.dataset.copy); }
+    });
     if ($('editBtn')) $('editBtn').addEventListener('click', startEdit);
     // 받은 파일로 고르기
     const drop = $('upDrop');

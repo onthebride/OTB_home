@@ -181,6 +181,10 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
       '접수: ' + (x.submitted_at || ''),
       `장수: ${finals.length}장` + (extra ? ` (40장 + 추가 ${extra}장)` : ''),
       '보정 강도: ' + (x.strength || '-'),
+      // 접수 때 고른 것 (대표 3619) — 빠른 작업이면 작업 순서 맨 앞 · 앨범 추가
+      ...(x.fast ? ['빠른 작업: 신청 (작업 순서 맨 앞)'] : []),
+      ...(Number(x.albums_add) > 0 ? [`앨범 추가: ${x.albums_add}권 (앨범 모두 ${(Number(x.albums) || 0) + Number(x.albums_add)}권)`] : []),
+      ...(extra && ((Number(x.albums) || 0) + (Number(x.albums_add) || 0)) > 0 ? ['추가 사진 앨범에 넣기: ' + (x.album_pages === false ? '아니오' : '예')] : []),
       '메모: ' + (x.memo ? String(x.memo).replace(/\r?\n/g, ' / ') : '-'),
       '',
       '최종 사진 (사진 차례)',

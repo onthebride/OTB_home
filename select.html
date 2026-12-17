@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="select.css?v=0a0d2407cb" />
+  <link rel="stylesheet" href="select.css?v=82e09eac32" />
 </head>
 <body>
   <!-- 웹 셀렉 (2026-12-17, 대표 3535·3538) — 내 예약 확인 → 「사진 셀렉하기」 로 들어온다. /select?b=<예약 id>
@@ -30,6 +30,11 @@
       <p class="sl-lead">마음에 드는 사진을 <b>🛒</b> 로 장바구니에 담아 주세요.<br /><b>40장</b>이 되면 「접수」를 눌러 접수해요.<br />누르는 대로 바로 저장돼서 나중에 이어서 고르셔도 돼요.</p>
       <div class="sl-done" id="doneBox" hidden></div>
       <ul class="sl-rules" id="rulesList"></ul>
+      <!-- 셀렉 안내를 화면 안에 (대표 3619 «셀렉 안내도 바뀌는거에 맞게 셀렉 페이지에 넣어줘») — 2027 예식부터의 규칙 -->
+      <details class="sl-guide" id="guideBox" hidden>
+        <summary>📖 셀렉 안내 · 비용 · 데이터 삭제 <em>꼭 읽어 주세요</em></summary>
+        <div id="guideBody"></div>
+      </details>
       <!-- 받아서 고른 분 (대표 3561 «다운로드 한 파일 업로드 하면 그거 골라서 썸네일 보여주고 장바구니 넣고 확정») —
            파일을 올리지 않는다. 이름만 읽어 목록에서 찾는다 -->
       <details class="sl-up" id="upBox" hidden>
@@ -90,7 +95,9 @@
         <h2 id="sheetTitle">셀렉 확인</h2>
         <button type="button" class="sl-view-x dark" id="sheetClose" aria-label="닫기">✕</button>
       </div>
+      <div id="payBox"></div>
       <div id="sheetSum"></div>
+      <div id="optsBox"></div>
       <h3 class="sl-sheet-h">보정 강도</h3>
       <div class="sl-strength" id="strengthBox">
         <label><input type="radio" name="strength" value="강" /><span>강</span></label>
@@ -107,6 +114,6 @@
   <div class="sl-toast" id="toast" hidden></div>
 
   <script src="config.js"></script>
-  <script src="select.js?v=0bb394a7d9"></script>
+  <script src="select.js?v=579dbcc9d6"></script>
 </body>
 </html>

@@ -228,6 +228,11 @@ function renderDownload() {
     <li>원본은 작업 여부와 상관없이 <b>14개월 이후</b> 사전 안내 없이 서버에서 삭제됩니다.</li>
   </ul>`;
   const selectLink = `<a class="pt-btn ghost full" href="select-guide?b=${esc(bookingId || '')}" style="margin-top:10px">📖 셀렉 안내 보기</a>`;
+  // 웹 셀렉 (2026-12-17 대표 3538 «내 예약하기를 통해 셀렉하기 링크를 들어가면 미리보기 썸네일») — 받지 않고 여기서 바로 고른다.
+  // 2027 예식부터만 (대표 3619 «26년은 이미 지금처럼 안내가 다 갔으니까 27년도 신부부터») — 26년 신부님은 셀렉 안내 그대로
+  const web = String(info.wedding_date || '') >= '2027-01-01';
+  const pickLink = web ? `<p class="pt-sub" style="margin:16px 0 8px">셀렉은 사진을 받지 않고 <b>여기서 바로</b> 하실 수 있어요.</p>
+      <a class="pt-btn gold full" href="select?b=${esc(bookingId || '')}">💗 사진 셀렉하기</a>` : '';
   const ready = !!(info.download_ready && info.download_link);
   if (ready) {
     box.innerHTML = `
@@ -237,7 +242,7 @@ function renderDownload() {
         <input type="text" class="pt-dl-urlinput" readonly value="${esc(info.download_link)}" />
         <button type="button" class="pt-dl-copy" id="dlCopyBtn">복사</button>
       </div>
-      ${notes}${selectLink}`;
+      ${notes}${pickLink}${web ? '' : selectLink}`;
     const cb = $('dlCopyBtn');
     if (cb) cb.addEventListener('click', () => {
       navigator.clipboard?.writeText(info.download_link);
