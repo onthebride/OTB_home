@@ -168,10 +168,12 @@ button { font-family: inherit; }
 .sl-fee b { color: var(--ink); }
 /* 셀렉 안내 (화면 안) — 2027 예식부터의 규칙 · 삭제 경고 (대표 3619) */
 .sl-guide { margin: 12px auto 0; max-width: 460px; text-align: left; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
-.sl-guide summary { list-style: none; cursor: pointer; padding: 11px 14px; font-size: .88rem; font-weight: 600; color: var(--ink); }
+.sl-guide summary { list-style: none; cursor: pointer; padding: 11px 14px; font-size: .88rem; font-weight: 600; color: var(--ink); display: flex; align-items: center; }
 .sl-guide summary::-webkit-details-marker { display: none; }
-.sl-guide summary::after { content: " ∨"; color: var(--ink-soft); font-weight: 400; }
-.sl-guide[open] summary::after { content: " ∧"; }
+/* 펼치기·접기는 글자로 — 누르면 벌어질 일 (12/18 대표 3671 «펼치기 접기 글자로») */
+.sl-guide summary::after { content: "펼치기"; margin-left: auto; flex-shrink: 0; font-size: .74rem; font-weight: 500; color: var(--ink-soft);
+  border: 1px solid var(--line); border-radius: 12px; padding: 2px 10px; background: #fff; }
+.sl-guide[open] summary::after { content: "접기"; }
 .sl-guide summary em { font-style: normal; font-size: .74rem; font-weight: 500; color: #b5462f; margin-left: 4px; }
 #guideBody { padding: 0 14px 12px; }
 .sl-guide-list { list-style: none; }
