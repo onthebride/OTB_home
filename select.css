@@ -89,9 +89,8 @@ button { font-family: inherit; }
 .sl-tab span { font-size: .78rem; font-weight: 600; opacity: .85; }
 .sl-tab.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 #tabCart span { color: var(--gold-deep); }
-#tabFinal span { color: var(--pink); }
-#tabFinal.full span { color: #2f7d4f; }
-#tabFinal.over span { color: #b8742a; }
+#tabCart.full span { color: #2f7d4f; }
+#tabCart.over span { color: #b8742a; }
 .sl-go { margin-left: auto; border: 0; background: var(--ink); color: #fff; font-size: .86rem; font-weight: 500; border-radius: 8px;
   padding: 8px 12px; cursor: pointer; white-space: nowrap; }
 
@@ -114,22 +113,8 @@ button { font-family: inherit; }
   background: rgba(0,0,0,.28) no-repeat 46% 55% / 17px 17px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.5 4h2.6l2.3 10.4c.15.7.75 1.1 1.4 1.1h8.6c.65 0 1.2-.45 1.4-1.1L21 7.5H6' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='9.5' cy='19.6' r='1.7' fill='white'/%3E%3Ccircle cx='17.4' cy='19.6' r='1.7' fill='white'/%3E%3C/svg%3E"); }
 .sl-cell.on .sl-cart::after { background-color: var(--gold); border-color: #fff; }
 .sl-cell.on::before { content: ''; position: absolute; inset: 0; border: 2px solid var(--gold); z-index: 1; pointer-events: none; }
-.sl-cell.fin::before { border: 4px solid var(--pink); }
-/* ♡ 최종 — 장바구니·최종 보기에서는 왼쪽 위 44px 를 누르는 자리로, 전체 보기에서는 고른 것만 표시 */
-.sl-fin { position: absolute; top: 0; left: 0; width: 44px; height: 44px; display: none; z-index: 2; }
-.sl-fin::after { content: ''; position: absolute; top: 7px; left: 7px; width: 28px; height: 28px;
-  filter: drop-shadow(0 0 1.5px rgba(0,0,0,.45)); background: no-repeat center / 26px 26px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5s-7.3-4.5-9.3-9C1.3 8 3.3 4.6 6.7 4.6c2 0 3.5 1.1 5.3 3 1.8-1.9 3.3-3 5.3-3 3.4 0 5.4 3.4 4 6.9-2 4.5-9.3 9-9.3 9z' fill='rgba(0,0,0,.2)' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-.sl-cell.fin .sl-fin::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5s-7.3-4.5-9.3-9C1.3 8 3.3 4.6 6.7 4.6c2 0 3.5 1.1 5.3 3 1.8-1.9 3.3-3 5.3-3 3.4 0 5.4 3.4 4 6.9-2 4.5-9.3 9-9.3 9z' fill='%23e0587a' stroke='white' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-#grid .sl-cell.fin .sl-fin { display: block; pointer-events: none; }
-#pickGrid .sl-fin { display: block; cursor: pointer; }
-.sl-hint { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px;
-  text-align: center; font-size: .84rem; color: var(--ink-soft); padding: 10px 12px 8px; }
-.sl-hint b { color: var(--pink); }
-.sl-allbtn { border: 1px solid var(--pink); background: #fff; color: var(--pink); font-size: .84rem; font-weight: 600;
-  border-radius: 18px; padding: 6px 14px; cursor: pointer; white-space: nowrap; }
-.sl-allbtn.off { border-color: var(--line); color: var(--ink-soft); }
-.sl-allbtn[data-sure='1'] { background: var(--pink); color: #fff; border-color: var(--pink); }
-.sl-allbtn:disabled { opacity: .6; cursor: default; }
+.sl-hint { text-align: center; font-size: .84rem; color: var(--ink-soft); padding: 10px 12px 8px; }
+.sl-hint b { color: var(--gold-deep); }
 #pickGrid .sl-cell:not(.on) img { opacity: .35; }
 .sl-empty { text-align: center; color: var(--ink-soft); font-size: .9rem; padding: 50px 20px; }
 
@@ -142,7 +127,6 @@ button { font-family: inherit; }
 .sl-view-x.dark { color: var(--ink); }
 .sl-view-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .sl-view-stage img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
-.sl-view-stage img.soft { filter: blur(1px); }
 .sl-view-load { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; font-size: .8rem; color: #aaa; }
 .sl-view-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 72px; border: 0;
   background: rgba(255,255,255,.08); color: #fff; font-size: 2rem; line-height: 1; cursor: pointer; border-radius: 8px; }
@@ -158,11 +142,10 @@ button { font-family: inherit; }
 }
 .sl-view-name { font-size: .78rem; color: #9d968f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sl-view-acts { display: flex; gap: 8px; flex-shrink: 0; }
-.sl-view-heart, .sl-view-final { border: 1px solid rgba(255,255,255,.5); background: transparent; color: #fff; font-size: .9rem; font-weight: 500;
+.sl-view-heart { border: 1px solid rgba(255,255,255,.5); background: transparent; color: #fff; font-size: .9rem; font-weight: 500;
   border-radius: 24px; padding: 10px 14px; cursor: pointer; white-space: nowrap; }
 .sl-view-heart.on { background: var(--gold); border-color: var(--gold); }
-.sl-view-final.on { background: var(--pink); border-color: var(--pink); }
-.sl-view-heart:disabled, .sl-view-final:disabled { cursor: default; }
+.sl-view-heart:disabled { cursor: default; }
 @media (hover: none) and (max-width: 700px) {
   /* 폰은 옆으로 밀어 넘긴다 — 화살표는 사진을 가리지 않게 흐리게 */
   .sl-view-nav { background: transparent; width: 36px; color: rgba(255,255,255,.55); }

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="select.css?v=7835801aab" />
+  <link rel="stylesheet" href="select.css?v=0a0d2407cb" />
 </head>
 <body>
   <!-- 웹 셀렉 (2026-12-17, 대표 3535·3538) — 내 예약 확인 → 「사진 셀렉하기」 로 들어온다. /select?b=<예약 id>
@@ -27,7 +27,7 @@
     <section class="sl-intro" id="introCard" hidden>
       <p class="sl-eyebrow">ONTHEBRIDE</p>
       <h1 class="sl-title">사진 셀렉</h1>
-      <p class="sl-lead">마음에 드는 사진은 <b>🛒</b> 로 장바구니에 담고,<br />장바구니에서 <b>♡ 최종 40장</b>을 골라 접수해 주세요.<br />누르는 대로 바로 저장돼서 나중에 이어서 고르셔도 돼요.</p>
+      <p class="sl-lead">마음에 드는 사진을 <b>🛒</b> 로 장바구니에 담아 주세요.<br /><b>40장</b>이 되면 「접수」를 눌러 접수해요.<br />누르는 대로 바로 저장돼서 나중에 이어서 고르셔도 돼요.</p>
       <div class="sl-done" id="doneBox" hidden></div>
       <ul class="sl-rules" id="rulesList"></ul>
       <!-- 받아서 고른 분 (대표 3561 «다운로드 한 파일 업로드 하면 그거 골라서 썸네일 보여주고 장바구니 넣고 확정») —
@@ -51,15 +51,14 @@
   <div class="sl-bar" id="bar" hidden>
     <div class="sl-tabs" role="tablist">
       <button type="button" class="sl-tab on" id="tabAll" data-v="all" role="tab" aria-selected="true">전체<span id="nAll">0</span></button>
-      <button type="button" class="sl-tab" id="tabCart" data-v="cart" role="tab" aria-selected="false">🛒 장바구니<span id="nCart">0</span></button>
-      <button type="button" class="sl-tab" id="tabFinal" data-v="final" role="tab" aria-selected="false">♡ 최종<span id="nFinal">0 / 40</span></button>
+      <button type="button" class="sl-tab" id="tabCart" data-v="cart" role="tab" aria-selected="false">🛒 장바구니<span id="nCart">0 / 40</span></button>
     </div>
     <button type="button" class="sl-go" id="goBtn">접수 ›</button>
   </div>
 
   <div class="sl-gridwrap">
     <div class="sl-grid" id="grid"></div>
-    <div class="sl-hint" id="cartHint" hidden><span>사진 왼쪽 위 <b>♡</b> 를 누르면 <b>최종</b>으로 골라져요.</span><button type="button" class="sl-allbtn" id="cartAll">♡ 전체 선택</button></div>
+    <p class="sl-hint" id="cartHint" hidden>사진 오른쪽 위 <b>🛒</b> 를 다시 누르면 장바구니에서 빠져요.</p>
     <div class="sl-grid" id="pickGrid" hidden></div>
     <p class="sl-empty" id="pickEmpty" hidden></p>
   </div>
@@ -80,7 +79,6 @@
       <span class="sl-view-name" id="vName"></span>
       <div class="sl-view-acts">
         <button type="button" class="sl-view-heart" id="vHeart">🛒 담기</button>
-        <button type="button" class="sl-view-final" id="vFinal">♡ 최종</button>
       </div>
     </div>
   </div>
@@ -109,6 +107,6 @@
   <div class="sl-toast" id="toast" hidden></div>
 
   <script src="config.js"></script>
-  <script src="select.js?v=0db4389d56"></script>
+  <script src="select.js?v=0bb394a7d9"></script>
 </body>
 </html>

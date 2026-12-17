@@ -1,13 +1,13 @@
 /* ===== 사진 셀렉 (2026-12-17, 대표 3535·3538·3540·3561) =====
    내 예약 확인 → 「사진 셀렉하기」 → /select?b=<예약 id>
 
-   · 🛒 = 장바구니 (장수 제한 없이 담아 두기) → 장바구니에서 ♡ 를 눌러 최종 40장 → 접수
-     (12/17 대표 3588: 처음엔 ♡ 장바구니 · ✓ 최종이었다 — 장바구니는 카트, 최종은 하트로 바꿈)
-     (대표 3561 «일단 장바구니 넣고 최종적으로 고를 수 있게»)
+   · 🛒 = 장바구니. 다시 누르면 빠진다. 40장 이상 담고 「접수」 하면 장바구니 그대로 접수된다
+     (12/17 대표 3598 «장바구니에 최종을 따로 고를 필요없겠다». 그 전엔 장바구니 → 최종(♡/✓)을 따로 골랐다 — 3561·3588)
    · 받아서 고른 분은 고른 파일을 끌어다 놓으면 이름만 읽어 목록에서 찾아 장바구니에 담는다 — 파일은 안 올린다
    · 접수한 뒤에도 기한 안이면 「접수 수정하기」 (대표 3561 «접수 수정도 할 수 있게»)
    · 사진 목록과 썸네일은 엣지 함수 select-photos 가 드롭박스에서 그때 받아 준다 (어디에도 저장 안 함).
-     24장씩 묶어 받는다 — 3·4·6·8칸 어디서나 한 묶음이 줄로 딱 떨어진다.
+     24장 묶음을 6장씩 넷으로 나눠 동시에 받는다 — 첫 사진이 1초쯤에 뜬다 (대표 3595 «썸네일도 더 빨리»).
+     칸은 사진 원래 비율 그대로 줄을 맞춘다 (대표 3587).
      화면 가까이 온 묶음만 받고, 멀어진 묶음은 그림을 떼어 폰 메모리를 아낀다 (다시 오면 브라우저 캐시에서).
    · 누르는 대로 저장된다 — 나중에 이어서 고를 수 있다. 보던 자리도 기억한다.
    · ?adm=1 — 관리자가 확인하러 열 때. 아무것도 바꾸지 않는다 (대표가 눌러 신부의 셀렉이 바뀌면 안 된다). */
@@ -20,15 +20,13 @@
   const readOnly = params.get('adm') === '1';
   const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const BASE = 40;
-  const MAXF = 400;   // 최종 많아야 (DB select_final·select_final_many 와 같다)
 
   let info = null;
   let files = [];          // 공유 폴더 안 상대 경로 (번호 = 차례)
-  let ver = 0;             // 목록을 읽은 때 — 썸네일 주소에 붙여 목록이 바뀌면 캐시도 바뀌게
+  let ver = '';            // 목록 버전 — 썸네일 주소에 붙인다. 서버 목록과 다르면 409 → 다시 연다
   let CH = 24;
   const idxOf = new Map();
-  const cart = new Set();  // 🛒 장바구니
-  const fin = new Set();   // ♡ 최종 (늘 장바구니 안)
+  const cart = new Set();  // 🛒 장바구니 = 접수할 사진
   let view = 'all';
   const busy = new Set();
 
@@ -68,11 +66,11 @@
   }
   const whyText = (e) => {
     const m = String((e && e.message) || '');
-    if (m.includes('select_too_few')) return `최종 ${BASE}장을 채워 주세요.`;
+    if (m.includes('select_too_few')) return `사진 ${BASE}장을 채워 주세요.`;
     if (m.includes('select_no_strength')) return '보정 강도를 골라 주세요.';
     if (m.includes('select_cannot_edit')) return '셀렉 기한이 지나 수정할 수 없어요. 채팅으로 말씀해 주세요.';
     if (m.includes('select_closed')) return '지금은 셀렉을 바꿀 수 없어요. 페이지를 새로 열어 주세요.';
-    if (m.includes('select_too_many')) return '너무 많이 고르셨어요. 몇 장을 빼 주세요.';
+    if (m.includes('select_too_many')) return '너무 많이 담으셨어요. 접수는 400장까지예요. 몇 장을 빼 주세요.';
     return '저장이 안 됐어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
   };
 
@@ -91,7 +89,8 @@
     try { info = await rpc('select_info', { p_booking_id: bid }); } catch { msg('잠시 문제가 생겼어요. 조금 뒤 다시 열어 주세요.'); return; }
     if (!info) { msg('예약 링크를 확인해 주세요.'); return; }
     (info.picks || []).forEach((k) => cart.add(k));
-    (info.finals || []).forEach((k) => { fin.add(k); cart.add(k); });
+    // 접수된 것을 볼 때는 접수한 그대로
+    if (info.state === 'done' && (info.finals || []).length) { cart.clear(); info.finals.forEach((k) => cart.add(k)); }
     const guide = `<a href="select-guide?b=${esc(bid)}">셀렉 안내</a>`;
     if (info.state === 'wait') { msg('원본 사진이 준비되면 여기서 바로 고르실 수 있어요. 🤍'); return; }
     if (info.state === 'nofolder') { msg(`이 예약은 웹 셀렉이 준비되어 있지 않아요.<br>${guide}대로 메일로 보내 주시거나 채팅으로 말씀해 주세요.`); return; }
@@ -113,7 +112,7 @@
     if (!L || !Array.isArray(L.files)) { msg('사진을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'); return; }
     if (!L.files.length) { msg('아직 사진이 올라오지 않았어요. 채팅으로 말씀해 주세요.'); return; }
     files = L.files;
-    ver = L.v || 0;
+    ver = String(L.v || '');
     CH = L.chunk || 24;
     files.forEach((k, i) => idxOf.set(k, i));
     $('msgCard').hidden = true;
@@ -126,7 +125,7 @@
     bind();
     restorePos();
     watch();
-    if (info.state === 'done') setView('final');
+    if (info.state === 'done') setView('cart');
   }
 
   function renderIntro() {
@@ -136,7 +135,7 @@
     const done = $('doneBox');
     if (info.state === 'done') {
       done.hidden = false;
-      done.innerHTML = `<p><b>✓ ${ymdDot(info.submitted_at)} 에 접수됐어요</b> · 최종 ${num((info.finals || []).length)}장 · 보정 ${esc(info.strength || '-')}</p>`
+      done.innerHTML = `<p><b>✓ ${ymdDot(info.submitted_at)} 에 접수됐어요</b> · 사진 ${num((info.finals || []).length)}장 · 보정 ${esc(info.strength || '-')}</p>`
         + (info.can_edit && !readOnly
           ? '<button type="button" class="sl-edit" id="editBtn">접수 수정하기</button><small>고치신 뒤 다시 「접수」를 눌러야 반영돼요.</small>'
           : (readOnly ? '' : '<small>셀렉 기한이 지나 이제는 바꿀 수 없어요.</small>'));
@@ -148,7 +147,7 @@
     if (info.state !== 'done') {
       rows.push(`셀렉 기한 <b>${ymdDot(info.deadline)}</b> 까지 <span class="sl-dim">(${info.new_rule ? '원본 링크를 보내드린 날부터 6개월' : '예식일부터 1년'})</span>`);
     }
-    rows.push(`최종이 40장을 넘으면 추가 보정비 장당 <b>${unit}</b>`);
+    rows.push(`40장을 넘으면 추가 보정비 장당 <b>${unit}</b>`);
     if (A > 0) rows.push(`앨범에도 넣으시면 페이지 추가 장당 ${unit} × 앨범 <b>${A}권</b>`);
     rows.push('사진을 누르면 크게 볼 수 있어요');
     $('rulesList').innerHTML = rows.map((r) => `<li>${r}</li>`).join('');
@@ -156,10 +155,10 @@
   }
 
   /* ===== 바둑판 ===== */
-  const cellCls = (i) => 'sl-cell' + (cart.has(files[i]) ? ' on' : '') + (fin.has(files[i]) ? ' fin' : '');
+  const cellCls = (i) => 'sl-cell' + (cart.has(files[i]) ? ' on' : '');
   const ratios = new Map();   // 사진 번호 → 가로÷세로 (썸네일이 오면 안다 — 떼어 내도 칸 크기는 그대로 둔다)
   const rStyle = (i) => (ratios.has(i) ? ` style="--r:${ratios.get(i)}"` : '');
-  const cellHtml = (i) => `<div class="${cellCls(i)}" data-i="${i}"${rStyle(i)}><i class="sl-cart" aria-hidden="true"></i><i class="sl-fin" aria-hidden="true"></i></div>`;
+  const cellHtml = (i) => `<div class="${cellCls(i)}" data-i="${i}"${rStyle(i)}><i class="sl-cart" aria-hidden="true"></i></div>`;
 
   let chunkEls = [];
   function buildGrid() {
@@ -188,8 +187,9 @@
   const failedAt = new Map();
   const MAX_ATTACH = 16;
   const MAX_DATA = 60;
-  const PAR = 4;
-  const oneThumb = new Map();     // 장바구니·최종 보기에서 번호로 받은 것
+  const PAR = 2;            // 동시에 받는 묶음 — 묶음마다 6장씩 넷이라 요청은 8개까지
+  const PART = 6;
+  const oneThumb = new Map();     // 장바구니 보기에서 번호로 받은 것
 
   const thumbOf = (i) => {
     const d = data.get(Math.floor(i / CH));
@@ -269,19 +269,47 @@
   const botOf = (c) => chunkEls[c].lastElementChild.getBoundingClientRect().bottom + window.scrollY;
   const dist = (c) => Math.abs((topOf(c) + botOf(c)) / 2 - center());
 
+  // 그사이 서버 목록이 바뀌었다(409) — 번호가 어긋난 사진을 보여주지 않게 다시 연다 (같은 버전에서 한 번만)
+  let relisting = false;
+  function listChanged() {
+    if (relisting) return;
+    relisting = true;
+    try { if (sessionStorage.getItem('otb-sel-relist') === ver) return; sessionStorage.setItem('otb-sel-relist', ver); } catch { return; }
+    location.reload();
+  }
+  async function fetchIdx(idx) {
+    const r = await fetch(`${FN}?b=${encodeURIComponent(bid)}&i=${idx.join(',')}&v=${ver}`);
+    if (r.status === 409) { listChanged(); throw new Error('changed'); }
+    if (r.status === 503) { await sleep(1000 * (Number(r.headers.get('Retry-After')) || 3)); throw new Error('busy'); }
+    if (!r.ok) throw new Error('http ' + r.status);
+    return (await r.json()).items || [];
+  }
+  // 24장 한 번에 4~5초 → 6장씩 넷을 동시에 받으면 첫 6장 약 1초, 넷 다 약 2.5초 (12/17 잰 것)
   async function fetchChunk(c) {
     loading.add(c);
+    const base = c * CH;
+    const n = Math.max(0, Math.min(CH, files.length - base));
+    const got = new Array(n).fill(null);
+    let bad = false;
     try {
-      const r = await fetch(`${FN}?b=${encodeURIComponent(bid)}&c=${c}&v=${ver}`);
-      if (r.status === 503) { await sleep(1000 * (Number(r.headers.get('Retry-After')) || 3)); return; }
-      if (!r.ok) { failedAt.set(c, Date.now()); return; }
-      const j = await r.json();
-      data.set(c, j.items || []);
+      const parts = [];
+      for (let k = 0; k < n; k += PART) parts.push(k);
+      await Promise.all(parts.map((k) => {
+        const idx = [];
+        for (let m = k; m < Math.min(n, k + PART); m++) idx.push(base + m);
+        return fetchIdx(idx).then((items) => {
+          items.forEach((t, m) => { got[k + m] = t || null; });
+          if (near.has(c) && view === 'all') {   // 온 만큼 바로 붙인다
+            const el = chunkEls[c];
+            keepPlace(() => items.forEach((t, m) => fillCell(el.children[k + m], t)));
+          }
+        }).catch(() => { bad = true; });
+      }));
+      if (bad) { failedAt.set(c, Date.now()); return; }
+      data.set(c, got);
       failedAt.delete(c);
       if (near.has(c) && view === 'all') attach(c);
       trim();
-    } catch {
-      failedAt.set(c, Date.now());
     } finally {
       loading.delete(c);
       pump();
@@ -354,15 +382,14 @@
     }, 400);
   }
 
-  /* ===== 장바구니 · 최종 보기 ===== */
+  /* ===== 장바구니 보기 ===== */
   const listOf = (set) => [...set].map((k) => idxOf.get(k)).filter((i) => i != null).sort((a, b) => a - b);
   const EMPTY = {
     cart: '장바구니가 비어 있어요.<br>전체에서 마음에 드는 사진의 🛒 를 눌러 담아 주세요.',
-    final: '최종으로 고른 사진이 없어요.<br>장바구니에서 사진 왼쪽 위 ♡ 를 눌러 골라 주세요.',
   };
 
   async function renderPicks() {
-    const list = listOf(view === 'final' ? fin : cart);
+    const list = listOf(cart);
     const g = $('pickGrid');
     g.innerHTML = list.length ? `<div class="sl-chunk">${list.map(cellHtml).join('')}</div>` : '';
     $('pickEmpty').innerHTML = EMPTY[view] || '';
@@ -375,6 +402,7 @@
       const part = need.slice(k, k + CH);
       try {
         const r = await fetch(`${FN}?b=${encodeURIComponent(bid)}&i=${part.join(',')}&v=${ver}`);
+        if (r.status === 409) { listChanged(); return; }
         if (!r.ok) continue;
         const j = await r.json();
         part.forEach((i, n) => {
@@ -390,7 +418,7 @@
     if (view === v) return;
     if (view === 'all') allPos = window.scrollY;
     view = v;
-    ['all', 'cart', 'final'].forEach((k) => {
+    ['all', 'cart'].forEach((k) => {
       const t = document.querySelector(`.sl-tab[data-v="${k}"]`);
       t.classList.toggle('on', k === v);
       t.setAttribute('aria-selected', String(k === v));
@@ -411,62 +439,12 @@
 
   /* ===== 고르기 ===== */
   function updateCount() {
-    const nf = fin.size;
+    const n = cart.size;
     $('nAll').textContent = num(files.length);
-    $('nCart').textContent = num(cart.size);
-    $('nFinal').textContent = `${num(nf)} / ${BASE}`;
-    const tf = $('tabFinal');
-    tf.classList.toggle('full', nf === BASE);
-    tf.classList.toggle('over', nf > BASE);
-    paintCartAll();
-  }
-
-  /* 장바구니 「전체 선택」 · 「전체 해제」 (대표 3588) — 단추 글은 누르면 벌어질 일.
-     이미 하트를 몇 장 골라 둔 상태에서 전체 선택, 그리고 전체 해제는 고른 것이 덮이니 한 번 더 눌러야 한다 */
-  let allSureT = 0;
-  function cartAllState() {
-    const keys = [...cart];
-    const on = keys.filter((k) => fin.has(k));
-    return { keys, on, all: keys.length > 0 && on.length === keys.length };
-  }
-  function paintCartAll() {
-    const b = $('cartAll');
-    if (!b || b.dataset.sure === '1') return;
-    const st = cartAllState();
-    b.textContent = st.all ? '♡ 전체 해제' : '♡ 전체 선택';
-    b.classList.toggle('off', st.all);
-  }
-  async function cartAll() {
-    if (!guard()) return;
-    const b = $('cartAll');
-    const st = cartAllState();
-    if (!st.keys.length) return;
-    const on = !st.all;
-    const todo = on ? st.keys.filter((k) => !fin.has(k)) : st.on;
-    if (on && fin.size + todo.length > MAXF) { toast(`최종은 ${num(MAXF)}장까지 고를 수 있어요. 장바구니를 조금 줄여 주세요`); return; }
-    const needSure = !on || st.on.length > 0;
-    if (needSure && b.dataset.sure !== '1') {
-      b.dataset.sure = '1';
-      b.textContent = on ? `한 번 더 누르면 ${num(st.keys.length)}장 모두 ♡` : `한 번 더 누르면 ♡ ${num(st.on.length)}장 모두 풀기`;
-      clearTimeout(allSureT);
-      allSureT = setTimeout(() => { b.dataset.sure = ''; paintCartAll(); }, 4000);
-      return;
-    }
-    clearTimeout(allSureT);
-    b.dataset.sure = '';
-    b.disabled = true;
-    try {
-      await rpc('select_final_many', { p_booking_id: bid, p_keys: todo, p_on: on });
-      todo.forEach((k) => (on ? fin.add(k) : fin.delete(k)));
-      todo.forEach((k) => { const i = idxOf.get(k); if (i != null) document.querySelectorAll(`.sl-cell[data-i="${i}"]`).forEach((c) => { c.className = cellCls(i) + (c.classList.contains('bad') ? ' bad' : ''); }); });
-      updateCount();
-      toast(on ? `장바구니 ${num(st.keys.length)}장을 모두 ♡ 최종으로 골랐어요` : '최종을 모두 풀었어요 (장바구니에는 그대로 있어요)');
-    } catch (e) {
-      toast(whyText(e));
-    } finally {
-      b.disabled = false;
-      paintCartAll();
-    }
+    $('nCart').textContent = `${num(n)} / ${BASE}`;
+    const tc = $('tabCart');
+    tc.classList.toggle('full', n === BASE);
+    tc.classList.toggle('over', n > BASE);
   }
 
   function paintCells(i) {
@@ -486,36 +464,14 @@
     const k = files[i];
     if (busy.has(k)) return;
     const on = !cart.has(k);
-    const wasFin = fin.has(k);
     busy.add(k);
-    if (on) cart.add(k); else { cart.delete(k); fin.delete(k); }
+    if (on) cart.add(k); else cart.delete(k);
     paintCells(i);
     try {
       await rpc('select_toggle', { p_booking_id: bid, p_key: k, p_on: on });
-      if (!on && wasFin) toast('장바구니에서 빼서 최종에서도 빠졌어요');
+      if (on && cart.size === BASE) toast(`${BASE}장을 다 담으셨어요! 위의 「접수」를 눌러 주세요`);
     } catch (e) {
-      if (on) cart.delete(k); else { cart.add(k); if (wasFin) fin.add(k); }
-      paintCells(i);
-      toast(whyText(e));
-    } finally {
-      busy.delete(k);
-    }
-  }
-
-  async function toggleFinal(i) {
-    if (!guard()) return;
-    const k = files[i];
-    if (busy.has(k)) return;
-    const on = !fin.has(k);
-    const wasCart = cart.has(k);
-    busy.add(k);
-    if (on) { fin.add(k); cart.add(k); } else fin.delete(k);
-    paintCells(i);
-    try {
-      await rpc('select_final', { p_booking_id: bid, p_key: k, p_on: on });
-      if (on && fin.size === BASE) toast(`최종 ${BASE}장을 다 고르셨어요! 위의 「접수」를 눌러 주세요`);
-    } catch (e) {
-      if (on) { fin.delete(k); if (!wasCart) cart.delete(k); } else fin.add(k);
+      if (on) cart.delete(k); else cart.add(k);
       paintCells(i);
       toast(whyText(e));
     } finally {
@@ -556,7 +512,6 @@
     return out;
   }
 
-  let lastFound = [];
   async function useNames(names) {
     if (!guard()) return;
     const jpg = names.filter((n) => /\.jpe?g$/i.test(n) && !String(n).startsWith('._'));
@@ -582,35 +537,15 @@
       found.forEach((i) => cart.add(files[i]));
       found.forEach((i) => paintCells(i));
     }
-    lastFound = found;
     box.innerHTML =
       (found.length
         ? `<p class="sl-up-msg ok">찾은 사진 <b>${num(found.length)}장</b>을 장바구니에 담았어요.${r && r.added < found.length ? ` <span class="sl-dim">(이미 담겨 있던 ${num(found.length - r.added)}장 포함)</span>` : ''}</p>`
-          + `<button type="button" class="sl-up-all" id="upAllFinal">이 ${num(found.length)}장 모두 ♡ 최종으로</button>`
         : '')
       + (miss.length
         ? `<div class="sl-up-miss"><p><b>못 찾은 사진 ${num(miss.length)}장</b> — 파일 이름이 바뀐 것 같아요.<br><small>휴대폰·카카오톡으로 받으면 이름이 바뀔 수 있어요. 그 사진은 전체에서 찾아 🛒 를 눌러 주세요.</small></p>`
           + `<div class="sl-up-names">${miss.slice(0, 60).map((n) => `<code>${esc(n)}</code>`).join('')}${miss.length > 60 ? ` 외 ${num(miss.length - 60)}장` : ''}</div></div>`
         : '');
-    const all = $('upAllFinal');
-    if (all) all.addEventListener('click', addAllFinal);
     if (found.length) { setView('cart'); renderPicks(); }
-  }
-
-  async function addAllFinal() {
-    if (!guard() || !lastFound.length) return;
-    const btn = $('upAllFinal');
-    btn.disabled = true;
-    try {
-      await rpc('select_add', { p_booking_id: bid, p_keys: lastFound.map((i) => files[i]), p_final: true });
-      lastFound.forEach((i) => { fin.add(files[i]); cart.add(files[i]); paintCells(i); });
-      btn.textContent = `♡ 최종으로 골랐어요 (최종 ${num(fin.size)}장)`;
-      setView('final');
-      renderPicks();
-    } catch (e) {
-      btn.disabled = false;
-      toast(whyText(e));
-    }
   }
 
   /* ===== 크게 보기 ===== */
@@ -618,20 +553,19 @@
   let vPos = 0;
   const curIdx = () => (vList ? vList[vPos] : vPos);
   const vTotal = () => (vList ? vList.length : files.length);
-  const bigUrl = (i) => `${FN}?b=${encodeURIComponent(bid)}&big=${i}&v=${ver}`;
+  // 폰에서 가로 사진은 1024 로 (0.5초쯤 빠르고 데이터 1/3). 세로 사진은 1024 면 512×768 이라 흐려서 2048 그대로
+  const phone = () => Math.min(window.innerWidth, window.innerHeight) < 700;
+  const bigUrl = (i) => `${FN}?b=${encodeURIComponent(bid)}&big=${i}&v=${ver}` + (phone() && Number(ratios.get(i) || 0) > 1.05 ? '&sz=m' : '');
 
   function paintView() {
     const k = files[curIdx()];
-    const inCart = cart.has(k), isFin = fin.has(k);
-    const h = $('vHeart'), f = $('vFinal');
+    const inCart = cart.has(k);
+    const h = $('vHeart');
     h.classList.toggle('on', inCart);
-    f.classList.toggle('on', isFin);
     h.textContent = inCart ? '🛒 담음 · 빼기' : '🛒 담기';
-    f.textContent = isFin ? '♥ 최종 · 빼기' : '♡ 최종';
     const edit = canEdit();
-    h.hidden = f.hidden = !edit && !inCart;
-    h.disabled = f.disabled = !edit;
-    if (!edit) f.hidden = !isFin;
+    h.hidden = !edit && !inCart;
+    h.disabled = !edit;
   }
 
   let vToken = 0;
@@ -650,13 +584,13 @@
     pre.onload = () => { if (my === vToken) { img.src = pre.src; img.classList.remove('soft'); $('vLoad').hidden = true; } };
     pre.onerror = () => { if (my === vToken) $('vLoad').hidden = true; };
     pre.src = bigUrl(i);
-    [vPos - 1, vPos + 1].forEach((p) => { if (p >= 0 && p < vTotal()) new Image().src = bigUrl(vList ? vList[p] : p); });
+    [vPos + 1, vPos - 1, vPos + 2, vPos - 2].forEach((p) => { if (p >= 0 && p < vTotal()) new Image().src = bigUrl(vList ? vList[p] : p); });
     $('vPrev').disabled = vPos <= 0;
     $('vNext').disabled = vPos >= vTotal() - 1;
   }
 
   function openViewer(i) {
-    vList = view === 'all' ? null : listOf(view === 'final' ? fin : cart);
+    vList = view === 'all' ? null : listOf(cart);
     if (vList && !vList.includes(i)) vList = null;
     vPos = vList ? Math.max(0, vList.indexOf(i)) : i;
     $('viewer').hidden = false;
@@ -681,14 +615,13 @@
 
   /* ===== 접수 확인 ===== */
   function sheetSummary() {
-    const n = fin.size;
+    const n = cart.size;
     const extra = Math.max(0, n - BASE);
     const A = Number(info.albums) || 0;
     const unit = Number(info.unit) || 5000;
-    let h = `<p class="sl-sum-n">최종 사진 <b>${num(n)}장</b>${extra ? ` <span class="sl-dim">(${BASE}장 + 추가 ${num(extra)}장)</span>` : ''}</p>`;
-    h += `<p class="sl-sum-sub">장바구니 ${num(cart.size)}장 중에서 고르셨어요.</p>`;
+    let h = `<p class="sl-sum-n">담은 사진 <b>${num(n)}장</b>${extra ? ` <span class="sl-dim">(${BASE}장 + 추가 ${num(extra)}장)</span>` : ''}</p>`;
     if (n < BASE) {
-      h += `<p class="sl-sum-sub warn">최종 ${BASE}장까지 <b>${num(BASE - n)}장</b> 더 골라 주세요. (장바구니에서 사진 왼쪽 위 ♡)</p>`;
+      h += `<p class="sl-sum-sub warn">${BASE}장까지 <b>${num(BASE - n)}장</b> 더 담아 주세요. (전체에서 사진 오른쪽 위 🛒)</p>`;
     } else if (extra) {
       h += '<div class="sl-fee">';
       h += `<p>추가 보정 ${num(extra)}장 × ${won(unit)} = <b>${won(extra * unit)}</b></p>`;
@@ -700,15 +633,16 @@
   }
   function paintSheet() {
     $('sheetSum').innerHTML = sheetSummary();
-    const n = fin.size;
+    const n = cart.size;
     const again = Number(info.submit_n) > 0;
     const btn = $('submitBtn');
     btn.disabled = n < BASE;
-    btn.textContent = n < BASE ? `최종 ${BASE}장을 채워 주세요` : (again ? '수정 접수하기' : '셀렉 접수하기');
+    btn.textContent = n < BASE ? `${BASE}장을 채워 주세요` : (again ? '수정 접수하기' : '셀렉 접수하기');
     $('sheetNote').textContent = '접수한 뒤에도 셀렉 기한 안에는 「접수 수정하기」로 고치실 수 있어요. 작업 기간은 접수일부터 약 130일이에요.';
   }
   function openSheet() {
     if (!canEdit()) return;
+    $('toast').hidden = true;   // 「40장을 다 담으셨어요」가 접수 단추를 가리지 않게
     paintSheet();
     document.querySelectorAll('input[name="strength"]').forEach((r) => { r.checked = r.value === info.strength; });
     $('memoBox').value = info.memo || '';
@@ -737,7 +671,7 @@
   }
   async function submit() {
     if (!document.querySelector('input[name="strength"]:checked')) { toast('보정 강도를 골라 주세요'); return; }
-    if (fin.size < BASE) return;
+    if (cart.size < BASE) return;
     const btn = $('submitBtn');
     btn.disabled = true;
     btn.textContent = '접수하는 중…';
@@ -771,7 +705,6 @@
       if (!cell) return;
       const i = Number(cell.dataset.i);
       if (e.target.closest('.sl-cart')) { toggleCart(i); return; }
-      if (e.target.closest('.sl-fin') && e.currentTarget.id === 'pickGrid') { toggleFinal(i); return; }
       openViewer(i);
     };
     $('grid').addEventListener('click', onGrid);
@@ -782,8 +715,6 @@
     $('vPrev').addEventListener('click', () => step(-1));
     $('vNext').addEventListener('click', () => step(1));
     $('vHeart').addEventListener('click', () => toggleCart(curIdx()));
-    $('vFinal').addEventListener('click', () => toggleFinal(curIdx()));
-    $('cartAll').addEventListener('click', cartAll);
     $('sheetClose').addEventListener('click', () => closeSheet(false));
     $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) closeSheet(false); });
     document.querySelectorAll('input[name="strength"]').forEach((r) => r.addEventListener('change', () => saveMeta(true)));
@@ -807,7 +738,6 @@
       else if (e.key === 'ArrowRight') step(1);
       else if (e.key === 'Escape') closeViewer(false);
       else if (e.key === ' ') { e.preventDefault(); toggleCart(curIdx()); }
-      else if (e.key === 'Enter') { e.preventDefault(); toggleFinal(curIdx()); }
     });
     // 폰: 옆으로 밀어 넘기기
     let sx = 0, sy = 0, st = 0;

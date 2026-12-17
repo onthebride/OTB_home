@@ -12,6 +12,7 @@
 export const CHUNK = 24;                  // 한 묶음 — 3·4·6·8칸 어디서나 줄이 딱 떨어지게
 export const GRID_SIZE = 'w640h480';      // 바둑판 썸네일 (세로 사진도 폰 3칸에서 흐리지 않게)
 export const BIG_SIZE = 'w2048h1536';     // 크게 보기
+export const MID_SIZE = 'w1024h768';      // 크게 보기 — 폰에서 가로 사진 (sz=m). 세로 사진은 512×768 이 되어 흐려서 안 쓴다
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STALE_MS = 24 * 3600 * 1000;        // 목록은 하루에 한 번만 다시 읽는다 (사진이 나중에 더해졌을 때)
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS' };
@@ -73,6 +74,8 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
   }
 
   const busy = (t) => json({ error: 'busy' }, 503, { 'Retry-After': String(t || 3), ...NOSTORE });
+  // 화면이 가진 목록 버전(v)이 지금 것과 다른가 — 숫자(옛 화면의 읽은 때)나 없음은 보지 않는다
+  const changed = (u, x) => { const v = u.searchParams.get('v') || ''; return !!(v && !/^\d+$/.test(v) && x.ver && v !== x.ver); };
 
   /* ===== 접수 → 자동셀렉 폴더로 복사 (DB 가 ?job=1 로 부른다, 비밀 값 x-select-secret) =====
      관리자 셀렉 탭과 같은 규칙: 「/YYYY 자동셀렉/NNNN. YYMMDD-이름」, 번호는 그 해 폴더 안을 세어 다음 것.
@@ -270,13 +273,20 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
         let x = await rpc('svc_select_ctx', { p_booking_id: b, p_from: 0, p_n: 20000 });
         if (!x || !x.ok) return json({ state: (x && x.state) || 'none' }, 403, NOSTORE);
         if (!x.token) return busy(30);
-        const stale = !x.listed_at || x.listed_root !== x.root || Date.now() - Date.parse(x.listed_at) > STALE_MS;
-        if (stale) {
+        const none = !x.listed_at || x.listed_root !== x.root;
+        const old = !none && Date.now() - Date.parse(x.listed_at) > STALE_MS;
+        if (none) {
           const files = await listJpgs(x.token, x.root);
           await rpc('svc_select_files_put', { p_booking_id: b, p_root: x.root, p_files: files });
           x = await rpc('svc_select_ctx', { p_booking_id: b, p_from: 0, p_n: 20000 });
+        } else if (old) {
+          // 드롭박스 목록 읽기는 5~8초 — 기다리게 하지 않는다. 바뀌었으면 ver 가 달라져 화면이 다시 받는다
+          const later = listJpgs(x.token, x.root)
+            .then((files) => rpc('svc_select_files_put', { p_booking_id: b, p_root: x.root, p_files: files }))
+            .catch((e) => console.error('select-photos relist', String((e && e.message) || e).slice(0, 200)));
+          if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(later);
         }
-        return json({ v: Date.parse(x.listed_at), n: x.n, chunk: CHUNK, files: x.paths || [] }, 200, NOSTORE);
+        return json({ v: x.ver || String(Date.parse(x.listed_at)), n: x.n, chunk: CHUNK, files: x.paths || [] }, 200, NOSTORE);
       }
 
       // ② 썸네일 — c=묶음 번호(0부터, CHUNK 장씩) 또는 i=번호들(쉼표, CHUNK 장까지)
@@ -296,6 +306,7 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
         const x = await rpc('svc_select_ctx', args);
         if (!x || !x.ok) return json({ state: (x && x.state) || 'none' }, 403, NOSTORE);
         if (!x.token) return busy(30);
+        if (changed(u, x)) return json({ error: 'list_changed' }, 409, NOSTORE);
         const paths = (x.paths || []).filter(Boolean);
         if (!paths.length) return json({ items: [] }, 200, NOSTORE);
         const t = await thumbs(x.token, x.root, paths, GRID_SIZE);
@@ -312,9 +323,10 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
         const x = await rpc('svc_select_ctx', { p_booking_id: b, p_idx: [n] });
         if (!x || !x.ok) return json({ state: (x && x.state) || 'none' }, 403, NOSTORE);
         if (!x.token) return busy(30);
+        if (changed(u, x)) return json({ error: 'list_changed' }, 409, NOSTORE);
         const p = (x.paths || [])[0];
         if (!p) return json({ error: 'none' }, 404, NOSTORE);
-        const t = await thumbs(x.token, x.root, [p], BIG_SIZE);
+        const t = await thumbs(x.token, x.root, [p], u.searchParams.get('sz') === 'm' ? MID_SIZE : BIG_SIZE);
         if (t.err) return t.err === 429 ? busy(t.retry) : json({ error: 'dbx', status: t.err }, 502, NOSTORE);
         if (!t.items[0]) return json({ error: 'thumb' }, 502, NOSTORE);
         return new Response(b64bytes(t.items[0]), { status: 200, headers: { 'Content-Type': 'image/jpeg', ...CORS, ...KEEP } });

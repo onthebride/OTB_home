@@ -4654,8 +4654,9 @@ async function selWeb() {
     return '<div class="selweb-row' + (bad ? ' bad' : '') + '">'
       + '<div class="selweb-top">' + (x.demo ? '<i class="selweb-demo">시험</i>' : '') + '<b>' + esc(x.name || '') + '</b><span>' + esc(ymdDot(x.day)) + ' 예식</span>'
       + '<em class="selweb-st' + (bad ? ' bad' : (x.copy_status === 'done' ? ' ok' : '')) + '">' + esc(st) + '</em></div>'
-      + '<div class="selweb-mid">최종 <b>' + (x.n || 0) + '장</b>' + (extra ? ' (추가 ' + extra + ')' : '')
-      + ' · 장바구니 ' + (x.cart || 0) + (x.strength ? ' · 보정 <b>' + esc(x.strength) + '</b>' : '')
+      // 장바구니가 곧 셀렉 (12/17 대표 3598) — 접수했으면 접수한 장수, 아직이면 담은 장수
+      + '<div class="selweb-mid">' + (x.submitted_at ? '사진 <b>' + (x.n || 0) + '장</b>' + (extra ? ' (추가 ' + extra + ')' : '') : '담은 사진 <b>' + (x.cart || 0) + '장</b>')
+      + (x.strength ? ' · 보정 <b>' + esc(x.strength) + '</b>' : '')
       + (x.submitted_at ? ' · 접수 ' + esc(fmtDateTime(x.submitted_at)) + (x.submit_n > 1 ? ' (수정 ' + (x.submit_n - 1) + ')' : '') : '')
       + '</div>'
       + (x.memo ? '<div class="selweb-memo">' + esc(x.memo) + '</div>' : '')
