@@ -172,13 +172,13 @@ function render() {
   // 계좌
   $('accountBox').innerHTML = `
     <p class="bank">${esc(ACCOUNT.bank)}</p>
-    <p class="acc">${esc(ACCOUNT.number)}</p>
-    <p class="holder">예금주 ${esc(ACCOUNT.holder)}</p>
-    <button type="button" class="pt-copy" id="copyAcc">계좌번호 복사</button>`;
+    <p class="acc"><span>${esc(ACCOUNT.number)}</span><button type="button" class="pt-copy" id="copyAcc" aria-label="계좌번호 복사">복사</button></p>
+    <p class="holder">예금주 ${esc(ACCOUNT.holder)}</p>`;
+  // 복사 단추는 계좌번호 바로 옆, 글자는 「복사」만 (12/19 대표 3785 «계좌번호 복사 버튼을 계좌번호 옆으로 / 그냥 "복사"만 해도 될거같아»)
   $('copyAcc').addEventListener('click', () => {
     navigator.clipboard?.writeText(ACCOUNT.number.replace(/[^0-9]/g, ''));
-    $('copyAcc').textContent = '복사됐어요 ✓';
-    setTimeout(() => ($('copyAcc').textContent = '계좌번호 복사'), 1500);
+    $('copyAcc').textContent = '복사됨 ✓';
+    setTimeout(() => ($('copyAcc').textContent = '복사'), 1500);
   });
 
   // 진행 안내

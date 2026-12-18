@@ -99,9 +99,11 @@ button, input, select, textarea { font-family: inherit; letter-spacing: inherit;
 /* 계좌 — 상자 없이, 번호만 크게 */
 .pt-account { padding: 0; }
 .pt-account .bank { font-size: .86rem; color: var(--ink-soft); }
-.pt-account .acc { font-size: 1.3rem; font-weight: 700; letter-spacing: .01em; margin: 2px 0; font-variant-numeric: tabular-nums; }
+/* 계좌번호 · 「복사」 한 줄 (대표 3785 «복사 버튼을 계좌번호 옆으로») — 좁은 폰에서도 번호는 안 끊기고, 모자라면 단추만 아래로 */
+.pt-account .acc { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-size: 1.3rem; font-weight: 700; letter-spacing: .01em; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.pt-account .acc > span { white-space: nowrap; }
 .pt-account .holder { font-size: .86rem; color: var(--ink-soft); }
-.pt-copy { margin-top: 10px; font-size: .82rem; font-weight: 600; color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: 999px; padding: 7px 16px; cursor: pointer; }
+.pt-copy { flex-shrink: 0; letter-spacing: 0; white-space: nowrap; line-height: 1.4; font-size: .82rem; font-weight: 600; color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: 999px; padding: 7px 16px; cursor: pointer; }
 .pt-copy:active { transform: scale(.98); }
 
 /* 진행 단계 — 동그라미 번호 + 가는 세로선 */
