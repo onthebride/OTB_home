@@ -176,6 +176,8 @@
     const done = $('doneBox');
     if (info.state === 'done') {
       done.hidden = false;
+      // 접수한 뒤에도 「체크하고 접수해 주세요」가 남아 있었다 (3702) — 고치는 중(접수 수정하기)은 새로 열려 원래 글로 돌아간다
+      document.querySelector('.sl-lead').innerHTML = '접수가 끝났어요. 고르신 사진은 아래 <b>고른 사진</b>에서 볼 수 있어요.';
       const cd = calc((info.finals || []).length);
       done.innerHTML = `<p><b>✓ ${ymdDot(info.submitted_at)} 접수</b> · 사진 ${num((info.finals || []).length)}장 · 보정 ${esc(info.strength || '-')}`
         + (info.fast ? ' · 빠른 작업' : '') + (Number(info.albums_add) > 0 ? ` · 앨범 추가 ${num(info.albums_add)}권` : '') + '</p>'
