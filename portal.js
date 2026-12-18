@@ -219,6 +219,23 @@ function render() {
   renderReview();
 }
 
+/* 보정본을 받은 2027 신부님 — 「사진 셀렉하기」 자리를 「보정본 확인하기」로 */
+async function pickToRetouch() {
+  try {
+    const { data } = await sb.rpc('select_info', { p_booking_id: bookingId });
+    const rt = data && data.rt;
+    const a = $('pickBtn'), p = $('pickNote');
+    if (!rt || !a) return;
+    if (['sent', 'approved', 'shipped'].includes(rt.status)) {
+      a.href = 'retouch?b=' + encodeURIComponent(bookingId || '');
+      a.textContent = '🤍 보정본 확인하기';
+      if (p) p.innerHTML = rt.status === 'sent' ? '보정본이 도착했어요. 확인하시고 고칠 곳이 있으면 사진마다 적어 주세요.' : '최종 승인을 마쳤어요. 삭제되기 전에 꼭 받아 두세요.';
+    } else if (rt.status === 'working' && p) {
+      p.innerHTML = '지금 <b>보정 작업 중</b>이에요. 끝나면 알려 드릴게요.';
+    }
+  } catch { /* 그대로 둔다 */ }
+}
+
 /* ===== 원본파일 다운로드 (잔금 입금 확인 시 활성화) ===== */
 function renderDownload() {
   const box = $('downloadBox');
@@ -231,8 +248,8 @@ function renderDownload() {
   // 웹 셀렉 (2026-12-17 대표 3538 «내 예약하기를 통해 셀렉하기 링크를 들어가면 미리보기 썸네일») — 받지 않고 여기서 바로 고른다.
   // 2027 예식부터만 (대표 3619 «26년은 이미 지금처럼 안내가 다 갔으니까 27년도 신부부터») — 26년 신부님은 셀렉 안내 그대로
   const web = String(info.wedding_date || '') >= '2027-01-01';
-  const pickLink = web ? `<p class="pt-sub" style="margin:16px 0 8px">셀렉은 사진을 받지 않고 <b>여기서 바로</b> 하실 수 있어요.</p>
-      <a class="pt-btn gold full" href="select?b=${esc(bookingId || '')}">💗 사진 셀렉하기</a>` : '';
+  const pickLink = web ? `<p class="pt-sub" id="pickNote" style="margin:16px 0 8px">셀렉은 사진을 받지 않고 <b>여기서 바로</b> 하실 수 있어요.</p>
+      <a class="pt-btn gold full" id="pickBtn" href="select?b=${esc(bookingId || '')}">💗 사진 셀렉하기</a>` : '';
   const ready = !!(info.download_ready && info.download_link);
   if (ready) {
     box.innerHTML = `
@@ -243,6 +260,8 @@ function renderDownload() {
         <button type="button" class="pt-dl-copy" id="dlCopyBtn">복사</button>
       </div>
       ${notes}${pickLink}${web ? '' : selectLink}`;
+    // 보정본이 오면 같은 자리 단추가 「보정본 확인하기」로 (2026-12-18 2단계 — 알림톡 H·I 단추가 이 페이지로 온다)
+    if (web) pickToRetouch();
     const cb = $('dlCopyBtn');
     if (cb) cb.addEventListener('click', () => {
       navigator.clipboard?.writeText(info.download_link);

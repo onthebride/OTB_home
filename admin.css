@@ -2100,3 +2100,16 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 .rt-fin > summary::-webkit-details-marker { display: none; }
 .rt-fin > summary::after { content: " ∨"; }
 .rt-fin[open] > summary::after { content: " ∧"; }
+/* 보정 작업 2단계 — 수정 요청 탭 (12/18 대표 3669) */
+.rv-n { display: inline-block; min-width: 18px; margin-left: 5px; padding: 0 5px; border-radius: 9px; background: #b5462f; color: #fff; font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; }
+.rv-row { padding: 10px 12px 0; }
+.rv-row.closed { padding-bottom: 10px; opacity: .75; }
+.rv-sum { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rv-what { font-size: .88rem; font-weight: 600; margin: 4px 0 0; }
+.rv-row .rt-body { padding: 0 0 12px; margin-top: 8px; }
+.rv-notes { list-style: none; margin: 10px 0 0; padding: 0; }
+.rv-notes li { font-size: .84rem; line-height: 1.55; padding: 6px 9px; background: #faf7f2; border-radius: 6px; margin-bottom: 4px; word-break: keep-all; }
+.rv-notes li b { display: block; font-size: .76rem; color: var(--ink-soft); font-weight: 600; }
+.rv-st-unpaid { color: #b5462f; }
+.rv-st-working { color: #2f7d4f; }
+.rt-red { color: #b5462f; }

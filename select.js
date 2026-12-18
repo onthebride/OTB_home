@@ -11,7 +11,10 @@
      칸은 사진 원래 비율 그대로 줄을 맞춘다 (대표 3587).
      화면 가까이 온 묶음만 받고, 멀어진 묶음은 그림을 떼어 폰 메모리를 아낀다 (다시 오면 브라우저 캐시에서).
    · 누르는 대로 저장된다 — 나중에 이어서 고를 수 있다. 보던 자리도 기억한다.
-   · ?adm=1 — 관리자가 확인하러 열 때. 아무것도 바꾸지 않는다 (대표가 눌러 신부의 셀렉이 바뀌면 안 된다). */
+   · ?adm=1 — 관리자가 확인하러 열 때. 아무것도 바꾸지 않는다 (대표가 눌러 신부의 셀렉이 바뀌면 안 된다).
+   · ?add=1 — 보정본을 받은 뒤 「사진 추가·교체」 (12/18 대표 3667·3669 «추가는 수정처럼 / 입금 후 작업시작 / 횟수 제한 없음»).
+     원본에서 새로 고를 사진만 체크한다 (이미 보정한 것·전에 추가한 것은 못 고름). 체크는 이 기기에만 두었다가
+     「추가 접수」 때 한 번에 보낸다 → 장당 금액·계좌 · 앨범이 있으면 넣는 방법(페이지 추가 / 보정본과 바꾸기 / 안 넣음) */
 (function () {
   const cfg = window.OTB_CONFIG || {};
   const FN = (cfg.SUPABASE_URL || '') + '/functions/v1/select-photos';
@@ -30,6 +33,10 @@
   const BANK_NO = BANK_ACC.no;
 
   let info = null;
+  const wantAdd = params.get('add') === '1';
+  let addMode = false;
+  const doneSet = new Set();                 // 추가 모드: 이미 보정한(접수한) 것 + 전에 추가한 것
+  const ADD_KEY = 'otb-rt-add-' + bid;       // 추가 모드 체크는 이 기기에만 (접수 때 한 번에 보낸다)
   let files = [];          // 공유 폴더 안 상대 경로 (번호 = 차례)
   let ver = '';            // 목록 버전 — 썸네일 주소에 붙인다. 서버 목록과 다르면 409 → 다시 연다
   let CH = 24;
@@ -49,7 +56,7 @@
     return isNaN(d) ? s : `${pad(d.getFullYear() % 100)}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
   };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const canEdit = () => !readOnly && info && info.state === 'open';
+  const canEdit = () => !readOnly && info && (info.state === 'open' || addMode);
 
   let toastT = 0;
   function toast(t) {
@@ -76,9 +83,15 @@
     const m = String((e && e.message) || '');
     if (m.includes('select_too_few')) return `사진 ${BASE}장을 채워 주세요.`;
     if (m.includes('select_no_strength')) return '보정 강도를 골라 주세요.';
+    if (m.includes('select_cannot_edit:retouch')) return '보정 작업이 시작되어 접수를 고칠 수 없어요. 보정본을 받으신 뒤 「사진 추가·교체」로 바꿔 주세요.';
     if (m.includes('select_cannot_edit')) return '셀렉 기한이 지나 수정할 수 없어요. 채팅으로 말씀해 주세요.';
     if (m.includes('select_closed')) return '지금은 셀렉을 바꿀 수 없어요. 페이지를 새로 열어 주세요.';
     if (m.includes('select_too_many')) return '너무 많이 담으셨어요. 접수는 400장까지예요. 몇 장을 빼 주세요.';
+    if (m.includes('rt_already')) return '이미 보정했거나 추가한 사진이 있어요. 페이지를 새로 열어 주세요.';
+    if (m.includes('rt_swap')) return '앨범에서 뺄 보정본을 고른 사진과 같은 장수로 골라 주세요.';
+    if (m.includes('rt_album_mode')) return '앨범에 넣는 방법을 골라 주세요.';
+    if (m.includes('rt_too_many')) return '한 번에 100장까지 추가할 수 있어요.';
+    if (m.includes('rt_not_sent')) return '지금은 추가할 수 없어요. 보정본 화면을 새로 열어 주세요.';
     return '저장이 안 됐어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
   };
 
@@ -99,8 +112,16 @@
     (info.picks || []).forEach((k) => cart.add(k));
     // 접수된 것을 볼 때는 접수한 그대로
     if (info.state === 'done' && (info.finals || []).length) { cart.clear(); info.finals.forEach((k) => cart.add(k)); }
+    // 사진 추가·교체 — 보정본을 보낸 뒤(sent)에만. 아니면 보정본 화면으로
+    if (wantAdd) {
+      if (readOnly || !(info.state === 'done' && info.rt && info.rt.status === 'sent')) { location.replace('retouch?b=' + encodeURIComponent(bid)); return; }
+      addMode = true;
+      (info.finals || []).concat(info.rt.added || []).forEach((k) => doneSet.add(k));
+      cart.clear();
+      try { JSON.parse(sessionStorage.getItem(ADD_KEY) || '[]').forEach((k) => { if (!doneSet.has(k)) cart.add(k); }); } catch { /* 그만 */ }
+    }
     if (info.state === 'old') { msg('웹 셀렉은 <b>2027년 예식</b>부터예요.<br>보내드린 <a href="select-guide?b=' + esc(bid) + '">셀렉 안내</a>대로 진행해 주세요.'); return; }
-    if (info.state === 'wait') { msg('원본 사진이 준비되면 여기서 바로 고르실 수 있어요. 🤍'); return; }
+    if (info.state === 'wait') { msg('원본 사진이 준비되면 여기서 바로 고르실 수 있어요.'); return; }
     if (info.state === 'nofolder') { msg('이 예약은 웹 셀렉이 아직 준비되어 있지 않아요.<br>채팅으로 말씀해 주시면 바로 열어 드릴게요.'); return; }
     if (info.state === 'closed') {
       msg(`셀렉 기한(<b>${ymdDot(info.deadline)}</b>)이 지났어요.<br>기한이 지난 뒤에는 <b>${esc(info.fee)}만원</b> 입금이 확인되면 접수할 수 있어요.<br>받아 두신 JPG 로 고르신 뒤 채팅으로 말씀해 주세요.`);
@@ -126,30 +147,46 @@
     $('msgCard').hidden = true;
     $('introCard').hidden = false;
     $('bar').hidden = false;
-    if (!canEdit()) $('goBtn').hidden = true;
-    if (canEdit()) $('upBox').hidden = false;
+    // 아래 줄(몇 장 · 접수)은 고칠 수 있을 때만 — 접수된 것·관리자 보기에선 안 보인다
+    $('foot').hidden = !canEdit();
+    document.body.classList.toggle('has-foot', canEdit());
+    if (canEdit() && !addMode) $('upBox').hidden = false;
+    if (addMode) { $('goBtn').textContent = '추가 접수'; $('tabCart').firstChild.textContent = '추가'; }
     buildGrid();
     updateCount();
     bind();
     restorePos();
     watch();
-    if (info.state === 'done') setView('cart');
+    if (info.state === 'done' && !addMode) setView('cart');
   }
 
   function renderIntro() {
     const unit = won(info.unit || 5000);
+    if (addMode) {
+      $('backLink').href = 'retouch?b=' + encodeURIComponent(bid);
+      $('backLink').textContent = '보정본 확인';
+      document.querySelector('.sl-title').textContent = '사진 추가·교체';
+      document.querySelector('.sl-lead').innerHTML = `보정본에 더할 사진을 <b>체크</b>해 주세요.<br>장당 <b>${unit}</b> · 입금이 확인되면 작업해요.`;
+      $('rulesList').hidden = true;
+      $('guideBody').innerHTML = guideHtml();
+      $('guideBox').hidden = false;
+      return;
+    }
     const rows = [];
     const done = $('doneBox');
     if (info.state === 'done') {
       done.hidden = false;
       const cd = calc((info.finals || []).length);
       done.innerHTML = `<p><b>✓ ${ymdDot(info.submitted_at)} 접수</b> · 사진 ${num((info.finals || []).length)}장 · 보정 ${esc(info.strength || '-')}`
-        + (info.fast ? ' · ⚡ 빠른 작업' : '') + (Number(info.albums_add) > 0 ? ` · 앨범 추가 ${num(info.albums_add)}권` : '') + '</p>'
-        + `<p class="sl-eta">보정 마무리 예상 <b>${eta(info.submitted_at)}</b> 무렵</p>`
+        + (info.fast ? ' · 빠른 작업' : '') + (Number(info.albums_add) > 0 ? ` · 앨범 추가 ${num(info.albums_add)}권` : '') + '</p>'
+        // 보정 작업 (2단계) — 작업 중이면 그렇게, 보정본이 오면 보정본 화면으로
+        + (info.rt && ['sent', 'approved', 'shipped'].includes(info.rt.status)
+          ? `<p class="sl-eta"><b>보정본이 도착했어요</b></p><a class="sl-edit sl-rt-go" href="retouch?b=${encodeURIComponent(bid)}${readOnly ? '&adm=1' : ''}">보정본 확인하기</a>`
+          : `<p class="sl-eta">${info.rt && info.rt.status === 'working' ? '<b>지금 보정 작업 중이에요</b> · ' : ''}보정 마무리 예상 <b>${eta(info.submitted_at)}</b> 무렵</p>`)
         + (cd.total > 0 ? payHtml(cd, true) : '')
-        + (info.can_edit && !readOnly
+        + (info.can_edit && !readOnly && !(info.rt && info.rt.status !== 'wait')
           ? '<button type="button" class="sl-edit" id="editBtn">접수 수정하기</button>'
-          : (readOnly ? '' : '<small>셀렉 기한이 지나 이제는 바꿀 수 없어요.</small>'));
+          : (readOnly || (info.rt && info.rt.status !== 'wait') ? '' : '<small>셀렉 기한이 지나 이제는 바꿀 수 없어요.</small>'));
     } else if (Number(info.submit_n) > 0) {
       done.hidden = false;
       done.className = 'sl-done editing';
@@ -165,7 +202,7 @@
   }
 
   /* ===== 바둑판 ===== */
-  const cellCls = (i) => 'sl-cell' + (cart.has(files[i]) ? ' on' : '');
+  const cellCls = (i) => 'sl-cell' + (cart.has(files[i]) ? ' on' : '') + (addMode && doneSet.has(files[i]) ? ' done' : '');
   const ratios = new Map();   // 사진 번호 → 가로÷세로 (썸네일이 오면 안다 — 떼어 내도 칸 크기는 그대로 둔다)
   const rStyle = (i) => (ratios.has(i) ? ` style="--r:${ratios.get(i)}"` : '');
   const cellHtml = (i) => `<div class="${cellCls(i)}" data-i="${i}"${rStyle(i)}><i class="sl-chk" aria-hidden="true"></i></div>`;
@@ -395,7 +432,7 @@
   /* ===== 장바구니 보기 ===== */
   const listOf = (set) => [...set].map((k) => idxOf.get(k)).filter((i) => i != null).sort((a, b) => a - b);
   const EMPTY = {
-    cart: '장바구니가 비어 있어요.<br>마음에 드는 사진을 체크해 주세요.',
+    cart: '아직 고른 사진이 없어요.<br>마음에 드는 사진을 체크해 주세요.',
   };
 
   async function renderPicks() {
@@ -451,10 +488,16 @@
   function updateCount() {
     const n = cart.size;
     $('nAll').textContent = num(files.length);
-    $('nCart').textContent = `${num(n)} / ${BASE}`;
+    $('nCart').textContent = addMode ? `${num(n)}장` : `${num(n)} / ${BASE}`;
     const tc = $('tabCart');
     tc.classList.toggle('full', n === BASE);
     tc.classList.toggle('over', n > BASE);
+    // 아래 줄 — 몇 장 · 진행 막대 (디자인 3번). 추가·교체 때는 장수만
+    $('footN').innerHTML = addMode ? `${num(n)}장<small>추가</small>`
+      : `${num(n)}<small>/ ${BASE}장${n > BASE ? ` (+${num(n - BASE)})` : ''}</small>`;
+    $('footP').hidden = addMode;
+    $('footBar').style.width = Math.min(100, (n / BASE) * 100) + '%';
+    $('foot').classList.toggle('full', n >= BASE);
   }
 
   function paintCells(i) {
@@ -472,14 +515,21 @@
   async function toggleCart(i) {
     if (!guard()) return;
     const k = files[i];
+    if (addMode && doneSet.has(k)) { toast('이미 보정한 사진이에요'); return; }
     if (busy.has(k)) return;
     const on = !cart.has(k);
     busy.add(k);
     if (on) cart.add(k); else cart.delete(k);
     paintCells(i);
+    // 추가 모드는 이 기기에만 적어 둔다 (접수 때 한 번에)
+    if (addMode) {
+      try { sessionStorage.setItem(ADD_KEY, JSON.stringify([...cart])); } catch { /* 그만 */ }
+      busy.delete(k);
+      return;
+    }
     try {
       await rpc('select_toggle', { p_booking_id: bid, p_key: k, p_on: on });
-      if (on && cart.size === BASE) toast(`${BASE}장을 다 담으셨어요! 위의 「접수」를 눌러 주세요`);
+      if (on && cart.size === BASE) toast(`${BASE}장을 다 고르셨어요! 아래 「접수」를 눌러 주세요`);
     } catch (e) {
       if (on) cart.delete(k); else cart.add(k);
       paintCells(i);
@@ -549,7 +599,7 @@
     }
     box.innerHTML =
       (found.length
-        ? `<p class="sl-up-msg ok">찾은 사진 <b>${num(found.length)}장</b>을 장바구니에 담았어요.${r && r.added < found.length ? ` <span class="sl-dim">(이미 담겨 있던 ${num(found.length - r.added)}장 포함)</span>` : ''}</p>`
+        ? `<p class="sl-up-msg ok">찾은 사진 <b>${num(found.length)}장</b>을 체크해 두었어요.${r && r.added < found.length ? ` <span class="sl-dim">(이미 담겨 있던 ${num(found.length - r.added)}장 포함)</span>` : ''}</p>`
         : '')
       + (miss.length
         ? `<div class="sl-up-miss"><p><b>못 찾은 사진 ${num(miss.length)}장</b> — 파일 이름이 바뀐 것 같아요.<br><small>휴대폰·카카오톡으로 받으면 이름이 바뀔 수 있어요. 그 사진은 전체에서 찾아 체크해 주세요.</small></p>`
@@ -634,7 +684,7 @@
     if (extra) lines.push([`추가 보정 ${num(extra)}장 × ${won(unit)}`, extra * unit]);
     if (extra && A > 0 && info.album_pages) lines.push([`앨범 페이지 추가 ${num(extra)}장 × ${A}권 × ${won(unit)}`, extra * A * unit]);
     if (addA) lines.push([`앨범 추가 ${num(addA)}권 × ${won(info.album_fee || 50000)}`, addA * (Number(info.album_fee) || 50000)]);
-    if (info.fast) lines.push(['⚡ 빠른 작업', Number(info.fast_fee) || 100000]);
+    if (info.fast) lines.push(['빠른 작업', Number(info.fast_fee) || 100000]);
     return { n, extra, A, lines, total: lines.reduce((t, l) => t + l[1], 0) };
   }
   // 입금하실 금액 + 계좌 (대표 3619 «접수하면 위에 가격이랑 계좌번호 안내»)
@@ -646,15 +696,15 @@
       + '</div>';
   }
   function sheetSummary(c) {
-    let h = `<p class="sl-sum-n">담은 사진 <b>${num(c.n)}장</b>${c.extra ? ` <span class="sl-dim">(${BASE}장 + 추가 ${num(c.extra)}장)</span>` : ''}</p>`;
-    if (c.n < BASE) h += `<p class="sl-sum-sub warn">${BASE}장까지 <b>${num(BASE - c.n)}장</b> 더 담아 주세요.</p>`;
+    let h = `<p class="sl-sum-n">고른 사진 <b>${num(c.n)}장</b>${c.extra ? ` <span class="sl-dim">(${BASE}장 + 추가 ${num(c.extra)}장)</span>` : ''}</p>`;
+    if (c.n < BASE) h += `<p class="sl-sum-sub warn">${BASE}장까지 <b>${num(BASE - c.n)}장</b> 더 골라 주세요.</p>`;
     return h;
   }
   function optsHtml(c) {
     const addA = Number(info.albums_add) || 0;
     let h = '<div class="sl-opts">';
-    h += `<label class="sl-opt"><input type="checkbox" id="optFast"${info.fast ? ' checked' : ''} /><span><b>⚡ 빠른 작업</b> ${won(info.fast_fee || 100000)}<small>보정본 약 1주 · 작업 순서 맨 앞</small></span></label>`;
-    h += `<div class="sl-opt sl-opt-n"><span><b>📚 앨범 추가</b> 1권 ${won(info.album_fee || 50000)}${Number(info.albums) > 0 ? `<small>지금 ${num(info.albums)}권</small>` : ''}</span>`
+    h += `<label class="sl-opt"><input type="checkbox" id="optFast"${info.fast ? ' checked' : ''} /><span><b>빠른 작업</b> ${won(info.fast_fee || 100000)}<small>보정본 약 1주 · 작업 순서 맨 앞</small></span></label>`;
+    h += `<div class="sl-opt sl-opt-n"><span><b>앨범 추가</b> 1권 ${won(info.album_fee || 50000)}${Number(info.albums) > 0 ? `<small>지금 ${num(info.albums)}권</small>` : ''}</span>`
       + `<span class="sl-step"><button type="button" data-albums="-1" aria-label="앨범 한 권 빼기"${addA <= 0 ? ' disabled' : ''}>−</button><b>${num(addA)}권</b><button type="button" data-albums="1" aria-label="앨범 한 권 더하기"${addA >= 10 ? ' disabled' : ''}>+</button></span></div>`;
     if (c.extra && c.A > 0) {
       h += `<label class="sl-opt"><input type="checkbox" id="optPages"${info.album_pages ? ' checked' : ''} /><span><b>추가 ${num(c.extra)}장도 앨범에 넣기</b><small>페이지 장당 ${won(info.unit || 5000)} × ${c.A}권</small></span></label>`;
@@ -700,17 +750,17 @@
       + row('기한', `${ymdDot(info.deadline)}까지 · 지나면 ${esc(info.fee || 10)}만원 입금 뒤 접수`)
       + row('추가 보정', `40장 넘으면 장당 ${unit} (앨범에도 넣으면 페이지 장당 ${unit} × 권수)`)
       + row('앨범 추가', `1권 ${won(info.album_fee || 50000)}`)
-      + row('⚡ 빠른 작업', `${won(info.fast_fee || 100000)} · 보정본 약 1주`)
+      + row('빠른 작업', `${won(info.fast_fee || 100000)} · 보정본 약 1주`)
       + row('보정 기간', '접수일부터 약 130일 · 세부 요청은 보정본을 보고 사진마다 말씀해 주세요')
       + row('계좌', esc(BANK))
       + '</ul>'
-      + '<p class="sl-guide-warn"><b>⚠️ 최종 승인 2주 뒤 원본·보정본이 삭제돼요.</b> 그 전에 꼭 받아 두세요. 삭제된 뒤에는 다시 받을 수 없어요.</p>'
+      + '<p class="sl-guide-warn"><b>최종 승인 2주 뒤 원본·보정본이 삭제돼요.</b> 그 전에 꼭 받아 두세요. 삭제된 뒤에는 다시 받을 수 없어요.</p>'
       + guideMore(unit);
   }
   function guideMore(unit) {
     const li = (x) => '<li>' + x + '</li>';
     const sec = (h, body) => '<section class="sl-gsec"><h4>' + h + '</h4>' + body + '</section>';
-    return sec('📷 원본과 보정 예시',
+    return sec('원본과 보정 예시',
         '<ul>'
         + li('원본은 「결과물」이 아니에요. 테스트 컷·연사 컷이 섞여 있는 게 정상이에요.')
         + li('예식장 조명 때문에 원본이 어두울 수 있어요. 노출이 빗나간 사진도 대부분 살릴 수 있어요.')
@@ -724,24 +774,151 @@
         + li('수평이 틀어진 사진도 골라도 돼요. 보정할 때 바로잡아요.')
         + li('사진이 시간 순서가 아닐 수 있어요. 앨범은 시간 순서대로 다시 배치해요.')
         + '</ul>')
-      + sec('🎨 보정하는 것',
+      + sec('보정하는 것',
         '<p>수평·노출·색감·피부·윤곽·크롭은 기본으로 모두 해요.</p><ul>'
         + li('<b>색감</b> 보정하면 원본 색은 꼭 달라져요. 원하시는 톤은 보정본을 보시고 말씀해 주세요. (「화이트톤」 같은 막연한 표현은 맞추기 어려워요)')
         + li('<b>피부</b> 잡티·점·주름을 약하게 정리해요. 원치 않으시면 접수할 때 메모에 적어 주세요. 작업한 뒤에는 되돌리기 어려워요.')
         + li('<b>윤곽</b> 성형 수준은 하지 않아요. 얼굴 대칭·입꼬리 정도, 신랑·신부만 해요.')
         + li('사진에 끼어든 하객·스탭을 지우는 건 어려울 수 있어요.')
         + '</ul>')
-      + sec('🔁 수정 · 교체',
+      + sec('수정 · 교체',
         '<ul>'
         + li('보정 수정은 횟수 제한 없이 해 드려요. (한 번에 1~2주)')
         + li(`보정본을 받은 뒤 다른 사진으로 바꾸시면 장당 ${unit}`)
         + '</ul>')
-      + sec('📚 앨범',
+      + sec('앨범',
         '<ul>'
         + li('보정본을 확인하시고 「최종 승인」을 눌러 주셔야 앨범을 만들어요.')
         + li('제본·배송은 주말·공휴일 빼고 약 15일')
         + '</ul>');
   }
+  /* ===== 사진 추가·교체 접수 (?add=1) ===== */
+  let addSheetEl = null;
+  let addModeSel = null;             // pages · swap · none
+  const swapSet = new Set();         // 교체: 앨범에서 뺄 보정본 이름
+  let rtFiles = null;                // 보정본 이름 (교체 고를 때 받는다)
+  const rtThumb = new Map();
+  function addSheet() {
+    if (addSheetEl) return addSheetEl;
+    addSheetEl = document.createElement('div');
+    addSheetEl.className = 'sl-sheet-bg';
+    addSheetEl.id = 'addSheet';
+    addSheetEl.hidden = true;
+    addSheetEl.setAttribute('role', 'dialog');
+    addSheetEl.setAttribute('aria-modal', 'true');
+    addSheetEl.innerHTML = '<div class="sl-sheet"><div class="sl-sheet-head"><h2>사진 추가·교체</h2>'
+      + '<button type="button" class="sl-view-x dark" data-add-close aria-label="닫기">✕</button></div>'
+      + '<div id="addBody"></div><button type="button" class="sl-submit" id="addGo">추가 접수하기</button></div>';
+    document.body.appendChild(addSheetEl);
+    addSheetEl.addEventListener('click', (e) => {
+      if (e.target === addSheetEl || e.target.closest('[data-add-close]')) { closeAddSheet(false); return; }
+      const sw = e.target.closest('[data-swap]');
+      if (sw) {
+        const k = sw.dataset.swap;
+        if (swapSet.has(k)) swapSet.delete(k);
+        else if (swapSet.size < cart.size) swapSet.add(k);
+        else toast(`${num(cart.size)}장까지 고를 수 있어요`);
+        sw.classList.toggle('on', swapSet.has(k));
+        paintAddGo();   // 다시 그리면 고르던 칸의 스크롤이 맨 위로 튄다 — 그 자리만 고친다
+      }
+    });
+    addSheetEl.addEventListener('change', (e) => {
+      if (e.target.name === 'addMode') { addModeSel = e.target.value; paintAdd(); if (addModeSel === 'swap') loadSwap(); }
+    });
+    addSheetEl.querySelector('#addGo').addEventListener('click', submitAdd);
+    return addSheetEl;
+  }
+  function addCost() {
+    const unit = Number(info.unit) || 5000;
+    const n = cart.size;
+    const A = Number(info.rt && info.rt.albums) || 0;
+    const lines = [[`보정 ${num(n)}장 × ${won(unit)}`, n * unit]];
+    if (A > 0 && addModeSel === 'pages') lines.push([`앨범 페이지 ${num(n)}장 × ${A}권 × ${won(unit)}`, n * A * unit]);
+    return { n, A, lines, total: lines.reduce((t, l) => t + l[1], 0) };
+  }
+  function paintAdd() {
+    const el = addSheet();
+    const c = addCost();
+    let h = `<p class="sl-sum-n">새로 고른 사진 <b>${num(c.n)}장</b></p>`;
+    if (c.A > 0) {
+      const opt = (v, t, s) => `<label class="sl-opt"><input type="radio" name="addMode" value="${v}"${addModeSel === v ? ' checked' : ''} /><span><b>${t}</b><small>${s}</small></span></label>`;
+      h += '<h3 class="sl-sheet-h">앨범에는</h3><div class="sl-opts">'
+        + opt('pages', '앨범 페이지도 추가', `앨범 ${c.A}권에 페이지를 더해요 · 페이지 장당 ${won(info.unit || 5000)} × ${c.A}권`)
+        + opt('swap', '앨범 사진과 바꾸기', '이미 보정한 사진과 바꿔 넣어요 · 페이지는 그대로')
+        + opt('none', '앨범엔 안 넣기', '보정본만 받아요')
+        + '</div>';
+      if (addModeSel === 'swap') {
+        h += `<h3 class="sl-sheet-h">앨범에서 뺄 보정본 <small id="swapN"></small></h3>`
+          + (rtFiles ? '<div class="sl-swap">' + rtFiles.map((k, i) => `<button type="button" class="sl-swap-c${swapSet.has(k) ? ' on' : ''}" data-swap="${esc(k)}" data-i="${i}" aria-label="${esc(k)}">${rtThumb.has(i) ? `<img alt="" src="data:image/jpeg;base64,${rtThumb.get(i)}" />` : ''}</button>`).join('') + '</div>'
+            : '<p class="sl-sheet-note">보정본을 불러오는 중…</p>');
+      }
+    }
+    h += payHtml(c, true) + '<p class="sl-sheet-note">입금이 확인되면 작업을 시작해요 · 보통 1~2주</p>';
+    el.querySelector('#addBody').innerHTML = h;
+    paintAddGo();
+  }
+  function paintAddGo() {
+    const el = addSheet();
+    const c = addCost();
+    const sn = el.querySelector('#swapN');
+    if (sn) sn.textContent = `${num(swapSet.size)} / ${num(c.n)}장`;
+    const ready = c.n > 0 && (c.A === 0 || (addModeSel && (addModeSel !== 'swap' || swapSet.size === c.n)));
+    const go = el.querySelector('#addGo');
+    go.disabled = !ready;
+    go.textContent = c.n === 0 ? '사진을 체크해 주세요' : (ready ? `${won(c.total)} · 추가 접수하기` : (c.A > 0 && !addModeSel ? '앨범에 넣는 방법을 골라 주세요' : '뺄 보정본을 골라 주세요'));
+  }
+  async function loadSwap() {
+    if (rtFiles) return;
+    try {
+      const r = await fetch(`${FN}?b=${encodeURIComponent(bid)}&rt=list`);
+      const L = r.ok ? await r.json() : null;
+      if (!L || !Array.isArray(L.files)) return;
+      rtFiles = L.files;
+      paintAdd();
+      for (let k = 0; k < rtFiles.length; k += 6) {
+        const idx = Array.from({ length: Math.min(6, rtFiles.length - k) }, (_, m) => k + m);
+        const t = await fetch(`${FN}?b=${encodeURIComponent(bid)}&rt=1&i=${idx.join(',')}&v=${L.v}`);
+        if (!t.ok) continue;
+        const j = await t.json();
+        idx.forEach((i, m) => {
+          if (!(j.items && j.items[m])) return;
+          rtThumb.set(i, j.items[m]);
+          const b = addSheetEl && addSheetEl.querySelector(`.sl-swap-c[data-i="${i}"]`);
+          if (b && !b.querySelector('img')) b.insertAdjacentHTML('afterbegin', `<img alt="" src="data:image/jpeg;base64,${j.items[m]}" />`);
+        });
+      }
+    } catch { /* 다음에 */ }
+  }
+  function openAddSheet() {
+    if (!cart.size) { toast('추가할 사진을 먼저 체크해 주세요'); return; }
+    $('toast').hidden = true;
+    for (const k of [...swapSet]) if (rtFiles && !rtFiles.includes(k)) swapSet.delete(k);
+    paintAdd();
+    addSheetEl.hidden = false;
+    if (window.otbLockScroll) window.otbLockScroll();
+    if (!(history.state && history.state.sla)) history.pushState({ sla: 1 }, '');
+  }
+  function closeAddSheet(fromPop) {
+    if (!addSheetEl || addSheetEl.hidden) return;
+    addSheetEl.hidden = true;
+    if (window.otbUnlockScroll) window.otbUnlockScroll();
+    if (!fromPop && history.state && history.state.sla) history.back();
+  }
+  async function submitAdd() {
+    const go = addSheetEl.querySelector('#addGo');
+    const c = addCost();
+    go.disabled = true;
+    go.textContent = '접수하는 중…';
+    try {
+      await rpc('select_rt_add', { p_booking_id: bid, p_files: [...cart], p_album_mode: c.A > 0 ? addModeSel : 'none', p_swap_out: addModeSel === 'swap' ? [...swapSet] : [] });
+      try { sessionStorage.removeItem(ADD_KEY); } catch { /* 그만 */ }
+      location.replace('retouch?b=' + encodeURIComponent(bid));
+    } catch (e) {
+      toast(whyText(e));
+      paintAdd();
+    }
+  }
+
   function openSheet() {
     if (!canEdit()) return;
     $('toast').hidden = true;   // 「40장을 다 담으셨어요」가 접수 단추를 가리지 않게
@@ -814,7 +991,7 @@
     $('grid').addEventListener('click', onGrid);
     $('pickGrid').addEventListener('click', onGrid);
     document.querySelectorAll('.sl-tab').forEach((t) => t.addEventListener('click', () => setView(t.dataset.v)));
-    $('goBtn').addEventListener('click', openSheet);
+    $('goBtn').addEventListener('click', () => (addMode ? openAddSheet() : openSheet()));
     $('vClose').addEventListener('click', () => closeViewer(false));
     $('vPrev').addEventListener('click', () => step(-1));
     $('vNext').addEventListener('click', () => step(1));
@@ -855,7 +1032,7 @@
       useNames([...(e.target.files || [])].map((f) => f.name));
       e.target.value = '';
     }));
-    window.addEventListener('popstate', () => { closeViewer(true); closeSheet(true); });
+    window.addEventListener('popstate', () => { closeViewer(true); closeSheet(true); closeAddSheet(true); });
     window.addEventListener('scroll', savePos, { passive: true });
     document.addEventListener('keydown', (e) => {
       if ($('viewer').hidden) return;

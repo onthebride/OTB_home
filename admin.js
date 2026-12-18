@@ -4571,15 +4571,18 @@ let selRoots = null;   // 셀렉파일 폴더 목록 — 한 번만 읽어 둔�
 
 function renderSelect() {
   const el = $('tab-select');
-  if (!el || el.dataset.ready) { selRecent(); selWeb(); rtLoad(); return; }
+  if (!el || el.dataset.ready) { selRecent(); selWeb(); rtLoad(); rvLoad(); return; }
   el.dataset.ready = '1';
   el.innerHTML =
     // 대표 3616 «셀렉 메뉴 아래 보정작업과 셀렉 로우찾기로 서브메뉴» — 보정 작업이 먼저
     '<div class="dash-subtabs" id="selSubtabs">'
     + '<button type="button" class="sub-tab active" data-ssub="work">보정 작업</button>'
+    // 대표 3669 «관리자에 수정요청도따로 목록으로 빼줘» — 수정 요청 · 사진 추가·교체가 들어온 차례대로
+    + '<button type="button" class="sub-tab" data-ssub="rev">수정 요청<span class="rv-n" id="rvN" hidden></span></button>'
     + '<button type="button" class="sub-tab" data-ssub="raw">셀렉 RAW 찾기</button>'
     + '</div>'
     + '<div id="selPaneWork"><div id="rtBox"></div><div id="selWeb"></div></div>'
+    + '<div id="selPaneRev" hidden><div id="rvBox"></div></div>'
     + '<div id="selPaneRaw" hidden>'
     + '<div class="sel-head">'
     + '<h2>셀렉 RAW 찾기</h2>'
@@ -4610,6 +4613,7 @@ function renderSelect() {
     if (!b) return;
     el.querySelectorAll('#selSubtabs .sub-tab').forEach((x) => x.classList.toggle('active', x === b));
     $('selPaneWork').hidden = b.dataset.ssub !== 'work';
+    $('selPaneRev').hidden = b.dataset.ssub !== 'rev';
     $('selPaneRaw').hidden = b.dataset.ssub !== 'raw';
   });
 
@@ -4645,6 +4649,7 @@ function renderSelect() {
   selRecent();
   selWeb();
   rtLoad();
+  rvLoad();
   if (!selHome) {
     sb.rpc('admin_dbx_home').then((r) => { if (r && r.data) selHome = r.data; });
   }
@@ -4714,7 +4719,8 @@ async function selWeb() {
    차례 = 끝나지 않은 것 중 ⚡ 빠른 작업 먼저, 그다음 처음 접수한 때 순서 (대표가 ↑↓ 로 바꿀 수 있다).
    셀렉 파일 받기 — 셀렉 폴더(JPG·RAW·셀렉정보.txt)를 드롭박스가 통째로 묶어 내려준다.
    보정본 올리기 — 그 셀렉 폴더 안 「보정본」 으로 (같은 이름이면 덮어씀 — 고친 사진을 다시 올릴 때).
-   1단계: 대기 ⇄ 작업 중. 신부에게 보내기 · 코멘트 · 최종 승인 · 삭제는 다음 단계 */
+   1단계: 대기 ⇄ 작업 중. 2단계(12/18): 「신부에게 보내기」 → 신부가 보정본 확인 · 사진마다 수정 요청 · 추가·교체 · 최종 승인.
+   수정 요청은 따로 「수정 요청」 탭에서 (rvLoad). 삭제는 3단계 */
 const RT_ST = { wait: '기다림', working: '작업 중', sent: '신부 확인 중', revise: '수정 요청', approved: '최종 승인', shipped: '앨범 발송', deleted: '삭제됨' };
 const rtCount = {};      // 예약 → 보정본 폴더 안 사진 수
 const rtOpen = new Set(); // 펼쳐 둔 줄 (다시 그려도 그대로)
@@ -4764,17 +4770,25 @@ function rtRow(x, no, canUp, canDown) {
     + ' · 접수 ' + esc(fmtDateTime(x.submitted_at || x.queued_at)) + (x.submit_n > 1 ? ' (수정 ' + (x.submit_n - 1) + ')' : '') + '</p>'
     + (x.memo ? '<p class="rt-memo">' + esc(x.memo) + '</p>' : '')
     + (copyNote ? '<p class="rt-warn">' + esc(copyNote) + '</p>' : '')
+    + (x.sent_n > 0 ? '<p class="rt-info">신부에게 보낸 보정본 <b>' + (x.files_n || 0) + '장</b> · ' + esc(fmtDateTime(x.sent_at)) + (x.sent_n > 1 ? ' (' + x.sent_n + '번째)' : '')
+      + (x.rounds_open > 0 ? ' · <b class="rt-red">열린 수정 요청 ' + x.rounds_open + '</b>' : '') + '</p>' : '')
+    + (x.approved_at ? '<p class="rt-info">✓ 최종 승인 ' + esc(fmtDateTime(x.approved_at)) + ' · 원본·보정본 삭제 예정 <b>' + esc(ymdDot(x.delete_at)) + '</b></p>' : '')
+    + (x.ship ? '<p class="rt-memo">앨범 받는 곳 · ' + esc(x.ship.name) + ' · ' + esc(x.ship.phone) + '<br />' + esc(x.ship.addr) + '</p>' : '')
     + (x.fast ? '<label class="rt-paid"><input type="checkbox" data-rt-paid="' + esc(x.id) + '"' + (x.fast_paid_at ? ' checked' : '') + ' /> ⚡ 빠른 작업 입금 확인</label>' : '')
     + '<div class="rt-btns">'
     + (x.copy_dest ? '<button type="button" class="btn-sm btn-primary-sm" data-rt-dl="' + esc(x.id) + '">⬇ 셀렉 파일 받기</button>'
       + '<a class="btn-sm" href="' + esc(selDbxUrl(x.copy_dest)) + '" target="_blank" rel="noopener">📁 드롭박스에서 열기</a>' : '')
     + (x.status === 'wait' ? '<button type="button" class="btn-sm" data-rt-st="working" data-id="' + esc(x.id) + '">▶ 작업 시작</button>' : '')
     + (x.status === 'working' ? '<button type="button" class="btn-sm muted" data-rt-st="wait" data-id="' + esc(x.id) + '">작업 멈춤 (기다림으로)</button>' : '')
+    // 보정본 폴더에 있는 사진을 신부 화면에 연다 (처음이면 알림톡 H — 템플릿이 들어온 뒤부터)
+    + (x.copy_dest && ['wait', 'working', 'sent'].includes(x.status) ? '<button type="button" class="btn-sm btn-primary-sm" data-rt-send="' + esc(x.id) + '">' + (x.status === 'sent' ? '보정본 다시 보내기' : '📨 신부에게 보내기') + '</button>' : '')
+    + (x.sent_n > 0 ? '<a class="btn-sm" href="retouch?b=' + encodeURIComponent(x.id) + '&adm=1" target="_blank" rel="noopener">신부 화면 보기</a>'
+      + '<button type="button" class="btn-sm" data-rt-copylink="' + esc(x.id) + '">신부 링크 복사</button>' : '')
     + '<a class="btn-sm" href="select?b=' + encodeURIComponent(x.id) + '&adm=1" target="_blank" rel="noopener">고른 사진 보기</a>'
     + (copyBad || x.copy_status === 'done' ? '<button type="button" class="btn-sm" data-selweb-recopy="' + esc(x.id) + '">다시 복사</button>' : '')
     + (x.submitted_at && (x.status === 'wait' || x.status === 'working') ? '<button type="button" class="btn-sm muted" data-selweb-reopen="' + esc(x.id) + '">접수 되돌리기</button>' : '')
     + '</div>'
-    + (x.copy_dest && (x.status === 'wait' || x.status === 'working')
+    + (x.copy_dest && ['wait', 'working', 'sent'].includes(x.status)
       ? '<div class="rt-up" data-rt-up="' + esc(x.id) + '">'
         + '<p class="rt-up-t">보정본 올리기 <span class="rt-cnt">' + (cnt == null ? '' : '— 지금 <b>' + cnt + '장</b> / ' + (x.n || 0) + '장') + '</span></p>'
         + '<p class="rt-up-s">보정한 JPG 를 여기에 끌어다 놓거나 고르세요. 셀렉 폴더 안 「보정본」 으로 들어가요. 같은 이름이면 새 것으로 바뀌어요.</p>'
@@ -4841,6 +4855,8 @@ function rtBind(el) {
     toast('셀렉 파일을 받기 시작해요 (zip)');
     window.location.href = u;
   }));
+  el.querySelectorAll('[data-rt-send]').forEach((b) => b.addEventListener('click', () => rtSend(b)));
+  el.querySelectorAll('[data-rt-copylink]').forEach((b) => b.addEventListener('click', () => rtCopyLink(b.dataset.rtCopylink)));
   // 보정본 올리기
   el.querySelectorAll('[data-rt-up]').forEach((zone) => {
     const id = zone.dataset.rtUp;
@@ -4871,6 +4887,172 @@ function rtBind(el) {
     rtLoad();
   }));
 }
+/* 보정본 폴더 목록 — JPG·PNG 이름만, 번호 순 (신부 화면 차례) */
+async function rtListNames(id) {
+  const r = await sb.rpc('admin_retouch_ls_req', { p_booking_id: id });
+  if (r.error) throw new Error(r.error.message);
+  if (r.data && r.data.error) throw new Error(r.data.error);
+  const res = await dbxWait('admin_dbx_ls_res', { p_req: r.data.req });
+  if (!res || res.missing) return [];
+  if (res.error) throw new Error(res.error);
+  const col = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+  return (res.entries || []).filter((e) => !e.dir && /\.(jpe?g|png)$/i.test(e.name) && !String(e.name).startsWith('._')).map((e) => e.name).sort(col.compare);
+}
+// 신부 링크 — 내 예약 확인을 거치지 않고 바로 보정본 화면 (adm 없이 — 관리자 표시가 붙으면 안 된다)
+function rtCopyLink(id) {
+  const u = location.origin + '/retouch?b=' + encodeURIComponent(id);
+  try { navigator.clipboard.writeText(u); toast('신부 링크를 복사했어요'); } catch { toast(u); }
+}
+// 📨 신부에게 보내기 — 두 번 눌러야 (몇 장인지 보고)
+async function rtSend(b) {
+  const id = b.dataset.rtSend;
+  if (b.dataset.sure !== '1') {
+    b.disabled = true;
+    const old = b.textContent;
+    b.textContent = '보정본 세는 중…';
+    let names = [];
+    try { names = await rtListNames(id); } catch (e) { toast('보정본 폴더를 못 읽었어요: ' + e.message); b.disabled = false; b.textContent = old; return; }
+    b.disabled = false;
+    if (!names.length) { toast('보정본 폴더에 사진이 없어요. 먼저 올려 주세요'); b.textContent = old; return; }
+    b.dataset.sure = '1';
+    b.dataset.names = JSON.stringify(names);
+    b.textContent = names.length + '장 보내요 — 한 번 더 누르세요';
+    return;
+  }
+  b.disabled = true;
+  const names = JSON.parse(b.dataset.names || '[]');
+  const r = await sb.rpc('admin_retouch_send', { p_booking_id: id, p_files: names });
+  if (r.error) { toast('못 보냈어요: ' + r.error.message); rtLoad(); return; }
+  const d = r.data || {};
+  toast(d.alimtalk ? '보냈어요 — 신부님께 알림톡(보정완료)이 나갔어요'
+    : (d.first ? '보냈어요 — 알림톡은 아직(템플릿 승인 전·시험 예약) · 「신부 링크 복사」로 보내 주세요' : '보정본 목록을 새로 보냈어요'));
+  rtLoad();
+}
+
+/* ===== 수정 요청 (2026-12-18 대표 3669) =====
+   «추가는 수정처럼 / 입금 후 작업시작 / 추가 교체 횟수 제한 없음 / 수정 시작 버튼 누르면 작업중으로 뜨게 / 관리자에 수정요청도따로 목록으로»
+   신부의 ✏️ 수정 요청(사진마다 글) · ➕ 사진 추가·교체(새로 고른 원본 — 셀렉 폴더/추가N 으로 복사됨)가 들어온 차례대로.
+   추가는 입금 확인을 해야 「수정 시작」. 「수정 시작」을 누르면 신부 화면에 「수정 작업 중」.
+   고친 사진은 보정본 폴더에 같은 이름으로 올리면 바뀐다 → 「수정 완료」 가 보정본 목록을 다시 적는다 */
+const RV_ST = { unpaid: '입금 전', wait: '기다림', working: '수정 중', done: '완료', cancel: '거둠' };
+const RV_MODE = { pages: '앨범 페이지도 추가', swap: '앨범 사진과 바꾸기', none: '앨범엔 안 넣음' };
+async function rvLoad() {
+  const el = $('rvBox');
+  if (!el) return;
+  const { data, error } = await sb.rpc('admin_rt_rounds');
+  if (error) { el.innerHTML = '<p class="dbx-msg">수정 요청 목록을 못 읽었어요: ' + esc(error.message) + '</p>'; return; }
+  const rows = Array.isArray(data) ? data : [];
+  const open = rows.filter((x) => !x.closed);
+  const fin = rows.filter((x) => x.closed);
+  const badge = $('rvN');
+  if (badge) { badge.hidden = !open.length; badge.textContent = open.length; }
+  el.innerHTML = '<div class="rt-head"><h3>수정 요청</h3><p>들어온 차례대로 · <b>추가·교체</b>는 입금 확인을 해야 시작할 수 있어요</p></div>'
+    + (open.length ? open.map(rvRow).join('') : '<p class="dbx-msg">들어온 수정 요청이 없어요.</p>')
+    + (fin.length ? '<details class="rt-fin"><summary>끝난 것 ' + fin.length + '</summary>' + fin.map(rvRow).join('') + '</details>' : '');
+  rvBind(el);
+}
+function rvRow(x) {
+  const add = x.kind === 'add';
+  const what = add ? '➕ 사진 추가·교체 ' + x.n + '장 · ' + Number(x.cost || 0).toLocaleString('ko-KR') + '원' : '✏️ 수정 요청 ' + x.n + '장';
+  const copy = add ? (x.copy_status === 'done' ? '' : (x.copy_status === 'failed' ? '⚠ 추가 사진 복사 안 됨' : '추가 사진 폴더로 복사하는 중')) : '';
+  let body = '<div class="rt-body">';
+  if (add) {
+    body += '<p class="rt-info">' + esc(RV_MODE[x.album_mode] || '') + (x.swap_out && x.swap_out.length ? ' · 앨범에서 뺄 사진 <b>' + x.swap_out.map(esc).join(', ') + '</b>' : '') + '</p>'
+      + '<p class="rt-memo">' + (x.files || []).map(esc).join(', ') + '</p>'
+      + (copy ? '<p class="rt-warn">' + esc(copy) + (x.copy_err ? ' (' + esc(x.copy_err) + ')' : '') + '</p>' : '')
+      + (x.copy_missing && x.copy_missing.length ? '<p class="rt-warn">못 찾은 파일: ' + x.copy_missing.map(esc).join(', ') + '</p>' : '');
+    if (x.status === 'unpaid' || x.status === 'wait') {
+      body += '<label class="rt-paid"><input type="checkbox" data-rv-paid="' + x.id + '"' + (x.status === 'wait' ? ' checked' : '') + ' /> 입금 확인 (' + Number(x.cost || 0).toLocaleString('ko-KR') + '원)</label>';
+    }
+  } else {
+    body += '<ul class="rv-notes">' + (x.notes || []).map((n) => '<li><b>' + esc(n.file) + '</b>' + esc(n.body) + '</li>').join('') + '</ul>';
+  }
+  body += '<div class="rt-btns">'
+    + (x.status === 'wait' ? '<button type="button" class="btn-sm btn-primary-sm" data-rv-st="working" data-id="' + x.id + '">▶ 수정 시작</button>' : '')
+    + (x.status === 'unpaid' ? '<button type="button" class="btn-sm" disabled>▶ 수정 시작 (입금 확인 뒤)</button>' : '')
+    + (x.status === 'working' ? '<button type="button" class="btn-sm btn-primary-sm" data-rv-done="' + x.id + '" data-b="' + esc(x.booking_id) + '">✓ 수정 완료</button>'
+      + '<button type="button" class="btn-sm muted" data-rv-st="wait" data-id="' + x.id + '">수정 멈춤</button>' : '')
+    + (add && x.copy_status === 'done' ? '<button type="button" class="btn-sm" data-rv-dl="' + x.id + '">⬇ 추가 사진 받기</button>'
+      + '<a class="btn-sm" href="' + esc(selDbxUrl(x.copy_dest)) + '" target="_blank" rel="noopener">📁 드롭박스에서 열기</a>' : '')
+    + (add && x.copy_status === 'failed' && !x.closed ? '<button type="button" class="btn-sm" data-rv-recopy="' + x.id + '">다시 복사</button>' : '')
+    + '<a class="btn-sm" href="retouch?b=' + encodeURIComponent(x.booking_id) + '&adm=1" target="_blank" rel="noopener">신부 화면 보기</a>'
+    + (x.status === 'unpaid' ? '<button type="button" class="btn-sm muted" data-rv-cancel="' + x.id + '">거두기 (입금 안 함)</button>' : '')
+    + '</div>';
+  if (x.status === 'working') {
+    body += '<div class="rt-up" data-rt-up="' + esc(x.booking_id) + '">'
+      + '<p class="rt-up-t">고친 사진 올리기</p>'
+      + '<p class="rt-up-s">보정본 폴더로 들어가요. 같은 이름이면 새 것으로 바뀌어요. 다 올리면 「수정 완료」를 눌러 주세요.</p>'
+      + '<label class="btn-sm">파일 고르기<input type="file" multiple accept=".jpg,.jpeg,image/jpeg" hidden data-rt-files="' + esc(x.booking_id) + '" /></label>'
+      + '<p class="rt-up-msg" data-rt-msg="' + esc(x.booking_id) + '"></p></div>';
+  }
+  body += '</div>';
+  return '<div class="rt-row rv-row' + (x.closed ? ' closed' : '') + '">'
+    + '<div class="rv-sum"><span class="rt-main">' + (x.demo ? '<i class="rt-b demo">시험</i>' : '') + '<b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식 · ' + esc(fmtDateTime(x.created_at)) + '</span></span>'
+    + '<span class="rt-st rv-st-' + esc(x.status) + '">' + esc(RV_ST[x.status] || x.status) + '</span></div>'
+    + '<p class="rv-what">' + what + '</p>'
+    + (x.closed ? '' : body) + '</div>';
+}
+function rvBind(el) {
+  el.querySelectorAll('[data-rv-paid]').forEach((c) => c.addEventListener('change', async () => {
+    const r = await sb.rpc('admin_rt_round_paid', { p_id: Number(c.dataset.rvPaid), p_paid: c.checked });
+    toast(r.error ? '못 바꿨어요: ' + r.error.message : (c.checked ? '입금 확인했어요 — 이제 수정 시작을 누를 수 있어요' : '입금 확인을 풀었어요'));
+    rvLoad();
+  }));
+  el.querySelectorAll('[data-rv-st]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const r = await sb.rpc('admin_rt_round_status', { p_id: Number(b.dataset.id), p_status: b.dataset.rvSt });
+    toast(r.error ? '못 바꿨어요: ' + r.error.message : (b.dataset.rvSt === 'working' ? '수정 중으로 — 신부 화면에 「수정 작업 중」으로 보여요' : '기다림으로 돌렸어요'));
+    rvLoad(); rtLoad();
+  }));
+  el.querySelectorAll('[data-rv-done]').forEach((b) => b.addEventListener('click', async () => {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '고친 사진 다 올렸으면 한 번 더'; return; }
+    b.disabled = true;
+    b.textContent = '보정본 세는 중…';
+    let names = [];
+    try { names = await rtListNames(b.dataset.b); } catch (e) { toast('보정본 폴더를 못 읽었어요: ' + e.message); rvLoad(); return; }
+    const r = await sb.rpc('admin_rt_round_done', { p_id: Number(b.dataset.rvDone), p_files: names });
+    toast(r.error ? '못 끝냈어요: ' + r.error.message : (r.data && r.data.alimtalk ? '수정 완료 — 신부님께 알림톡(수정완료)이 나갔어요' : '수정 완료 — 신부 화면에 바로 보여요'));
+    rvLoad(); rtLoad();
+  }));
+  el.querySelectorAll('[data-rv-cancel]').forEach((b) => b.addEventListener('click', async () => {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 거둬요'; return; }
+    b.disabled = true;
+    const r = await sb.rpc('admin_rt_round_cancel', { p_id: Number(b.dataset.rvCancel) });
+    toast(r.error ? '못 거뒀어요: ' + r.error.message : '거뒀어요');
+    rvLoad();
+  }));
+  el.querySelectorAll('[data-rv-recopy]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const r = await sb.rpc('admin_rt_round_recopy', { p_id: Number(b.dataset.rvRecopy) });
+    toast(r.error ? '다시 복사를 못 넣었어요' : '다시 복사를 넣었어요 — 1~2분 뒤 새로고침해 보세요');
+    rvLoad();
+  }));
+  el.querySelectorAll('[data-rv-dl]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const old = b.textContent;
+    b.textContent = '링크 만드는 중…';
+    const r = await sb.rpc('admin_rt_round_link_req', { p_id: Number(b.dataset.rvDl) });
+    const res = r.error ? { error: r.error.message } : (r.data && r.data.error ? r.data : await dbxWait('admin_retouch_link_res', { p_req: r.data.req }));
+    b.disabled = false;
+    b.textContent = old;
+    if (!res || !res.url) { toast('받기 링크를 못 만들었어요: ' + ((res && res.error) || '')); return; }
+    const u = res.url.replace(/([?&])dl=0/, '$1dl=1') + (/[?&]dl=/.test(res.url) ? '' : (res.url.includes('?') ? '&dl=1' : '?dl=1'));
+    toast('추가 사진을 받기 시작해요 (zip)');
+    window.location.href = u;
+  }));
+  // 고친 사진 올리기 — 보정 작업 줄과 같은 손잡이
+  el.querySelectorAll('[data-rt-up]').forEach((zone) => {
+    const id = zone.dataset.rtUp;
+    ['dragenter', 'dragover'].forEach((n) => zone.addEventListener(n, (e) => { e.preventDefault(); zone.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((n) => zone.addEventListener(n, () => zone.classList.remove('over')));
+    zone.addEventListener('drop', async (e) => { e.preventDefault(); const got = await selFromDrop(e.dataTransfer); rtUpload(id, got.items); });
+  });
+  el.querySelectorAll('[data-rt-files]').forEach((inp) => inp.addEventListener('change', () => {
+    rtUpload(inp.dataset.rtFiles, Array.from(inp.files || []).map((f2) => ({ name: f2.name, file: f2 })));
+    inp.value = '';
+  }));
+}
+
 async function rtUpload(id, items) {
   const msg = document.querySelector('[data-rt-msg="' + CSS.escape(id) + '"]');
   const jpg = (items || []).filter((it) => /\.jpe?g$/i.test(it.name) && !String(it.name).startsWith('._'));

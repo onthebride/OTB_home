@@ -283,6 +283,86 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
     }
   }
 
+  /* ===== 보정 뒤 사진 추가·교체 → 셀렉 폴더/추가N 으로 복사 (DB 가 ?job=1 몸에 round 를 실어 부른다) =====
+     대표 3669 «추가는 수정처럼 / 입금 후 작업시작». 복사는 접수하자마자 해 두고(입금 전이어도), 작업은 입금 확인 뒤.
+     최종 JPG 와 같은 이름 RAW 를 함께 넣는다 (runJob 과 같은 규칙). 작아서 한 번에 끝나지만, 드롭박스가 오래 걸리면
+     queued 로 돌려 10분 뒤 재시도가 다시 부른다 — 이미 들어간 것은 충돌로 세어 두 번 넣지 않는다.
+     ⚠ 원본은 그 예약 공유 폴더에서만, 넣는 곳은 자동셀렉 아래 셀렉 폴더의 「추가N」 만 */
+  const ADD_DEST = /^\/(__연동시험__\/)?[0-9]{4} 자동셀렉\/[^/]+\/추가[0-9]+$/;
+  function addInfoText(x, missing) {
+    const mode = { pages: '앨범 페이지도 추가', swap: '이미 보정한 사진과 바꾸기 (앨범 장수 그대로)', none: '앨범에 안 넣음 (보정만)' }[x.album_mode] || '-';
+    const lines = [
+      '온더브라이드 보정 뒤 사진 추가·교체 (' + x.seq + '번째 요청)',
+      '접수: ' + (x.created_at || ''),
+      '장수: ' + x.n + '장 · 금액 ' + Number(x.cost || 0).toLocaleString('ko-KR') + '원 (입금 확인 뒤 작업)',
+      '앨범: ' + mode,
+      ...(x.album_mode === 'swap' && (x.swap_out || []).length ? ['앨범에서 뺄 보정본: ' + x.swap_out.join(', ')] : []),
+      '',
+      '새로 고른 사진',
+      ...(x.files || []).map((p) => nameOf(p)),
+    ];
+    if (missing.length) lines.push('', '못 찾은 파일', ...missing);
+    return BOM + lines.join('\r\n') + '\r\n';
+  }
+  async function runAdd(round) {
+    const x = await rpc('svc_rt_add_start', { p_round: round });
+    if (!x || !x.ok) return { skipped: (x && x.why) || 'none' };
+    const deadline = Date.now() + budgetMs;
+    const done = (ok, o) => rpc('svc_rt_add_done', { p_round: round, p_ok: ok, p_dest: o.dest || null, p_missing: o.missing || [], p_err: o.err || null });
+    try {
+      if (!x.token) throw new Error('no_token');
+      if (!/^\/온더브라이드 백업\//.test(x.root)) throw new Error('bad_root');
+      if (!ADD_DEST.test(x.dest)) throw new Error('bad_dest');
+      const all = (await listAllIn(x.token, x.root, true)) || [];
+      const pre = x.root.length + 1;
+      const files = all.filter((e) => e['.tag'] === 'file').map((e) => e.path_display.slice(pre));
+      const jpgSet = new Map(files.filter((p) => JPGX.test(p)).map((p) => [norm(p), p]));
+      const raws = new Map();
+      for (const p of files) if (RAWX.test(p)) { const k = baseOf(nameOf(p)); if (!raws.has(k)) raws.set(k, []); raws.get(k).push(p); }
+      const want = [];
+      const missing = [];
+      for (const rel of x.files || []) {
+        const jp = jpgSet.get(norm(rel));
+        if (!jp) { missing.push(nameOf(rel)); continue; }
+        want.push(jp);
+        const rw = rawFor(jp, raws);
+        if (rw) want.push(rw); else missing.push(nameOf(jp).replace(/\.[^.]+$/, '') + ' (RAW)');
+      }
+      // 정보 글 먼저 — 폴더도 이것으로 생긴다
+      await upload(x.token, x.dest + '/추가정보.txt', addInfoText(x, missing));
+      const toCopy = want.map((p) => ({ from_path: x.root + '/' + p, to_path: x.dest + '/' + nameOf(p) }));
+      const c1 = await batchMove(x.token, 'files/copy_batch_v2', toCopy, deadline, false);
+      if (c1.pending) { await done(false, { err: 'pending' }); return { pending: true }; }
+      if (c1.bad) {
+        missing.push(`복사 안 된 파일 ${c1.bad}개`);
+        await upload(x.token, x.dest + '/추가정보.txt', addInfoText(x, missing));
+      }
+      await done(true, { dest: x.dest, missing });
+      return { dest: x.dest, copied: c1.ok, missing: missing.length };
+    } catch (e) {
+      const err = String((e && e.message) || e).slice(0, 200);
+      console.error('select-photos add', err);
+      await done(false, { err }).catch(() => {});
+      return { error: err };
+    }
+  }
+
+  // 보정본 폴더 공유 링크 (신부 「보정본 모두 받기」) — 있으면 그것, 없으면 만든다. dl=1 이면 통째로 묶여 내려온다
+  async function folderLink(token, path) {
+    const r = await dbx(token, 'sharing/create_shared_link_with_settings', { path, settings: { access: 'viewer', allow_download: true } });
+    let url = r.ok && r.j ? r.j.url : null;
+    if (!url && r.j && /shared_link_already_exists/.test(JSON.stringify(r.j))) {
+      url = (r.j.error && r.j.error.shared_link_already_exists && r.j.error.shared_link_already_exists.metadata
+        && r.j.error.shared_link_already_exists.metadata.url) || null;
+      if (!url) {
+        const l = await dbx(token, 'sharing/list_shared_links', { path, direct_only: true });
+        url = l.ok && l.j && l.j.links && l.j.links[0] ? l.j.links[0].url : null;
+      }
+    }
+    if (!url) return null;
+    return url.replace(/([?&])dl=0/, '$1dl=1') + (/[?&]dl=/.test(url) ? '' : (url.includes('?') ? '&' : '?') + 'dl=1');
+  }
+
   return async (req) => {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (req.method === 'POST') {
@@ -291,7 +371,9 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
       const body = await req.json().catch(() => ({}));
       const b0 = String(body.b || '');
       if (!UUID.test(b0)) return json({ error: 'bad' }, 400, NOSTORE);
-      const work = runJob(b0);
+      const rd = body.round == null ? null : Number(body.round);
+      if (rd != null && !(Number.isInteger(rd) && rd > 0)) return json({ error: 'bad' }, 400, NOSTORE);
+      const work = rd != null ? runAdd(rd) : runJob(b0);
       // 엣지에서는 바로 답하고 뒤에서 마저 한다 (DB 의 pg_net 이 오래 안 기다린다)
       if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) { EdgeRuntime.waitUntil(work); return json({ accepted: true }, 202, NOSTORE); }
       return json(await work, 200, NOSTORE);
@@ -320,6 +402,46 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
           if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(later);
         }
         return json({ v: x.ver || String(Date.parse(x.listed_at)), n: x.n, chunk: CHUNK, files: x.paths || [] }, 200, NOSTORE);
+      }
+
+      // ⓪ 보정본 (관리자가 「신부에게 보내기」를 누른 뒤에만) — rt=list 목록 · rt=1&i= 썸네일 · rtbig= 크게 · rtzip=1 모두 받기 링크
+      const rtq = u.searchParams.get('rt');
+      const rtbig = u.searchParams.get('rtbig');
+      if (rtq != null || rtbig != null || u.searchParams.has('rtzip')) {
+        if (rtq === 'list' || u.searchParams.has('rtzip')) {
+          const x = await rpc('svc_rt_ctx', { p_booking_id: b, p_from: 0, p_n: 2000 });
+          if (!x || !x.ok) return json({ state: (x && x.state) || 'none' }, 403, NOSTORE);
+          if (rtq === 'list') return json({ v: x.ver, n: x.n, files: x.paths || [] }, 200, NOSTORE);
+          if (!x.token) return busy(30);
+          const link = await folderLink(x.token, x.dir);
+          return link ? json({ url: link }, 200, NOSTORE) : json({ error: 'link' }, 502, NOSTORE);
+        }
+        let args;
+        if (rtbig != null) {
+          const n = Number(rtbig);
+          if (!Number.isInteger(n) || n < 0) return json({ error: 'bad' }, 400, NOSTORE);
+          args = { p_booking_id: b, p_idx: [n] };
+        } else {
+          const idx = (u.searchParams.get('i') || '').split(',').map(Number);
+          if (!idx.length || idx.length > CHUNK || !idx.every((n) => Number.isInteger(n) && n >= 0)) return json({ error: 'bad' }, 400, NOSTORE);
+          args = { p_booking_id: b, p_idx: idx };
+        }
+        const x = await rpc('svc_rt_ctx', args);
+        if (!x || !x.ok) return json({ state: (x && x.state) || 'none' }, 403, NOSTORE);
+        if (!x.token) return busy(30);
+        const v = u.searchParams.get('v') || '';
+        if (v && v !== String(x.ver)) return json({ error: 'list_changed' }, 409, NOSTORE);
+        const paths = (x.paths || []).filter(Boolean);
+        if (!paths.length) return json({ error: 'none' }, 404, NOSTORE);
+        if (rtbig != null) {
+          const t = await thumbs(x.token, x.dir, [paths[0]], u.searchParams.get('sz') === 'm' ? MID_SIZE : BIG_SIZE);
+          if (t.err) return t.err === 429 ? busy(t.retry) : json({ error: 'dbx', status: t.err }, 502, NOSTORE);
+          if (!t.items[0]) return json({ error: 'thumb' }, 502, NOSTORE);
+          return new Response(b64bytes(t.items[0]), { status: 200, headers: { 'Content-Type': 'image/jpeg', ...CORS, ...KEEP } });
+        }
+        const t = await thumbs(x.token, x.dir, paths, GRID_SIZE);
+        if (t.err) return t.err === 429 ? busy(t.retry) : json({ error: 'dbx', status: t.err }, 502, NOSTORE);
+        return json({ items: t.items }, 200, t.items.every(Boolean) ? KEEP : { 'Cache-Control': 'private, max-age=60' });
       }
 
       // ② 썸네일 — c=묶음 번호(0부터, CHUNK 장씩) 또는 i=번호들(쉼표, CHUNK 장까지)

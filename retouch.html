@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>온더브라이드 · 보정본 확인</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <!-- 글꼴 Pretendard (OFL) — 디자인 3번 (대표 3692). 쓰는 글자만 조각으로 받는다 -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="select.css?v=0d353528a7" />
+  <link rel="stylesheet" href="retouch.css?v=1adf35eb3c" />
+</head>
+<body>
+  <!-- 보정본 확인 (2026-12-18, 대표 3616·3669) — 관리자가 「신부에게 보내기」를 누르면 열린다. /retouch?b=<예약 id>
+       사진마다 수정 요청을 적어 보내고, 사진 추가·교체를 하고, 끝나면 「최종 승인」. 사진은 엣지 함수 select-photos 가 드롭박스에서 그때 받아 준다 -->
+  <header class="sl-header">
+    <a class="sl-back" id="backLink" href="portal">내 예약</a>
+    <img src="assets/logo-black.png" alt="온더브라이드" class="sl-logo" />
+  </header>
+
+  <main class="sl-wrap">
+    <section class="sl-card sl-msg" id="msgCard">
+      <p id="msgText">불러오는 중입니다…</p>
+    </section>
+
+    <section class="rt-intro" id="introCard" hidden>
+      <h1 class="rt-title">보정본 확인</h1>
+      <p class="rt-lead" id="leadText"></p>
+      <div class="rt-status" id="statusBox"></div>
+      <div class="rt-acts" id="actsBox"></div>
+      <div class="rt-rounds" id="roundsBox"></div>
+      <p class="sl-admin" id="adminNote" hidden>관리자 보기 — 아무것도 바꾸지 않아요</p>
+    </section>
+  </main>
+
+  <div class="sl-gridwrap">
+    <div class="sl-grid" id="grid"></div>
+  </div>
+
+  <!-- 적어 둔 수정 요청 보내기 — 적은 것이 있을 때만 -->
+  <div class="rt-dock" id="dock" hidden>
+    <span class="rt-dock-n" id="dockN"></span>
+    <button type="button" class="rt-dock-go" id="reviseBtn">수정 요청 보내기</button>
+  </div>
+
+  <!-- 크게 보기 + 이 사진 수정 요청 -->
+  <div class="sl-view" id="viewer" hidden role="dialog" aria-modal="true" aria-label="보정본 크게 보기">
+    <div class="sl-view-top">
+      <span class="sl-view-pos" id="vPos"></span>
+      <button type="button" class="sl-view-x" id="vClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="sl-view-stage" id="vStage">
+      <img id="vImg" alt="" />
+      <span class="sl-view-load" id="vLoad" hidden>불러오는 중…</span>
+    </div>
+    <button type="button" class="sl-view-nav prev" id="vPrev" aria-label="이전 사진">‹</button>
+    <button type="button" class="sl-view-nav next" id="vNext" aria-label="다음 사진">›</button>
+    <div class="sl-view-bot rt-view-bot">
+      <span class="sl-view-name" id="vName"></span>
+      <div class="rt-past" id="vPast"></div>
+      <label class="rt-note" id="vNoteWrap">
+        <span>이 사진 수정 요청</span>
+        <textarea id="vNote" rows="2" maxlength="500" placeholder="예: 얼굴을 조금 더 밝게 해 주세요"></textarea>
+        <small id="vNoteSaved"></small>
+      </label>
+    </div>
+  </div>
+
+  <!-- 최종 승인 -->
+  <div class="sl-sheet-bg" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sl-sheet">
+      <div class="sl-sheet-head">
+        <h2 id="sheetTitle">최종 승인</h2>
+        <button type="button" class="sl-view-x dark" id="sheetClose" aria-label="닫기">✕</button>
+      </div>
+      <p class="rt-warn-big" id="delWarn"></p>
+      <div id="shipBox" hidden>
+        <h3 class="sl-sheet-h">앨범 받으실 곳 <small>(꼭 적어 주세요)</small></h3>
+        <label class="rt-field"><span>받는 분</span><input type="text" id="shipName" maxlength="40" autocomplete="name" /></label>
+        <label class="rt-field"><span>연락처</span><input type="tel" id="shipPhone" maxlength="20" autocomplete="tel" inputmode="tel" /></label>
+        <label class="rt-field"><span>주소</span><textarea id="shipAddr" rows="2" maxlength="200" autocomplete="street-address"></textarea></label>
+      </div>
+      <label class="rt-agree"><input type="checkbox" id="agreeBox" /><span>승인하면 더는 수정할 수 없고, <b id="agreeDate"></b>에 원본·보정본이 삭제되는 것을 확인했어요.</span></label>
+      <button type="button" class="sl-submit" id="approveBtn" disabled>최종 승인하기</button>
+    </div>
+  </div>
+
+  <div class="sl-toast" id="toast" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="retouch.js?v=be7bf56f2c"></script>
+</body>
+</html>
