@@ -22,6 +22,9 @@
   const params = new URLSearchParams(location.search);
   const bid = params.get('b') || '';
   const readOnly = params.get('adm') === '1';
+  // 새로고침해도 처음 연 것처럼 맨 위에서 — 브라우저가 전에 보던 높이로 데려가지 않게 (12/19 대표 3781 «새로고침하면 바로 위로 안가고 썸네일부터»).
+  // 고르는 중이던 분은 restorePos() 가 「지난번 보시던 곳부터」를 따로 해 준다 (알림 글과 함께)
+  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch { /* 그만 */ }
   const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const BASE = 40;
   // 추가 비용 입금 계좌 (셀렉 안내 페이지·가격 안내와 같은 것)
@@ -157,7 +160,8 @@
     bind();
     restorePos();
     watch();
-    if (info.state === 'done' && !addMode) setView('cart');
+    // 접수한 화면은 「고른 사진」 칸으로 연다 — 열 때는 맨 위 그대로 (탭을 눌러 바꿀 때만 사진 첫 줄로, 대표 3781)
+    if (info.state === 'done' && !addMode) setView('cart', true);
   }
 
   function renderIntro() {
@@ -464,7 +468,7 @@
   }
 
   let allPos = 0;
-  function setView(v) {
+  function setView(v, stay) {   // stay — 처음 열 때: 칸만 바꾸고 화면 높이는 그대로(맨 위)
     if (view === v) return;
     if (view === 'all') allPos = window.scrollY;
     view = v;
@@ -479,7 +483,7 @@
     $('cartHint').hidden = true;
     if (v !== 'all') {
       renderPicks();
-      window.scrollTo(0, $('introCard').offsetTop + $('introCard').offsetHeight);
+      if (!stay) window.scrollTo(0, $('introCard').offsetTop + $('introCard').offsetHeight);
     } else {
       $('pickGrid').innerHTML = '';
       if (allPos) window.scrollTo(0, allPos);
