@@ -9,7 +9,7 @@
   <!-- 글꼴 Pretendard (OFL) — 디자인 3번 (대표 3692). 쓰는 글자만 조각으로 받는다 -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="select.css?v=2b2f9eea8c" />
+  <link rel="stylesheet" href="select.css?v=18b7578bf4" />
 </head>
 <body>
   <!-- 웹 셀렉 (2026-12-17, 대표 3535·3538) — 내 예약 확인 → 「사진 셀렉하기」 로 들어온다. /select?b=<예약 id>
@@ -57,6 +57,8 @@
       <button type="button" class="sl-tab on" id="tabAll" data-v="all" role="tab" aria-selected="true">전체<span id="nAll">0</span></button>
       <button type="button" class="sl-tab" id="tabCart" data-v="cart" role="tab" aria-selected="false">고른 사진<span id="nCart">0 / 40</span></button>
     </div>
+    <!-- 접수 수정하기 — 사진 위 줄 오른쪽 (대표 3762 «접수수정하기버튼은 사진 썸네일 위 오른쪽에») -->
+    <button type="button" class="sl-edit sl-bar-edit" id="editBtn" hidden>접수 수정하기</button>
   </div>
 
   <div class="sl-gridwrap">
@@ -119,6 +121,6 @@
   <div class="sl-toast" id="toast" hidden></div>
 
   <script src="config.js"></script>
-  <script src="select.js?v=b6363b2a97"></script>
+  <script src="select.js?v=5e27ab8f1d"></script>
 </body>
 </html>

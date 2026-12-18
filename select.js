@@ -174,6 +174,9 @@
     }
     const rows = [];
     const done = $('doneBox');
+    // 접수 수정하기 — 금액 상자 맨 아래가 아니라 사진 위 줄 오른쪽에 (대표 3762)
+    const canReopen = info.state === 'done' && info.can_edit && !readOnly && !(info.rt && info.rt.status !== 'wait');
+    if ($('editBtn')) $('editBtn').hidden = !canReopen;   // 옛 select.html 이 남아 있어도 멈추지 않게
     if (info.state === 'done') {
       done.hidden = false;
       // 접수한 뒤에도 「체크하고 접수해 주세요」가 남아 있었다 (3702) — 고치는 중(접수 수정하기)은 새로 열려 원래 글로 돌아간다
@@ -186,9 +189,7 @@
           ? `<p class="sl-eta"><b>보정본이 도착했어요</b></p><a class="sl-edit sl-rt-go" href="retouch?b=${encodeURIComponent(bid)}${readOnly ? '&adm=1' : ''}">보정본 확인하기</a>`
           : `<p class="sl-eta">${info.rt && info.rt.status === 'working' ? '<b>지금 보정 작업 중이에요</b> · ' : ''}보정 마무리 예상 <b>${eta(info.submitted_at)}</b> 무렵</p>`)
         + (cd.total > 0 ? payHtml(cd, true) : '')
-        + (info.can_edit && !readOnly && !(info.rt && info.rt.status !== 'wait')
-          ? '<button type="button" class="sl-edit" id="editBtn">접수 수정하기</button>'
-          : (readOnly || (info.rt && info.rt.status !== 'wait') ? '' : '<small>셀렉 기한이 지나 이제는 바꿀 수 없어요.</small>'));
+        + (canReopen || readOnly || (info.rt && info.rt.status !== 'wait') ? '' : '<small>셀렉 기한이 지나 이제는 바꿀 수 없어요.</small>');
     } else if (Number(info.submit_n) > 0) {
       done.hidden = false;
       done.className = 'sl-done editing';

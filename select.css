@@ -108,6 +108,9 @@ body.has-foot { --foot: 68px; }
 #tabCart span { color: var(--accent-ink); }
 #tabCart.full span { color: var(--ok); }
 #tabCart.over span { color: var(--ink); }
+/* 접수 수정하기 — 사진 위 줄 오른쪽 (대표 3762 «접수수정하기버튼은 사진 썸네일 위 오른쪽에») */
+.sl-bar-edit { margin: 0 0 0 auto; flex-shrink: 0; font-size: .82rem; padding: 7px 14px; white-space: nowrap; }
+.sl-bar-edit:disabled { opacity: .5; }
 
 /* 아래 붙는 줄 — 고른 수 · 진행 막대 · 접수 (시안 3번: 엄지로 누르기 좋게) */
 .sl-foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; gap: 14px;
