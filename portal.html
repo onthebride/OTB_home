@@ -6,10 +6,9 @@
   <title>온더브라이드 · 내 예약 확인</title>
   <meta name="robots" content="noindex" />
   <link rel="icon" type="image/png" href="assets/favicon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="portal.css?v=5480219f79" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="portal.css?v=482eecf974" />
 </head>
 <body>
   <header class="pt-header">
@@ -20,7 +19,7 @@
     <!-- 잘못된 접근 -->
     <section class="pt-card pt-msg" id="errCard" hidden>
       <h1>예약 링크를 확인해 주세요</h1>
-      <p>카카오톡으로 보내드린 <b>내 예약 확인 링크</b>를 통해 접속해 주세요.<br>문제가 계속되면 채팅으로 문의 부탁드립니다 🤍</p>
+      <p>카카오톡으로 보내드린 <b>내 예약 확인 링크</b>를 통해 접속해 주세요.<br>문제가 계속되면 채팅으로 문의 부탁드립니다.</p>
     </section>
 
     <!-- 로딩 -->
@@ -32,20 +31,19 @@
     <div id="portalMain" hidden>
       <!-- 인사 -->
       <section class="pt-intro">
-        <p class="pt-eyebrow">ONTHEBRIDE</p>
         <h1 class="pt-title">내 예약 확인</h1>
         <p class="pt-greet" id="greet"></p>
       </section>
 
       <!-- 예약 정보 -->
       <section class="pt-card">
-        <h2 class="pt-h">📋 예약 정보</h2>
+        <h2 class="pt-h">예약 정보</h2>
         <dl class="pt-info" id="infoList"></dl>
       </section>
 
       <!-- 상품 / 옵션 -->
       <section class="pt-card">
-        <h2 class="pt-h">🎁 신청 상품 · 옵션</h2>
+        <h2 class="pt-h">신청 상품 · 옵션</h2>
         <div id="productBox"></div>
         <div id="optionsWrap"></div>
         <div class="pt-amounts" id="amountBox"></div>
@@ -53,46 +51,46 @@
 
       <!-- 계좌 안내 -->
       <section class="pt-card">
-        <h2 class="pt-h">🏦 입금 계좌 안내</h2>
+        <h2 class="pt-h">입금 계좌</h2>
         <div class="pt-account" id="accountBox"></div>
-        <p class="pt-note">계약금 입금이 확인되면 예약이 확정됩니다.<br />입금자명이 예약자와 다를 경우 채팅으로 알려주세요 🤍</p>
+        <p class="pt-note">계약금 입금이 확인되면 예약이 확정됩니다.<br />입금자명이 예약자와 다를 경우 채팅으로 알려주세요.</p>
       </section>
 
       <!-- 계약사항 받기 (대표 2026-12-13 «그 신부 페이지 에서 계약사항 다운받기 넣자») — 예약 내용 + 규정 전문을 PDF 로.
            취소된 예약에는 안 보인다 (portal.js) -->
       <section class="pt-card" id="contractCard">
-        <h2 class="pt-h">📄 계약사항</h2>
+        <h2 class="pt-h">계약사항</h2>
         <p class="pt-sub">예약 내용과 규정을 한 파일(PDF)로 받아 두실 수 있어요.</p>
         <a class="pt-btn ghost full" id="contractBtn" href="#">계약사항 받기</a>
       </section>
 
       <!-- 진행 안내 -->
       <section class="pt-card">
-        <h2 class="pt-h">🗓️ 앞으로 진행 안내</h2>
+        <h2 class="pt-h">앞으로 진행</h2>
         <ol class="pt-steps" id="stepsBox"></ol>
       </section>
 
       <!-- 설문 -->
       <section class="pt-card">
-        <h2 class="pt-h">📝 예식 전 설문</h2>
+        <h2 class="pt-h">예식 전 설문</h2>
         <p class="pt-sub" id="surveyDesc">촬영 전 꼭 필요한 내용을 미리 알려주세요.<br />정성껏 준비하겠습니다.</p>
         <a class="pt-btn" id="surveyBtn" href="#">설문 작성하기</a>
       </section>
 
       <!-- 원본파일 다운로드 -->
       <section class="pt-card" id="downloadCard">
-        <h2 class="pt-h">📁 원본파일 다운로드</h2>
+        <h2 class="pt-h">원본파일 다운로드</h2>
         <div id="downloadBox"></div>
       </section>
 
       <!-- 이벤트 -->
       <section class="pt-card">
-        <h2 class="pt-h">🎉 진행 중인 이벤트</h2>
+        <h2 class="pt-h">진행 중인 이벤트</h2>
         <p class="pt-sub">짝꿍 · 후기 이벤트에 참여하시면 <b>1만원 할인 또는 앨범 1권</b>이 추가돼요.<br />(짝꿍은 두 분까지 · 후기는 1회, 최대 앨범 3권)</p>
 
         <!-- 짝꿍 -->
         <div class="pt-event" id="buddyBox">
-          <div class="pt-event-head"><span class="pt-event-no">01</span><h3>짝꿍 이벤트</h3></div>
+          <div class="pt-event-head"><h3>짝꿍 이벤트</h3></div>
           <p class="pt-event-desc">아직 예식이 끝나지 않은 예비 신랑신부님과 짝꿍을 맺어보세요!<br /><b>두 분까지</b> 맺으실 수 있고, 한 분마다 혜택이 하나씩 추가돼요.<br />두 분과 맺으시려면 그중 한 분은 <b>예약하신 지 일주일 이내</b>인 신규 예약 고객이어야 해요. 순서는 상관없으니 신규 고객과 먼저 신청하셔도 돼요.</p>
           <div id="buddyBody"></div>
           <p class="pt-note">※ 한쪽이 예약을 취소하면 짝꿍 혜택은 양쪽 모두 해제돼요.</p>
@@ -100,7 +98,7 @@
 
         <!-- 후기 -->
         <div class="pt-event" id="reviewBox">
-          <div class="pt-event-head"><span class="pt-event-no">02</span><h3>후기 이벤트</h3></div>
+          <div class="pt-event-head"><h3>후기 이벤트</h3></div>
           <p class="pt-event-desc">계약후기·촬영후기를 블로그/웨딩카페/SNS에 올리고 링크를 등록해 주세요!</p>
           <!-- 제목 부탁은 renderReview 가 그린다 — 신부님 예식장 이름을 그대로 넣어
                보여드리려면 자료가 와야 한다 (대표 2026-09-06) -->
@@ -109,8 +107,8 @@
       </section>
 
       <section class="pt-card pt-contact">
-        <h2 class="pt-h">💬 문의하기</h2>
-        <p class="pt-sub">궁금한 점은 언제든 카카오톡 채널로 편하게 문의 주세요 😊</p>
+        <h2 class="pt-h">문의하기</h2>
+        <p class="pt-sub">궁금한 점은 언제든 카카오톡 채널로 편하게 문의 주세요.</p>
         <a class="pt-kakao" href="http://pf.kakao.com/_pxeNAn/chat" target="_blank" rel="noopener">카카오톡 채널 문의</a>
       </section>
 
@@ -122,6 +120,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="portal.js?v=f35d9bbad4"></script>
+  <script src="portal.js?v=2a60b5d8b9"></script>
 </body>
 </html>

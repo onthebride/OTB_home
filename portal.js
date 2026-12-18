@@ -154,7 +154,7 @@ function render() {
     const no = typeN[r.type] > 1 ? ' ' + typeSeen[r.type] : '';
     const nm = `${esc(r.type)} 이벤트${no} ${isDc ? '할인' : '앨범 1권'}`;
     const price = isDc ? '−1만원' : '무료';
-    return `<div class="pt-opt-row"><div class="pt-opt-info"><span class="nm">🎉 ${nm}</span></div><span class="pt-opt-price ${isDc ? 'minus' : 'free'}">${price}</span></div>`;
+    return `<div class="pt-opt-row"><div class="pt-opt-info"><span class="nm">${nm}</span></div><span class="pt-opt-price ${isDc ? 'minus' : 'free'}">${price}</span></div>`;
   }).join('');
   $('optionsWrap').innerHTML =
     (options.length ? `<div class="pt-optgroup-label">추가 옵션</div>${optRows}` : '') +
@@ -209,7 +209,7 @@ function render() {
     surveyBtn.classList.add('locked');
     surveyBtn.removeAttribute('href');
   } else if (info.survey_done) {
-    $('surveyDesc').innerHTML = '설문을 작성해 주셔서 감사합니다 🤍 내용은 언제든 수정할 수 있어요.';
+    $('surveyDesc').innerHTML = '설문을 작성해 주셔서 감사합니다. 내용은 언제든 수정할 수 있어요.';
     surveyBtn.textContent = '설문 수정하기';
     surveyBtn.classList.add('ghost');
   }
@@ -228,7 +228,7 @@ async function pickToRetouch() {
     if (!rt || !a) return;
     if (['sent', 'approved', 'shipped'].includes(rt.status)) {
       a.href = 'retouch?b=' + encodeURIComponent(bookingId || '');
-      a.textContent = '🤍 보정본 확인하기';
+      a.textContent = '보정본 확인하기';
       if (p) p.innerHTML = rt.status === 'sent' ? '보정본이 도착했어요. 확인하시고 고칠 곳이 있으면 사진마다 적어 주세요.' : '최종 승인을 마쳤어요. 삭제되기 전에 꼭 받아 두세요.';
     } else if (rt.status === 'working' && p) {
       p.innerHTML = '지금 <b>보정 작업 중</b>이에요. 끝나면 알려 드릴게요.';
@@ -239,22 +239,30 @@ async function pickToRetouch() {
 /* ===== 원본파일 다운로드 (잔금 입금 확인 시 활성화) ===== */
 function renderDownload() {
   const box = $('downloadBox');
-  const notes = `<ul class="pt-dl-notes">
+  // 웹 셀렉 (2026-12-17 대표 3538 «내 예약하기를 통해 셀렉하기 링크를 들어가면 미리보기 썸네일») — 받지 않고 여기서 바로 고른다.
+  // 2027 예식부터만 (대표 3619 «26년은 이미 지금처럼 안내가 다 갔으니까 27년도 신부부터») — 26년 신부님은 셀렉 안내 그대로
+  const web = String(info.wedding_date || '') >= '2027-01-01';
+  // 원본 링크·삭제 안내 — 2027 예식은 새 규칙 (12/18 대표 3712 «셀렉 기한 6개월» · 3714 «6개월이 지나도 작업이 끝난 게 아니면
+  // 원본은 지우면 안 돼 / 그냥 링크만 지우는 거야» · 3721 «바꿔줘»). 2026 예식은 이미 나간 안내 그대로
+  const notes = web
+    ? `<ul class="pt-dl-notes">
+    <li>링크는 보내 드린 날부터 <b>6개월</b> 동안 유지됩니다.</li>
+    <li>다운로드가 어려우시면 USB 구매로 받으실 수 있습니다. (10만원)</li>
+    <li>원본과 보정본은 <b>최종 승인 2주 뒤</b> 서버에서 삭제됩니다.<br />6개월 내에는 작업이 끝나기 전에는 삭제하지 않습니다.</li>
+  </ul>`
+    : `<ul class="pt-dl-notes">
     <li>링크는 <b>3개월</b> 동안 유지됩니다.</li>
     <li>다운로드가 어려우시면 USB 구매로 받으실 수 있습니다. (10만원)</li>
     <li>원본은 작업 여부와 상관없이 <b>14개월 이후</b> 사전 안내 없이 서버에서 삭제됩니다.</li>
   </ul>`;
-  const selectLink = `<a class="pt-btn ghost full" href="select-guide?b=${esc(bookingId || '')}" style="margin-top:10px">📖 셀렉 안내 보기</a>`;
-  // 웹 셀렉 (2026-12-17 대표 3538 «내 예약하기를 통해 셀렉하기 링크를 들어가면 미리보기 썸네일») — 받지 않고 여기서 바로 고른다.
-  // 2027 예식부터만 (대표 3619 «26년은 이미 지금처럼 안내가 다 갔으니까 27년도 신부부터») — 26년 신부님은 셀렉 안내 그대로
-  const web = String(info.wedding_date || '') >= '2027-01-01';
+  const selectLink = `<a class="pt-btn ghost full" href="select-guide?b=${esc(bookingId || '')}" style="margin-top:10px">셀렉 안내 보기</a>`;
   const pickLink = web ? `<p class="pt-sub" id="pickNote" style="margin:16px 0 8px">셀렉은 사진을 받지 않고 <b>여기서 바로</b> 하실 수 있어요.</p>
-      <a class="pt-btn gold full" id="pickBtn" href="select?b=${esc(bookingId || '')}">💗 사진 셀렉하기</a>` : '';
+      <a class="pt-btn gold full" id="pickBtn" href="select?b=${esc(bookingId || '')}">사진 셀렉하기</a>` : '';
   const ready = !!(info.download_ready && info.download_link);
   if (ready) {
     box.innerHTML = `
-      <p class="pt-sub">촬영본 원본파일이 준비됐어요! 🤍<br />PC에서 받으시려면 아래 링크를 복사해 PC 브라우저에 붙여넣어 주세요.</p>
-      <a class="pt-btn full" href="${esc(info.download_link)}" target="_blank" rel="noopener">원본파일 다운로드</a>
+      <p class="pt-sub">촬영본 원본파일이 준비됐어요.<br />PC에서 받으시려면 아래 링크를 복사해 PC 브라우저에 붙여넣어 주세요.</p>
+      <a class="pt-btn ${web ? 'ghost ' : ''}full" href="${esc(info.download_link)}" target="_blank" rel="noopener">원본파일 다운로드</a>
       <div class="pt-dl-url">
         <input type="text" class="pt-dl-urlinput" readonly value="${esc(info.download_link)}" />
         <button type="button" class="pt-dl-copy" id="dlCopyBtn">복사</button>
@@ -270,11 +278,9 @@ function renderDownload() {
     });
   } else if (info.balance_paid) {
     box.innerHTML = `<div class="pt-locked">
-      <span class="pt-lock-ico">🎞️</span>
       <p>촬영 후 원본이 준비되면<br>이곳에서 바로 받으실 수 있어요.</p></div>`;
   } else {
     box.innerHTML = `<div class="pt-locked">
-      <span class="pt-lock-ico">🔒</span>
       <p><b>잔금 입금이 확인되면</b> 원본 다운로드가 열려요.</p></div>`;
   }
   // 링크 올라오면 다운로드 박스를 최상단으로
@@ -338,7 +344,7 @@ function buddyItemHtml(b, i) {
     return `<div class="pt-state wait"><b>${who}</b>님과 짝꿍 매칭 완료! <b>관리자 승인</b>을 기다리고 있어요.</div>${rewardRow}${buddyCancelHtml(i, '짝꿍 취소')}`;
   }
   // approved — 관리자가 직접 넣은 짝꿍은 상대 이름이 없다
-  return `<div class="pt-state good">🎉 ${b.partner_name ? `<b>${who}</b>님과 ` : ''}짝꿍 이벤트 참여 완료!</div>${rewardRow}`;
+  return `<div class="pt-state good">${b.partner_name ? `<b>${who}</b>님과 ` : ''}짝꿍 이벤트 참여 완료!</div>${rewardRow}`;
 }
 
 function buddyFormHtml() {
@@ -366,7 +372,7 @@ function renderBuddy() {
   // 이 손님이 아직 새 예약 고객이면 그 마지막 날을 미리 — 짝꿍이 이미 한 분 있는 분과는 이 날까지만 맺을 수 있다
   const until = room && info.buddy_new_until;
   const newLine = until
-    ? `<p class="pt-buddy-new">📅 회원님은 <b>${esc(buddyDay(until))}</b>까지 신규 예약 고객이에요.<br>이 날까지 신청하시면 짝꿍이 이미 한 분 있는 분과도 맺으실 수 있어요.</p>`
+    ? `<p class="pt-buddy-new">회원님은 <b>${esc(buddyDay(until))}</b>까지 신규 예약 고객이에요.<br>이 날까지 신청하시면 짝꿍이 이미 한 분 있는 분과도 맺으실 수 있어요.</p>`
     : '';
   // 두 번째 등록 칸 위 — 이미 맺은 분이 맺을 때 새 예약 고객이었으면 이번 분은 아니어도 된다 (순서 안 봄)
   const cond = list[0] && list[0].partner_new
@@ -449,7 +455,7 @@ function renderReview() {
   const r = info.review;
   const box = $('reviewBody');
   if (r && r.status === 'approved') {
-    box.innerHTML = `<div class="pt-state good">🎉 후기 이벤트 참여 완료!</div>
+    box.innerHTML = `<div class="pt-state good">후기 이벤트 참여 완료!</div>
       <div class="pt-reward-row"><span class="pt-reward-lbl">내 혜택</span>${rewardSelect('rv_reward_sel', r.reward)}</div>`;
     $('rv_reward_sel').addEventListener('change', () => setReviewReward($('rv_reward_sel').value));
     return;
