@@ -2123,7 +2123,7 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
    ⚠ 글꼴(--sans)·흰 바탕(body)·머리(.dash-head)·탭 띠(.dash-tabwrap) 는 파일 앞쪽 제자리에서 고쳤다 — 같은 고르개를 두 번 쓰지 않는다.
    미리보기: .backups/shots/admin_home/shot.mjs (가짜 로그인·가짜 자료, 서버에 한 줄도 안 감)
    ⚠ 글·단추·손잡이(class·id)는 하나도 안 바꾼다 — 모양만 */
-.dash-head, .dash-tabwrap, #reminderBar, #unasgBar, #tab-dashboard, #tab-stats, #tab-calendar, #tab-people, #tab-select {
+.dash-head, .dash-tabwrap, #reminderBar, #unasgBar, #tab-dashboard, #tab-stats, #tab-calendar, #tab-people, #tab-select, #tab-album {
   --ink: #18181b; --ink-soft: #71717a; --cream: #fff; --paper: #fff;
   --line: #ececec; --gold: #18181b; --gold-deep: #18181b;
   --rule: #a1a1aa; --edge: #d4d4d8; --panel: #f4f4f5; --red: #d70015; --ok: #15803d;
@@ -2561,3 +2561,67 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-select .sel-log-row { padding: 10px 0; }
 #tab-select .sel-log-row.odd { background: none; }
 #tab-select .sel-log-row.odd .sel-log-n, #tab-select .sel-log-row .sel-log-n em { color: var(--red); }
+
+/* ===== 디자인 3 — 발주 탭 =====
+   12/19 대표 3884 «다음 발주 탭 작업». 홈·통계·캘린더·작가·보정과 같은 결.
+   색 변수는 위 「디자인 3 — 관리자 홈」 색 묶음에 #tab-album 을 더했다. 제목 앞 이모지는 admin.html 에서 뺐다.
+   미결제 줄은 분홍 바탕 대신 왼쪽 빨간 세로줄 (홈 목록과 같다) — 모양만, 저장·결제 체크·삭제 그대로 */
+#tab-album { padding: 0 4px; }
+
+/* 칸 — 상자 없이 칸 사이 진한 선. 맨 위 칸은 탭줄 바로 아래라 선을 안 긋는다 */
+#tab-album .dash-card { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 22px 0 18px; box-shadow: none; margin-bottom: 0; }
+#tab-album > .dash-card:first-child { border-top: 0; padding-top: 8px; }
+#tab-album .dash-card-head { margin-bottom: 12px; }
+#tab-album .dash-card-head h3 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
+#tab-album .dash-card-head h3 small { font-size: .8rem; font-weight: 400; color: var(--ink-soft); }
+#tab-album .sched-toggle { font-size: 1.05rem; letter-spacing: -0.02em; }
+#tab-album .sched-toggle .sv-caret { color: var(--ink-soft); }
+
+/* 입력 칸 — 회색 테두리 둥근 칸 (로그인과 같다) */
+#tab-album .ab-form input, #tab-album .ab-filter input, #tab-album .ab-ex input, #tab-album .ab-q, #tab-album .ab-pr input, #tab-album .ab-pr select { border: 1px solid var(--edge); border-radius: 10px; background: #fff; }
+
+/* 상품 카드 — 흰 칸 · 고른 것은 검은 테두리 */
+#tab-album .ab-item { border: 1px solid var(--edge); border-radius: 12px; background: #fff; }
+#tab-album .ab-item:hover { border-color: var(--ink-soft); }
+#tab-album .ab-item.on { border-color: var(--ink); background: var(--panel); box-shadow: inset 0 0 0 1px var(--ink); }
+#tab-album .ab-ex-del:hover { color: var(--red); }
+
+/* 단추 — 알약. 발주 저장만 검정 */
+#tab-album .btn-sm { border: 1px solid var(--edge); background: #fff; border-radius: 999px; padding: 7px 14px; font-size: .82rem; font-weight: 600; color: var(--ink); }
+#tab-album .btn-sm.dl-save, #tab-album .st-range .btn-sm.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+#tab-album .btn-sm.od-cancel { color: var(--red); }
+#tab-album .btn-sm.od-cancel:hover { background: var(--red); border-color: var(--red); color: #fff; }
+#tab-album .btn-ghost { border: 1px solid var(--edge); border-radius: 999px; background: #fff; padding: 7px 14px; font-size: .82rem; font-weight: 600; }   /* ‹ › — 「이번 달」 알약과 같은 키 */
+
+/* 매입 — 숫자는 회색 칸 (통계와 같다) */
+#tab-album .st-cards { gap: 10px; margin-bottom: 22px; }
+#tab-album .st-card { background: var(--panel); border: 0; border-radius: 12px; }
+#tab-album .st-card strong.ab-ok { color: var(--ok); }
+#tab-album .st-card strong.ab-no { color: var(--red); }
+/* 「전체 미결제」 — 밀린 돈이 있으면 붉은 칸 하나 (통계 「안 들어온 날」 알림과 같은 붉은 칸) */
+#tab-album button.ab-allun { background: #fdecec; border: 0; }
+#tab-album button.ab-allun:hover { background: #fbdede; }
+#tab-album .ab-allun .ab-allun-go { border: 0; color: var(--red); }
+
+/* 달마다 · 항목별 — 옅은 회색 막대 위 숫자는 검정. 고른 달은 막대를 한 칸 진하게 */
+#tab-album .dash-cards { gap: 0 48px; margin: 0; }
+#tab-album .st-two .dash-card { border-top: 1px solid var(--line); padding: 16px 0 6px; }
+#tab-album .st-row-bar { background: var(--panel); }
+#tab-album .st-row-v { color: var(--ink); }
+#tab-album .st-row.ab-now { background: none; }
+#tab-album .st-row.ab-now .st-row-bar { background: #e4e4e7; }
+#tab-album .st-row.ab-now .st-row-k { font-weight: 700; }
+
+/* 발주 내역 — 달 칸은 흰 알약 · 줄은 상자 대신 옅은 줄 + 왼쪽 세로줄 (미결제 빨강) */
+#tab-album .ab-tab { border-color: var(--edge); background: #fff; }
+#tab-album .ab-tab.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+#tab-album .ab-row { position: relative; padding: 11px 6px 11px 14px; }
+#tab-album .ab-row::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--rule); }
+#tab-album .ab-row.unpaid { background: none; border-radius: 0; }
+#tab-album .ab-row.unpaid::before { background: var(--red); }
+#tab-album .ab-row.unpaid .ab-p span { color: var(--red); }
+#tab-album .ab-p input { accent-color: var(--ink); }
+/* 좁은 화면 — 날짜 칸이 좁아 이름과 붙어 보였다. 날짜를 넓히고 금액·결제 칸을 줄인다 */
+@media (max-width: 700px) {
+  #tab-album .ab-row { grid-template-columns: 56px minmax(0, 1fr) 78px 66px; }
+}
