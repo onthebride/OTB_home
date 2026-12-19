@@ -2155,10 +2155,14 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 /* 안에서 굴러가는 목록 — 굴림 막대가 오른쪽 글(작가 이름·단추)을 덮지 않게 오른쪽으로 8px 내어 그 안을 8px 비운다
    (글 끝은 다른 칸과 같은 자리에 맞는다) */
 #tab-dashboard .dash-list { gap: 0; padding-right: 8px; margin-right: -8px; }
-#tab-dashboard .dl-item, #tab-dashboard .dl-item.soon, #tab-dashboard .dl-item.seen { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 14px 0; }
+#tab-dashboard .dl-item, #tab-dashboard .dl-item.soon, #tab-dashboard .dl-item.seen { position: relative; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 14px 0 14px 14px; }
 #tab-dashboard .dl-item:last-child { border-bottom: 0; }
-/* 늦은 것·밀린 것 — 바탕을 칠하는 대신 왼쪽에 붉은 줄 */
-#tab-dashboard .dl-item.late, #tab-dashboard .dl-item.overdue { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: inset 3px 0 0 var(--red); padding-left: 12px; }
+/* 늦은 것·밀린 것 — 바탕을 칠하지 않는다 (왼쪽 세로줄이 빨강 — 아래) */
+#tab-dashboard .dl-item.late, #tab-dashboard .dl-item.overdue { position: relative; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 14px 0 14px 14px; }
+/* 줄마다 왼쪽 짧은 세로줄 (12/19 대표 3824·3826 «고객 항목에 세로줄을 좀 넣어서 구분 · 이런 항목 왼쪽에 세로줄»).
+   위아래를 14px 띄워 줄과 줄 사이가 끊겨 보이게. 늦은 것·밀린 것은 그 줄이 빨강 (전에는 바탕 대신 왼쪽 붉은 테였다) */
+#tab-dashboard .dl-item::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--rule); }
+#tab-dashboard .dl-item.late::before, #tab-dashboard .dl-item.overdue::before { background: var(--red); }
 #tab-dashboard .dl-name { font-size: .95rem; font-weight: 600; }
 #tab-dashboard .dl-meta { font-size: .82rem; }
 #tab-dashboard .dday { color: var(--red); font-weight: 600; }
