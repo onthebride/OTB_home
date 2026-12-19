@@ -13,7 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css?v=92a36326f5" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="admin.css?v=ec6bf14bcb" />
 </head>
 <body>
 
@@ -36,7 +37,7 @@
       <span class="dash-brand"><a href="/" target="_blank" rel="noopener" class="dash-logo-link" title="홈페이지 열기"><img src="assets/logo-black.png" alt="온더브라이드" class="dash-logo" /></a> <em>관리자</em></span>
       <div class="dash-head-right">
         <span class="dash-user" id="dashUser"></span>
-        <button class="btn-ghost" id="notifyBtn" hidden>🔔 알림 켜기</button>
+        <button class="btn-ghost" id="notifyBtn" hidden>알림 켜기</button>
         <button class="btn-ghost" id="refreshBtn">새로고침</button>
         <button class="btn-ghost" id="logoutBtn">로그아웃</button>
       </div>
@@ -61,7 +62,7 @@
       <!-- 한 달 안 예식에 작가가 비었으면 모든 탭 맨 위에 빨갛게 (대표 2026-10-31 «일주일전 미배정 알림 강하게 줘라» → «한달 전부터 알려줘»).
            확인 단추가 없다 — 배정하면 저절로 빠지고, 다 차면 통째로 사라진다 -->
       <div class="unasg-bar" id="unasgBar" hidden>
-        <p class="unasg-h">🚨 작가 미배정 <b class="unasg-n" id="unasgCount">0</b> <small>한 달 안 예식</small></p>
+        <p class="unasg-h">작가 미배정 <b class="unasg-n" id="unasgCount">0</b> <small>한 달 안 예식</small></p>
         <div class="unasg-list" id="unasgList"></div>
         <p class="unasg-note">누르면 예약이 열려요. 작가를 고르고 「확인」 하면 여기서 빠집니다.</p>
       </div>
@@ -69,7 +70,7 @@
       <!-- 상단 '오늘 할 일' 리마인더 배너 (미확인 건만, 모든 탭에서 노출) -->
       <div class="reminder-bar" id="reminderBar" hidden>
         <div class="reminder-head">
-          <span class="reminder-title">📌 오늘 할 일 <span class="reminder-count" id="remCount">0</span></span>
+          <span class="reminder-title">오늘 할 일 <span class="reminder-count" id="remCount">0</span></span>
           <button class="btn-sm" id="remDismissAll">전체 확인</button>
         </div>
         <div class="reminder-list" id="reminderList"></div>
@@ -82,7 +83,7 @@
              머리 전체가 접기 단추다. 화살표는 누르면 벌어질 일을 가리킨다 — 펴 있으면 ∧ -->
         <div class="dash-card" id="card-today" hidden>
           <button type="button" class="tdy-head" id="todayToggle" aria-expanded="true" aria-controls="listToday">
-            <span class="tdy-h">📸 오늘 예식 <small id="todayDate"></small></span>
+            <span class="tdy-h">오늘 예식 <small id="todayDate"></small></span>
             <span class="dash-count" id="dcToday">0</span><i aria-hidden="true"></i>
           </button>
           <div class="tdy-list" id="listToday"></div>
@@ -91,31 +92,31 @@
         <!-- 이벤트는 탭을 없애고 홈으로 옮겼다 (대표 요청 2026-08-24).
              챙길 게 없으면 통째로 접어 둔다 — 홈이 지저분해지지 않게 -->
         <div class="dash-card" id="card-events" hidden>
-          <div class="dash-card-head"><h3>🎁 이벤트</h3><span class="dash-count" id="dcEvents">0</span></div>
+          <div class="dash-card-head"><h3>이벤트</h3><span class="dash-count" id="dcEvents">0</span></div>
           <div class="ev-section">
-            <h3 class="ev-h">🤝 짝꿍 <small>(매칭 완료 → 승인 대기)</small></h3>
+            <h3 class="ev-h">짝꿍 <small>(매칭 완료 → 승인 대기)</small></h3>
             <div class="ev-list" id="evBuddyList"></div>
           </div>
           <div class="ev-section">
-            <h3 class="ev-h">✍️ 후기</h3>
+            <h3 class="ev-h">후기</h3>
             <div class="ev-list" id="evReviewList"></div>
           </div>
         </div>
 
         <div class="dash-card" id="card-atkfail" hidden>
-          <div class="dash-card-head"><h3>⚠️ 알림톡 발송 실패</h3><span class="dash-count" id="dcAtkFail">0</span><button class="btn-sm" id="atkDismissAll" style="margin-left:auto">전체 확인</button></div>
+          <div class="dash-card-head"><h3>알림톡 발송 실패</h3><span class="dash-count" id="dcAtkFail">0</span><button class="btn-sm" id="atkDismissAll" style="margin-left:auto">전체 확인</button></div>
           <div class="dash-list" id="listAtkFail"></div>
         </div>
 
         <div class="dash-cards">
           <div class="dash-col-left">
             <div class="dash-card" id="card-new">
-              <div class="dash-card-head"><h3>🔔 신규 예약</h3><span class="dash-count" id="dcNew">0</span></div>
+              <div class="dash-card-head"><h3>신규 예약</h3><span class="dash-count" id="dcNew">0</span></div>
               <div class="dash-list" id="listNew"></div>
             </div>
 
             <div class="dash-card" id="card-unpaid">
-              <div class="dash-card-head"><h3>💳 미입금</h3><span class="dash-count" id="dcUnpaid">0</span></div>
+              <div class="dash-card-head"><h3>미입금</h3><span class="dash-count" id="dcUnpaid">0</span></div>
               <!-- 계약금·잔금 단추는 목록 바깥에 둔다 — 늘 보인다 (대표 2026-10-12 «계약금 잔금은 고정되게 해줘
                    스크롤내리면 카드들이 잔금인지 계약금인지 알기가 어렵네»). 목록 칸은 360px 를 넘으면 그 안에서
                    굴러간다. 단추가 목록 안 맨 위에 있을 때는 내리면 같이 올라가 사라졌다 -->
@@ -129,7 +130,7 @@
                    여기는 **우리가 작가에게** 주는 돈이다. 반대 방향이라 글자로 갈라 적는다.
                  ⚠ 줄 것이 없으면 카드를 통째로 감춘다 (renderPay 에서 hidden) -->
             <div class="dash-card" id="card-pay" hidden>
-              <div class="dash-card-head"><h3>💸 작가비 <small id="dcPaySum">(예식 끝난 것)</small></h3><span class="dash-count" id="dcPay">0</span></div>
+              <div class="dash-card-head"><h3>작가비 <small id="dcPaySum">(예식 끝난 것)</small></h3><span class="dash-count" id="dcPay">0</span></div>
               <div class="dash-list" id="listPay"></div>
             </div>
 
@@ -142,7 +143,7 @@
                  ⚠ 탭 묶음이 「다가오는 예식」 것보다 **앞에** 온다.
                    그쪽 코드가 .sched-tabs 를 통째로 찾으면 여기를 집는다 — id 로 갈라 쓴다 -->
             <div class="dash-card" id="card-unconfirmed">
-              <div class="dash-card-head"><h3>🧑‍🎨 작가 미확인 <small>(앞으로 예식)</small></h3></div>
+              <div class="dash-card-head"><h3>작가 미확인 <small>(앞으로 예식)</small></h3></div>
               <div class="sched-tabs" id="unconfTabs">
                 <!-- 이 칸이 먼저다 (대표 2026-08-31 «홈에 작가 미확인 박스에
                      스케줄확인넣어줘»). 배정 → 월요일 체크 → 예식 전 설문 차례로 일어난다.
@@ -174,7 +175,7 @@
         <!-- 예식 캘린더는 캘린더 탭에 같은 것이 있어 여기서는 뺐다 (대표: 홈에선 잘 안 보게 된다).
              그 자리에 통계 요약을 둔다 — 누르면 통계 탭으로 넘어간다 -->
         <div class="dash-card st-mini-card" id="homeStats">
-          <div class="dash-card-head"><h3>📈 한눈에</h3>
+          <div class="dash-card-head"><h3>한눈에</h3>
             <button class="btn-sm st-mini-more" id="homeStatsMore">통계 자세히 →</button></div>
           <div class="st-mini" id="homeStatsBody"><p class="empty sm">불러오는 중…</p></div>
         </div>
@@ -182,13 +183,13 @@
         <!-- 우리가 많이 간 예식장. 통계 안에 두니 박스가 세 겹이 돼서 홈으로 옮겼다
              (대표 요청 2026-08-25) -->
         <div class="dash-card" id="homeVenues">
-          <div class="dash-card-head"><h3>📍 많이 간 예식장 <small>(2018년부터 · 우리 스케줄만)</small></h3></div>
+          <div class="dash-card-head"><h3>많이 간 예식장 <small>(2018년부터 · 우리 스케줄만)</small></h3></div>
           <div class="vn-top" id="homeVenuesBody"><p class="empty sm">불러오는 중…</p></div>
         </div>
 
         <!-- 신부님들이 설문에 남긴 글. 같은 요청에서 받아온 것을 나눠 쓴다 -->
         <div class="dash-card" id="homeReviews">
-          <div class="dash-card-head"><h3>💬 최근 후기</h3>
+          <div class="dash-card-head"><h3>최근 후기</h3>
             <button class="btn-sm st-mini-more" id="homeReviewsMore">전부 보기 →</button></div>
           <div class="hr-list" id="homeReviewsBody"><p class="empty sm">불러오는 중…</p></div>
         </div>
@@ -518,6 +519,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="face-focus.js?v=859dd004b1"></script>
-  <script src="admin.js?v=6da820fef2"></script>
+  <script src="admin.js?v=b18dbad42f"></script>
 </body>
 </html>

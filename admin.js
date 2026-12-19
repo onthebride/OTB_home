@@ -8008,7 +8008,7 @@ async function enablePush() {
     if (perm !== 'granted') { alert('알림이 거부됐어요. 브라우저/홈화면 앱 설정에서 알림을 허용해 주세요.'); return; }
     const sub = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8(VAPID_PUBLIC) });
     await saveSub(sub);
-    btn.textContent = '🔔 알림 켜짐 ✓';
+    btn.textContent = '알림 켜짐 ✓';   // 디자인 3 — 제목·단추 앞 이모지 없음 (12/19 대표 3793)
     setTimeout(() => { btn.hidden = true; }, 1500);
     toast('신규 예약 알림이 켜졌어요.');
   } catch (e) {
