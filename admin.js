@@ -3645,7 +3645,9 @@ function renderStaff() {
   if (!$('staffList')) return;
   $('staffEmpty').hidden = allStaff.length > 0;
   $('staffList').innerHTML = allStaff.map((s) => `
-    <div class="staff-item${s.active ? '' : ' inactive'}" data-id="${s.id}">
+    <div class="staff-item${s.active ? '' : ' inactive'}" data-id="${s.id}"
+      style="--sc:${isHex(s.color) ? s.color : (staffColor(s.id) || '#888888')}">
+      <!-- --sc = 그 작가의 캘린더 색. 디자인 3 에서 줄 왼쪽 가는 세로줄로 그린다 (12/19 대표 3848) -->
       <!-- 폰에서 흩어지지 않게 세 묶음으로 나눈다 (대표 «모바일이 영 정리정돈이 안되네», 2026-08-28).
            넓은 화면에서는 display: contents 라 예전처럼 한 줄로 늘어선다 -->
       <div class="st-r1">
@@ -6098,7 +6100,7 @@ function penaltyCard() {
 
   return '<div class="dash-card pen-card' + (penOpen ? ' open' : '') + '">'
     + '<div class="dash-card-head"><button type="button" class="fb-pendtoggle" id="penToggle" aria-expanded="'
-      + (penOpen ? 'true' : 'false') + '">⚖️ 감점 <small>(취소 · 지각)</small> '
+      + (penOpen ? 'true' : 'false') + '">감점 <small>(취소 · 지각)</small> '
       + '<span class="dash-count">' + rows.filter((r) => !r.waived).length + '</span> '
       + '<span class="sv-caret">' + (penOpen ? '▴' : '▾') + '</span></button></div>'
     + (now ? '<div class="pen-nows">' + now + '</div>'
@@ -6291,11 +6293,11 @@ async function renderFeedback() {
       //   (2026-08-30). 설문 8번 질문을 그대로 적고, 신부님 말은 따옴표로 감싼다.
       //   부탁이 없으면 칭찬을 적어주시는 분도 있어서, 물음과 답이 갈라져 보여야 한다
       + (x.next_req
-         ? '<div class="fb-inext"><b>📝 다음에 부탁드리고 싶은 것</b>'
+         ? '<div class="fb-inext"><b>다음에 부탁드리고 싶은 것</b>'
            + '<span>“' + esc(x.next_req) + '”</span></div>' : '')
-      + (x.issue && x.issue_text ? '<div class="fb-iissue">⚠️ ' + esc(x.issue_text) + '</div>'
-         : (x.issue ? '<div class="fb-iissue">⚠️ 불편했던 점 있음(내용 미작성)</div>' : ''))
-      + (x.message ? '<div class="fb-imsg">💬 ' + esc(x.message) + '</div>' : '')
+      + (x.issue && x.issue_text ? '<div class="fb-iissue"><b>불편했던 점</b>' + esc(x.issue_text) + '</div>'
+         : (x.issue ? '<div class="fb-iissue">불편했던 점 있음 (내용 미작성)</div>' : ''))
+      + (x.message ? '<div class="fb-imsg">' + esc(x.message) + '</div>' : '')
       + (x.message || x.issue_text || x.next_req ? '<button class="btn-sm fb-share" data-id="' + esc(x.booking_id) + '">작가에게 공유</button>' : '')
       + '</div>';
   }).join('') : '<p class="empty">' + (fbStaff ? '이 작가의 응답이 없습니다.' : '아직 응답이 없습니다.') + '</p>';
@@ -6323,7 +6325,7 @@ async function renderFeedback() {
       + '<span class="st-sub">지난 예식 ' + (d.target || 0) + '건 중</span></div>'
     + '<div class="st-card"><span class="st-k">설문 안 온 예식</span><strong>' + pendAll.length + '</strong><span class="st-sub">최근 60일 · 미응답</span></div>'
     + '</div>'
-    + '<div class="dash-card st-chart-card"><div class="dash-card-head"><h3>👤 작가별 <small>(점수 높은 순 · 누르면 그 작가 응답만)</small></h3></div>'
+    + '<div class="dash-card st-chart-card"><div class="dash-card-head"><h3>작가별 <small>(점수 높은 순 · 누르면 그 작가 응답만)</small></h3></div>'
       + '<p class="st-note">점수 = 친절 20 · 요청 10 · 진행 15 · 하객 15 · <b>추천 20</b> (합 80 → 100점 환산)'
         + ' · <b>도착</b>은 아래 「감점」에서 따로 봅니다 (대표 결정 2026-08-28)</p>'
 
@@ -6335,7 +6337,7 @@ async function renderFeedback() {
   const penEl = $('penBody'), itemsEl = $('fbItemsBody');
   const penHtml = penaltyCard();
   const itemsHtml = '<div class="dash-card">'
-      + '<div class="dash-card-head"><h3>💬 받은 응답 <small>(최근순)</small></h3>'
+      + '<div class="dash-card-head"><h3>받은 응답 <small>(최근순)</small></h3>'
         + '<span class="fb-rangebar">' + rangeBtn(90, '3개월') + rangeBtn(365, '1년') + rangeBtn(3650, '전체') + '</span></div>'
       + (fbStaff ? '<div class="fb-filter"><b>' + esc(fbStaff) + '</b> 작가 응답만 보는 중 <button class="btn-sm fb-clear">전체 보기</button></div>' : '')
       + '<div class="fb-list">' + itemRows + '</div>'
@@ -6344,7 +6346,7 @@ async function renderFeedback() {
     + (pendAll.length
       ? '<div class="dash-card fb-pendcard' + (fbPendOpen ? ' open' : '') + '">'
         + '<div class="dash-card-head"><button type="button" class="fb-pendtoggle" id="pendToggle" aria-expanded="' + (fbPendOpen ? 'true' : 'false') + '">'
-          + '📮 설문 안 온 예식 <small>(링크를 복사해 직접 보낼 수 있습니다)</small> '
+          + '설문 안 온 예식 <small>(링크를 복사해 직접 보낼 수 있습니다)</small> '
           + '<span class="dash-count">' + pendAll.length + '</span> <span class="sv-caret">' + (fbPendOpen ? '▴' : '▾') + '</span></button></div>'
         + (fbPendOpen
           ? '<div class="fb-pend">' + (pendShown.length ? pendRows : '<p class="empty">최근 2주 안에는 없습니다.</p>') + '</div>'

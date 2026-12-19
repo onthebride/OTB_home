@@ -2123,7 +2123,7 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
    ⚠ 글꼴(--sans)·흰 바탕(body)·머리(.dash-head)·탭 띠(.dash-tabwrap) 는 파일 앞쪽 제자리에서 고쳤다 — 같은 고르개를 두 번 쓰지 않는다.
    미리보기: .backups/shots/admin_home/shot.mjs (가짜 로그인·가짜 자료, 서버에 한 줄도 안 감)
    ⚠ 글·단추·손잡이(class·id)는 하나도 안 바꾼다 — 모양만 */
-.dash-head, .dash-tabwrap, #reminderBar, #unasgBar, #tab-dashboard, #tab-stats, #tab-calendar {
+.dash-head, .dash-tabwrap, #reminderBar, #unasgBar, #tab-dashboard, #tab-stats, #tab-calendar, #tab-people {
   --ink: #18181b; --ink-soft: #71717a; --cream: #fff; --paper: #fff;
   --line: #ececec; --gold: #18181b; --gold-deep: #18181b;
   --rule: #a1a1aa; --edge: #d4d4d8; --panel: #f4f4f5; --red: #d70015; --ok: #15803d;
@@ -2371,3 +2371,108 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-calendar .au-row.risky { background: none; border-radius: 0; box-shadow: inset 3px 0 0 var(--red); padding-left: 12px; }
 #tab-calendar .au-who { color: var(--ink); font-weight: 600; }
 #tab-calendar .ackm.ok { background: none; border: 0; padding: 0; color: var(--ok); }
+
+/* ===== 디자인 3 — 작가 탭 =====
+   12/19 대표 3848 «작가 탭 진행». 홈·통계·캘린더와 같은 결. 색 변수는 위 「디자인 3 — 관리자 홈」 색 묶음에 #tab-people 을 더했다.
+   제목·응답 줄 앞 이모지는 admin.js 에서 뺐다. 작가 관리의 📅·📋 그림 단추는 대표가 고르신 것(2026-08-28 «이걸 이모티콘으로»)이라 그대로 둔다.
+   줄마다 왼쪽 가는 세로줄 — 홈 목록과 같다(대표 3824 «세로줄을 좀 넣어서 구분»). 작가 관리 줄은 그 작가의 캘린더 색(--sc, admin.js 가 넘긴다) */
+#tab-people { padding: 0 4px; }
+
+/* 평가 / 받은 응답 / 작가 관리 / 공지 — 회색 알약 안 검은 알약 (캘린더와 같다) */
+#tab-people .dash-subtabs { background: var(--panel); border: 0; border-radius: 999px; padding: 4px; gap: 2px; }
+#tab-people .sub-tab { border-radius: 999px; padding: 9px 18px; }
+#tab-people .sub-tab.active { background: var(--ink); color: #fff; box-shadow: none; }
+
+/* 칸 — 상자 없이 칸 사이 진한 선 */
+#tab-people .dash-card { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 22px 0 18px; box-shadow: none; }
+#tab-people .dash-card-head h3 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
+#tab-people .dash-card-head h3 small { font-size: .8rem; font-weight: 400; color: var(--ink-soft); }
+#tab-people .dash-count { background: none; color: var(--ink-soft); min-width: 0; height: auto; padding: 0; border-radius: 0; font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* 접는 칸 머리(감점 · 설문 안 온 예식) — 설명 글은 다음 줄로 내려 폰에서 제목이 안 쪼개지게 */
+#tab-people .fb-pendtoggle { flex-wrap: wrap; row-gap: 3px; font-size: 1.05rem; letter-spacing: -0.02em; }
+#tab-people .fb-pendtoggle .dash-count { order: 2; }
+#tab-people .fb-pendtoggle .sv-caret { order: 3; color: var(--ink-soft); }
+#tab-people .fb-pendtoggle small { order: 5; flex: 1 0 100%; font-size: .8rem; letter-spacing: 0; }
+
+/* 단추 — 알약 (카톡 단추만 노랑) */
+#tab-people .btn-sm { border: 1px solid var(--edge); background: #fff; border-radius: 999px; padding: 7px 14px; font-size: .82rem; font-weight: 600; color: var(--ink); }
+#tab-people .btn-sm.btn-kakao-sm { background: #fae100; border-color: #fae100; color: #3a1d1d; }
+#tab-people .btn-sm.primary, #tab-people .fb-rangebar .btn-sm.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+#tab-people .btn-primary { border-radius: 999px; font-weight: 600; }
+#tab-people .btn-primary:hover { background: #000; }
+#tab-people input[type="checkbox"] { accent-color: var(--ink); }
+
+/* 평가 — 숫자 칸은 회색 칸 (통계와 같다) */
+#tab-people .st-cards { gap: 10px; margin-bottom: 22px; }
+#tab-people .st-card { background: var(--panel); border: 0; border-radius: 12px; }
+#tab-people .st-note { color: var(--ink-soft); }
+
+/* 작가별 — 줄마다 왼쪽 세로줄, 고른 작가는 검은 줄 · 점수 칸은 회색 */
+#tab-people .fb-srow { position: relative; padding: 15px 0 15px 14px; border-radius: 0; }
+#tab-people .fb-srow::before { content: ''; position: absolute; left: 0; top: 15px; bottom: 15px; width: 3px; border-radius: 2px; background: var(--rule); }
+#tab-people .fb-srow:hover { background: #fafafa; }
+#tab-people .fb-srow.on { background: var(--panel); box-shadow: none; }
+#tab-people .fb-srow.on::before { background: var(--ink); }
+#tab-people .fb-sscore { background: var(--panel); border: 0; border-radius: 10px; }
+#tab-people .fb-svn { border-top: 1px solid var(--line); }
+#tab-people .fb-svn-btn { border-color: var(--edge); background: #fff; color: var(--ink); }
+#tab-people .fb-silent { background: var(--panel); border: 0; border-radius: 12px; padding: 12px 14px; }
+#tab-people .fb-subs b { color: var(--ink); }
+
+/* 감점 */
+#tab-people .pen-now { background: #fdecec; border: 0; border-radius: 10px; }
+#tab-people .pen-tot, #tab-people .pen-p { color: var(--red); }
+#tab-people .pen-add select, #tab-people .pen-add input { border: 1px solid var(--edge); border-radius: 10px; padding: 8px 10px; }
+#tab-people .pen-list { gap: 0; }
+#tab-people .pen-row { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 0; }
+
+/* 받은 응답 — 상자 대신 옅은 줄 + 왼쪽 세로줄, 낮은 점수는 빨강 */
+#tab-people .fb-list { gap: 0; }
+#tab-people .fb-item { position: relative; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 16px 0 16px 14px; }
+#tab-people .fb-item::before { content: ''; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; border-radius: 2px; background: var(--rule); }
+#tab-people .fb-item.low { background: none; }
+#tab-people .fb-item.low::before { background: var(--red); }
+#tab-people .fb-istar { color: #52525b; }
+#tab-people .fb-chip { background: var(--panel); border: 0; color: var(--ink-soft); }
+#tab-people .fb-chip.bad { background: #fdecec; color: var(--red); }
+#tab-people .fb-chip.bad b { color: var(--red); }
+#tab-people .fb-inext { background: var(--panel); border: 0; border-radius: 12px; padding: 10px 14px; color: var(--ink-soft); }
+#tab-people .fb-iissue { color: var(--red); }
+#tab-people .fb-iissue b { display: block; font-size: .8rem; font-weight: 600; margin-bottom: 3px; }
+#tab-people .fb-filter b { color: var(--ink); }
+#tab-people .fb-pstaff { color: var(--ink-soft); }
+#tab-people .fb-psent { border-color: var(--edge); border-radius: 999px; padding: 1px 8px; }
+
+/* 작가 관리 — 등록 머리는 위아래 진한 선 · 작가 줄은 상자 대신 옅은 줄 + 그 작가 색 세로줄 */
+#tab-people .staff-add { background: none; border: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); border-radius: 0; padding: 16px 0; margin-bottom: 0; }
+#tab-people .staff-add-row input { background: #fff; border: 1px solid var(--edge); border-radius: 10px; }
+#tab-people .staff-add-row input:focus { border-color: var(--ink); }
+#tab-people .staff-list { gap: 0; }
+#tab-people .staff-item { position: relative; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 0 14px 14px; }
+#tab-people .staff-item::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--sc, var(--rule)); }
+#tab-people .staff-item input[type="text"] { background: #fff; border: 1px solid var(--edge); border-radius: 10px; }
+#tab-people .staff-item input[type="text"]:focus { border-color: var(--ink); }
+#tab-people .st-color { border-color: var(--edge); border-radius: 8px; }
+#tab-people .st-rep { color: #a1a1aa; }
+#tab-people .st-rep:hover { color: var(--ink); background: var(--panel); }
+#tab-people .st-rep.on, #tab-people .st-rep.on:hover { background: var(--ink); color: #fff; }
+#tab-people .btn-ic { width: 34px; height: 34px; border-color: var(--edge); border-radius: 10px; }
+#tab-people .btn-ic:hover { border-color: var(--ink); background: var(--panel); }
+/* 캘린더 접속 동그라미 — 그림 글자 대신 같은 뜻의 작은 점 (초록 일주일 안 · 노랑 한 달 안 · 회색 그보다 전 · 빨강 기록 없음) */
+#tab-people .st-seen { font-size: 0; width: 24px; height: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+#tab-people .st-seen::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--edge); }
+#tab-people .st-seen.ok::before { background: var(--ok); }
+#tab-people .st-seen.mid::before { background: #d97706; }
+#tab-people .st-seen.none::before { background: var(--red); }
+
+/* 공지 — 상자 없이 칸 사이 진한 선 · 받을 사람·안내문은 회색 칸 */
+#tab-people .nt-send { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 22px 0 18px; }
+#tab-people .nt-send h3 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
+#tab-people .nt-who { background: var(--panel); border-radius: 12px; padding: 10px 14px; }
+#tab-people .nt-who b { color: var(--ink); }
+#tab-people .nt-send input, #tab-people .nt-send textarea { background: #fff; border: 1px solid var(--edge); border-radius: 10px; }
+#tab-people .nt-send input:focus, #tab-people .nt-send textarea:focus { border-color: var(--ink); }
+#tab-people .nt-guide { margin-top: 0; }
+#tab-people .nt-guide-box { background: var(--panel); border: 0; border-radius: 12px; }
+#tab-people .nt-guide .btn-sm { padding: 11px; }
