@@ -2285,3 +2285,23 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-stats .rv-tag { background: var(--panel); border: 0; color: var(--ink-soft); }
 #tab-stats .rv-when b { color: var(--ink); }
 #tab-stats .rv-add { border-color: var(--line); border-radius: 12px; }
+
+/* ===== 디자인 3 — 관리자 로그인 =====
+   12/19 대표 3820 «로그인 화면 가자». 셀렉·내 예약 확인·관리자 홈과 같은 결 —
+   흰 바탕에 상자·그림자 없이 가운데 한 줄, 입력 칸은 회색 테두리 10px, 로그인 단추는 검은 알약 */
+#loginView {
+  --ink: #18181b; --ink-soft: #71717a; --paper: #fff; --line: #ececec; --gold: #18181b; --gold-deep: #18181b;
+  --edge: #d4d4d8; --red: #d70015;
+}
+#loginView .login-card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0 6px; max-width: 360px; }
+#loginView .login-logo { height: 36px; }
+#loginView .login-sub { margin: 12px 0 32px; font-size: .95rem; color: var(--ink-soft); }
+#loginView .field { margin-bottom: 14px; }
+#loginView .field label { font-size: .84rem; color: var(--ink); font-weight: 600; }
+#loginView .field input { border: 1px solid var(--edge); border-radius: 10px; padding: 13px 14px; font-size: 1rem; background: #fff; }
+#loginView .field input:focus { border-color: var(--ink); }
+#loginView .login-save input { accent-color: var(--ink); }
+#loginView .btn-primary { border-radius: 999px; padding: 15px 26px; font-size: 1rem; font-weight: 600; margin-top: 6px; }
+#loginView .btn-primary:hover { background: #000; }
+#loginView .btn-primary:active { transform: scale(.98); }
+#loginView .login-msg { color: var(--red); }
