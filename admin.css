@@ -2484,11 +2484,15 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
    (지금 차례 번호는 검정 · 작업 중·수정 중 초록 · 수정 요청 빨강 · 나머지 회색) */
 #tab-select { padding: 0 4px; }
 
-/* 보정 작업 / 수정 요청 / 셀렉 RAW 찾기 — 회색 알약 안 검은 알약 */
+/* 보정 작업 / 수정 요청 / RAW 찾기 — 회색 알약 안 검은 알약 (옛 이름 「셀렉 RAW 찾기」, 대표 3880 «그냥 raw찾기») */
 #tab-select .dash-subtabs { background: var(--panel); border: 0; border-radius: 999px; padding: 4px; gap: 2px; }
 #tab-select .sub-tab { border-radius: 999px; padding: 9px 18px; }
 #tab-select .sub-tab.active { background: var(--ink); color: #fff; box-shadow: none; }
 #tab-select .rv-n { background: var(--red); }
+/* 좁은 폰에서도 세 단추가 한 줄에 — 12/19 대표 3875 (360 폭에서 셋째 단추가 아랫줄로 접혔다) */
+@media (max-width: 400px) {
+  #tab-select .sub-tab { padding: 9px 12px; white-space: nowrap; }
+}
 
 /* 단추 — 알약 */
 #tab-select .btn-sm { border: 1px solid var(--edge); background: #fff; border-radius: 999px; padding: 7px 14px; font-size: .82rem; font-weight: 600; color: var(--ink); }
