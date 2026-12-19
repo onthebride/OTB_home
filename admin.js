@@ -4556,9 +4556,9 @@ const selDayPath = (dateStr) => {
 // 드롭박스 웹에서 그 폴더 열기.
 // 우리는 팀 계정이라 보는 자리가 두 군데다 —
 //   API 가 보는 곳 : /2026 셀렉파일/…
-//   웹에서 보는 곳 : /byunghoon kim/2026 셀렉파일/…  (팀 공간 아래 내 폴더)
+//   웹에서 보는 곳 : /○○○/2026 셀렉파일/…  (팀 공간 아래 내 폴더 — ○○○ = 대표 드롭박스 내 폴더 이름)
 // 그래서 웹 링크에는 내 폴더 이름을 앞에 붙여야 한다(admin_dbx_home 이 알려준다).
-let selHome = '';                       // 예: '/byunghoon kim'
+let selHome = '';                       // 예: '/○○○' (대표 드롭박스 내 폴더 이름 — 주석에 진짜 이름을 쓰지 않는다)
 const selDbxUrl = (p) =>
   'https://www.dropbox.com/home?path=' + encodeURIComponent(selHome + String(p || ''));
 
@@ -4594,7 +4594,6 @@ function renderSelect() {
     + '셀렉 폴더를 새로 만들어 <b>신부가 보낸 JPG 와 찾은 RAW 를 함께</b> 넣습니다.</p>'
     + '</div>'
     + '<div class="sel-drop" id="selDrop">'
-    + '<span class="sel-drop-ico">📂</span>'
     + '<b class="sel-drop-t">셀렉 폴더를 끌어다 놓으세요</b>'
     + '<span class="sel-drop-s">또는</span>'
     + '<span class="sel-drop-b">'
@@ -4675,7 +4674,7 @@ async function selWeb() {
   const going = rows.filter((x) => !x.submitted_at && !(x.submit_n > 0));
   if (!going.length) { el.innerHTML = ''; return; }
   const row = (x) => {
-    const st = x.submitted_at ? (SELWEB_COPY[x.copy_status] || '') : (x.submit_n > 0 ? '✏️ 신부가 고치는 중' : '고르는 중');
+    const st = x.submitted_at ? (SELWEB_COPY[x.copy_status] || '') : (x.submit_n > 0 ? '신부가 고치는 중' : '고르는 중');
     const bad = x.copy_status === 'failed' || (x.copy_missing && x.copy_missing.length);
     const extra = Math.max(0, (x.n || 0) - 40);
     return '<div class="selweb-row' + (bad ? ' bad' : '') + '">'
@@ -4687,7 +4686,7 @@ async function selWeb() {
       + (x.submitted_at ? ' · 접수 ' + esc(fmtDateTime(x.submitted_at)) + (x.submit_n > 1 ? ' (수정 ' + (x.submit_n - 1) + ')' : '') : '')
       + '</div>'
       + (x.memo ? '<div class="selweb-memo">' + esc(x.memo) + '</div>' : '')
-      + (x.copy_dest ? '<a class="selweb-dest" href="' + esc(selDbxUrl(x.copy_dest)) + '" target="_blank" rel="noopener">📁 ' + esc(x.copy_dest)
+      + (x.copy_dest ? '<a class="selweb-dest" href="' + esc(selDbxUrl(x.copy_dest)) + '" target="_blank" rel="noopener">' + esc(x.copy_dest)
         + (x.copy_jpg != null ? ' · JPG ' + x.copy_jpg + ' + RAW ' + x.copy_raw : '') + (x.copy_moved ? ' · 빠진 사진 ' + x.copy_moved : '') + '</a>' : '')
       + (x.copy_missing && x.copy_missing.length ? '<div class="selweb-miss">못 찾은 파일: ' + x.copy_missing.map(esc).join(', ') + '</div>' : '')
       + (x.copy_err && x.copy_status !== 'done' ? '<div class="selweb-miss">' + esc(x.copy_err) + '</div>' : '')
@@ -4737,7 +4736,7 @@ async function rtLoad() {
   const chk = rows.filter((x) => x.status === 'sent' || x.status === 'revise');
   const fin = rows.filter((x) => x.done);
   if (act.length && !rtOpen.size) rtOpen.add(act[0].id);   // 처음엔 지금 차례를 펼쳐 둔다
-  const head = '<div class="rt-head"><h3>보정 작업</h3><p>접수 순서대로 · <b>⚡ 빠른 작업</b>은 맨 앞 · ↑↓ 로 순서를 바꿀 수 있어요</p></div>';
+  const head = '<div class="rt-head"><h3>보정 작업</h3><p>접수 순서대로 · <b>빠른 작업</b>은 맨 앞 · ↑↓ 로 순서를 바꿀 수 있어요</p></div>';
   el.innerHTML = head
     // ↑↓ 는 옆 줄과 자리를 바꾼다 — ⚡ 빠른 작업과 아닌 것 사이는 못 넘으니 그 자리에선 못 누르게
     + (act.length ? act.map((x, i) => rtRow(x, i + 1, i > 0 && !!act[i - 1].fast === !!x.fast, i < act.length - 1 && !!act[i + 1].fast === !!x.fast)).join('') : '<p class="dbx-msg">작업할 셀렉이 없어요.</p>')
@@ -4753,9 +4752,9 @@ function rtRow(x, no, canUp, canDown) {
   const copyBad = x.copy_status === 'failed';
   const copyNote = x.copy_status === 'done' ? '' : (copyBad ? '⚠ 복사 안 됨' : (x.copy_status === 'running' || x.copy_status === 'queued' ? '폴더로 복사하는 중' : ''));
   const badges = (x.demo ? '<i class="rt-b demo">시험</i>' : '')
-    + (x.fast ? '<i class="rt-b fast">⚡ 빠른 작업' + (x.fast_paid_at ? ' · 입금됨' : ' · 입금 전') + '</i>' : '')
+    + (x.fast ? '<i class="rt-b fast">빠른 작업' + (x.fast_paid_at ? ' · 입금됨' : ' · 입금 전') + '</i>' : '')
     + (x.albums_add > 0 ? '<i class="rt-b">앨범 +' + x.albums_add + '</i>' : '')
-    + (x.editing ? '<i class="rt-b warn">✏️ 신부가 고치는 중</i>' : '');
+    + (x.editing ? '<i class="rt-b warn">신부가 고치는 중</i>' : '');
   const sum = '<summary>'
     + (no ? '<span class="rt-no">' + no + '</span>' : '')
     + '<span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span>' + badges + '</span>'
@@ -4777,14 +4776,14 @@ function rtRow(x, no, canUp, canDown) {
       + (x.rounds_open > 0 ? ' · <b class="rt-red">열린 수정 요청 ' + x.rounds_open + '</b>' : '') + '</p>' : '')
     + (x.approved_at ? '<p class="rt-info">✓ 최종 승인 ' + esc(fmtDateTime(x.approved_at)) + ' · 원본·보정본 삭제 예정 <b>' + esc(ymdDot(x.delete_at)) + '</b></p>' : '')
     + (x.ship ? '<p class="rt-memo">앨범 받는 곳 · ' + esc(x.ship.name) + ' · ' + esc(x.ship.phone) + '<br />' + esc(x.ship.addr) + '</p>' : '')
-    + (x.fast ? '<label class="rt-paid"><input type="checkbox" data-rt-paid="' + esc(x.id) + '"' + (x.fast_paid_at ? ' checked' : '') + ' /> ⚡ 빠른 작업 입금 확인</label>' : '')
+    + (x.fast ? '<label class="rt-paid"><input type="checkbox" data-rt-paid="' + esc(x.id) + '"' + (x.fast_paid_at ? ' checked' : '') + ' /> 빠른 작업 입금 확인</label>' : '')
     + '<div class="rt-btns">'
-    + (x.copy_dest ? '<button type="button" class="btn-sm btn-primary-sm" data-rt-dl="' + esc(x.id) + '">⬇ 셀렉 파일 받기</button>'
-      + '<a class="btn-sm" href="' + esc(selDbxUrl(x.copy_dest)) + '" target="_blank" rel="noopener">📁 드롭박스에서 열기</a>' : '')
-    + (x.status === 'wait' ? '<button type="button" class="btn-sm" data-rt-st="working" data-id="' + esc(x.id) + '">▶ 작업 시작</button>' : '')
+    + (x.copy_dest ? '<button type="button" class="btn-sm btn-primary-sm" data-rt-dl="' + esc(x.id) + '">셀렉 파일 받기</button>'
+      + '<a class="btn-sm" href="' + esc(selDbxUrl(x.copy_dest)) + '" target="_blank" rel="noopener">드롭박스에서 열기</a>' : '')
+    + (x.status === 'wait' ? '<button type="button" class="btn-sm" data-rt-st="working" data-id="' + esc(x.id) + '">작업 시작</button>' : '')
     + (x.status === 'working' ? '<button type="button" class="btn-sm muted" data-rt-st="wait" data-id="' + esc(x.id) + '">작업 멈춤 (기다림으로)</button>' : '')
     // 보정본 폴더에 있는 사진을 신부 화면에 연다 (처음이면 알림톡 H — 템플릿이 들어온 뒤부터)
-    + (x.copy_dest && ['wait', 'working', 'sent'].includes(x.status) ? '<button type="button" class="btn-sm btn-primary-sm" data-rt-send="' + esc(x.id) + '">' + (x.status === 'sent' ? '보정본 다시 보내기' : '📨 신부에게 보내기') + '</button>' : '')
+    + (x.copy_dest && ['wait', 'working', 'sent'].includes(x.status) ? '<button type="button" class="btn-sm btn-primary-sm" data-rt-send="' + esc(x.id) + '">' + (x.status === 'sent' ? '보정본 다시 보내기' : '신부에게 보내기') + '</button>' : '')
     + (x.sent_n > 0 ? '<a class="btn-sm" href="retouch?b=' + encodeURIComponent(x.id) + '&adm=1" target="_blank" rel="noopener">신부 화면 보기</a>'
       + '<button type="button" class="btn-sm" data-rt-copylink="' + esc(x.id) + '">신부 링크 복사</button>' : '')
     + '<a class="btn-sm" href="select?b=' + encodeURIComponent(x.id) + '&adm=1" target="_blank" rel="noopener">고른 사진 보기</a>'
@@ -4950,13 +4949,14 @@ async function rvLoad() {
   const badge = $('rvN');
   if (badge) { badge.hidden = !open.length; badge.textContent = open.length; }
   el.innerHTML = '<div class="rt-head"><h3>수정 요청</h3><p>들어온 차례대로 · <b>추가·교체</b>는 입금 확인을 해야 시작할 수 있어요</p></div>'
-    + (open.length ? open.map(rvRow).join('') : '<p class="dbx-msg">들어온 수정 요청이 없어요.</p>')
-    + (fin.length ? '<details class="rt-fin"><summary>끝난 것 ' + fin.length + '</summary>' + fin.map(rvRow).join('') + '</details>' : '');
+    + (open.length ? open.map(rtRvRow).join('') : '<p class="dbx-msg">들어온 수정 요청이 없어요.</p>')
+    + (fin.length ? '<details class="rt-fin"><summary>끝난 것 ' + fin.length + '</summary>' + fin.map(rtRvRow).join('') + '</details>' : '');
   rvBind(el);
 }
-function rvRow(x) {
+/* ⚠ 이름이 rvRow 였을 때 통계 「이벤트 후기」 의 rvRow(r) 에 덮여 수정 요청 칸이 후기 줄로 나왔다 (12/19 찾음) — 이름을 갈라 둔다 */
+function rtRvRow(x) {
   const add = x.kind === 'add';
-  const what = add ? '➕ 사진 추가·교체 ' + x.n + '장 · ' + Number(x.cost || 0).toLocaleString('ko-KR') + '원' : '✏️ 수정 요청 ' + x.n + '장';
+  const what = add ? '사진 추가·교체 ' + x.n + '장 · ' + Number(x.cost || 0).toLocaleString('ko-KR') + '원' : '수정 요청 ' + x.n + '장';
   const copy = add ? (x.copy_status === 'done' ? '' : (x.copy_status === 'failed' ? '⚠ 추가 사진 복사 안 됨' : '추가 사진 폴더로 복사하는 중')) : '';
   let body = '<div class="rt-body">';
   if (add) {
@@ -4971,12 +4971,12 @@ function rvRow(x) {
     body += '<ul class="rv-notes">' + (x.notes || []).map((n) => '<li><b>' + esc(n.file) + '</b>' + esc(n.body) + '</li>').join('') + '</ul>';
   }
   body += '<div class="rt-btns">'
-    + (x.status === 'wait' ? '<button type="button" class="btn-sm btn-primary-sm" data-rv-st="working" data-id="' + x.id + '">▶ 수정 시작</button>' : '')
-    + (x.status === 'unpaid' ? '<button type="button" class="btn-sm" disabled>▶ 수정 시작 (입금 확인 뒤)</button>' : '')
+    + (x.status === 'wait' ? '<button type="button" class="btn-sm btn-primary-sm" data-rv-st="working" data-id="' + x.id + '">수정 시작</button>' : '')
+    + (x.status === 'unpaid' ? '<button type="button" class="btn-sm" disabled>수정 시작 (입금 확인 뒤)</button>' : '')
     + (x.status === 'working' ? '<button type="button" class="btn-sm btn-primary-sm" data-rv-done="' + x.id + '" data-b="' + esc(x.booking_id) + '">✓ 수정 완료</button>'
       + '<button type="button" class="btn-sm muted" data-rv-st="wait" data-id="' + x.id + '">수정 멈춤</button>' : '')
-    + (add && x.copy_status === 'done' ? '<button type="button" class="btn-sm" data-rv-dl="' + x.id + '">⬇ 추가 사진 받기</button>'
-      + '<a class="btn-sm" href="' + esc(selDbxUrl(x.copy_dest)) + '" target="_blank" rel="noopener">📁 드롭박스에서 열기</a>' : '')
+    + (add && x.copy_status === 'done' ? '<button type="button" class="btn-sm" data-rv-dl="' + x.id + '">추가 사진 받기</button>'
+      + '<a class="btn-sm" href="' + esc(selDbxUrl(x.copy_dest)) + '" target="_blank" rel="noopener">드롭박스에서 열기</a>' : '')
     + (add && x.copy_status === 'failed' && !x.closed ? '<button type="button" class="btn-sm" data-rv-recopy="' + x.id + '">다시 복사</button>' : '')
     + '<a class="btn-sm" href="retouch?b=' + encodeURIComponent(x.booking_id) + '&adm=1" target="_blank" rel="noopener">신부 화면 보기</a>'
     + (x.status === 'unpaid' ? '<button type="button" class="btn-sm muted" data-rv-cancel="' + x.id + '">거두기 (입금 안 함)</button>' : '')

@@ -2123,7 +2123,7 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
    ⚠ 글꼴(--sans)·흰 바탕(body)·머리(.dash-head)·탭 띠(.dash-tabwrap) 는 파일 앞쪽 제자리에서 고쳤다 — 같은 고르개를 두 번 쓰지 않는다.
    미리보기: .backups/shots/admin_home/shot.mjs (가짜 로그인·가짜 자료, 서버에 한 줄도 안 감)
    ⚠ 글·단추·손잡이(class·id)는 하나도 안 바꾼다 — 모양만 */
-.dash-head, .dash-tabwrap, #reminderBar, #unasgBar, #tab-dashboard, #tab-stats, #tab-calendar, #tab-people {
+.dash-head, .dash-tabwrap, #reminderBar, #unasgBar, #tab-dashboard, #tab-stats, #tab-calendar, #tab-people, #tab-select {
   --ink: #18181b; --ink-soft: #71717a; --cream: #fff; --paper: #fff;
   --line: #ececec; --gold: #18181b; --gold-deep: #18181b;
   --rule: #a1a1aa; --edge: #d4d4d8; --panel: #f4f4f5; --red: #d70015; --ok: #15803d;
@@ -2476,3 +2476,84 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-people .nt-guide { margin-top: 0; }
 #tab-people .nt-guide-box { background: var(--panel); border: 0; border-radius: 12px; }
 #tab-people .nt-guide .btn-sm { padding: 11px; }
+
+/* ===== 디자인 3 — 보정 탭 (옛 「셀렉」) =====
+   12/19 대표 3859 «셀렉 탭 작업 하자 / 셀렉은 보정으로 탭이름을 바꿔줘». 홈·통계·캘린더·작가와 같은 결.
+   색 변수는 위 「디자인 3 — 관리자 홈」 색 묶음에 #tab-select 를 더했다 (탭 이름만 「보정」, 안쪽 이름·주소 #people 처럼 select 그대로).
+   단추·딱지 앞 이모지는 admin.js 에서 뺐다. 보정 작업·수정 요청 줄은 상자 대신 옅은 줄 + 왼쪽 세로줄
+   (지금 차례 번호는 검정 · 작업 중·수정 중 초록 · 수정 요청 빨강 · 나머지 회색) */
+#tab-select { padding: 0 4px; }
+
+/* 보정 작업 / 수정 요청 / 셀렉 RAW 찾기 — 회색 알약 안 검은 알약 */
+#tab-select .dash-subtabs { background: var(--panel); border: 0; border-radius: 999px; padding: 4px; gap: 2px; }
+#tab-select .sub-tab { border-radius: 999px; padding: 9px 18px; }
+#tab-select .sub-tab.active { background: var(--ink); color: #fff; box-shadow: none; }
+#tab-select .rv-n { background: var(--red); }
+
+/* 단추 — 알약 */
+#tab-select .btn-sm { border: 1px solid var(--edge); background: #fff; border-radius: 999px; padding: 7px 14px; font-size: .82rem; font-weight: 600; color: var(--ink); }
+#tab-select .btn-sm.btn-primary-sm, #tab-select .btn-sm.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+#tab-select .btn-sm.muted { color: var(--ink-soft); }
+#tab-select .btn-sm:disabled { opacity: .4; cursor: default; }
+#tab-select input[type="checkbox"] { accent-color: var(--ink); }
+
+/* 칸 머리 — 칸 사이 진한 선 */
+#tab-select .rt-head { border-top: 1px solid var(--rule); padding-top: 22px; }
+#tab-select .rt-head h3 { font-family: inherit; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
+#tab-select .rt-head p { margin-bottom: 4px; }
+#tab-select .rt-sub { border-top: 1px solid var(--rule); padding-top: 22px; margin: 26px 0 0; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+
+/* 보정 작업 · 수정 요청 줄 — 상자 대신 옅은 줄 + 왼쪽 세로줄 */
+#tab-select .rt-row { position: relative; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; padding-left: 14px; }
+#tab-select .rt-row::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--rule); }
+#tab-select .rt-row:has(.rt-st-working)::before, #tab-select .rt-row:has(.rv-st-working)::before { background: var(--ok); }
+#tab-select .rt-row:has(.rt-st-revise)::before { background: var(--red); }
+#tab-select .rt-row > summary { padding: 14px 0; }
+#tab-select .rt-no { background: var(--panel); color: var(--ink); }
+#tab-select .rt-row:first-of-type .rt-no { background: var(--ink); color: #fff; }
+#tab-select .rt-b { background: var(--panel); color: var(--ink-soft); border-radius: 999px; padding: 2px 8px; }
+#tab-select .rt-b.fast { background: var(--ink); color: #fff; }
+#tab-select .rt-b.warn { background: #fdecec; color: var(--red); }
+#tab-select .rt-st-working, #tab-select .rv-st-working { color: var(--ok); }
+#tab-select .rt-st-revise, #tab-select .rv-st-unpaid, #tab-select .rt-red, #tab-select .rt-warn { color: var(--red); }
+#tab-select .rt-body { border-top: 0; padding: 0 0 16px; }
+#tab-select .rt-memo { background: var(--panel); border-radius: 10px; padding: 8px 12px; }
+#tab-select .rt-up { border: 1.5px dashed var(--edge); background: #fff; border-radius: 12px; padding: 14px; }
+#tab-select .rt-up.over { border-color: var(--ink); background: var(--panel); }
+#tab-select .rt-fin > summary, #tab-select .selweb-going > summary { border-top: 1px solid var(--rule); padding: 22px 0 6px; font-size: 1rem; font-weight: 700; color: var(--ink); }
+#tab-select .rv-row { padding: 14px 0 0 14px; }
+#tab-select .rv-row.closed { padding-bottom: 14px; }
+#tab-select .rv-notes li { background: var(--panel); border-radius: 10px; padding: 8px 12px; }
+
+/* 고르는 중 (웹 셀렉) */
+#tab-select .selweb { margin-top: 26px; }
+#tab-select .selweb-row { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 12px 0; margin: 0; }
+#tab-select .selweb-st.ok { color: var(--ok); }
+#tab-select .selweb-st.bad, #tab-select .selweb-miss { color: var(--red); }
+#tab-select .selweb-demo { background: var(--panel); color: var(--ink-soft); border-radius: 999px; padding: 2px 8px; }
+#tab-select .selweb-memo { background: var(--panel); border-radius: 10px; padding: 8px 12px; }
+
+/* 셀렉 RAW 찾기 */
+#tab-select .sel-head { border-top: 1px solid var(--rule); padding-top: 22px; }
+#tab-select .sel-head h2 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
+#tab-select .sel-drop { border: 1.5px dashed var(--edge); border-radius: 16px; background: #fff; }
+#tab-select .sel-drop.over { border-color: var(--ink); background: var(--panel); }
+#tab-select .sel-text, #tab-select .sel-dest, #tab-select .sel-sel { border: 1px solid var(--edge); border-radius: 10px; background: #fff; }
+#tab-select .sel-panel { border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 18px 0 0; }
+#tab-select .sel-num { border: 0; background: var(--panel); border-radius: 12px; }
+#tab-select .sel-ok, #tab-select .sel-ok-in, #tab-select .sel-fn, #tab-select .sel-num.ok b { color: var(--ok); }
+#tab-select .sel-miss, #tab-select .sel-num.bad b { color: var(--red); }
+#tab-select .sel-dup, #tab-select .sel-num.warn b { color: #b45309; }
+#tab-select .sel-cand, #tab-select .sel-fold { border-color: var(--edge); border-radius: 10px; }
+#tab-select .sel-cand:hover { border-color: var(--ink); background: var(--panel); }
+#tab-select .sel-fold.on { border-color: var(--ink); background: var(--panel); }
+#tab-select .sel-miss-box, #tab-select .sel-nobody { background: #fdecec; border: 0; border-radius: 12px; }
+#tab-select .sel-bar { background: var(--panel); }
+#tab-select .sel-bar i { background: var(--ink); }
+#tab-select .sel-names code { background: var(--panel); }
+/* 최근에 복사한 것 — 칸 사이 진한 선 · JPG·RAW 수가 어긋난 줄은 글자만 빨강 */
+#tab-select #selLog .sel-log { border-top: 1px solid var(--rule); padding-top: 22px; margin-top: 26px; }
+#tab-select .sel-log h3 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 10px; }
+#tab-select .sel-log-row { padding: 10px 0; }
+#tab-select .sel-log-row.odd { background: none; }
+#tab-select .sel-log-row.odd .sel-log-n, #tab-select .sel-log-row .sel-log-n em { color: var(--red); }
