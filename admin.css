@@ -2123,7 +2123,7 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
    ⚠ 글꼴(--sans)·흰 바탕(body)·머리(.dash-head)·탭 띠(.dash-tabwrap) 는 파일 앞쪽 제자리에서 고쳤다 — 같은 고르개를 두 번 쓰지 않는다.
    미리보기: .backups/shots/admin_home/shot.mjs (가짜 로그인·가짜 자료, 서버에 한 줄도 안 감)
    ⚠ 글·단추·손잡이(class·id)는 하나도 안 바꾼다 — 모양만 */
-.dash-head, .dash-tabwrap, #reminderBar, #unasgBar, #tab-dashboard, #tab-stats {
+.dash-head, .dash-tabwrap, #reminderBar, #unasgBar, #tab-dashboard, #tab-stats, #tab-calendar {
   --ink: #18181b; --ink-soft: #71717a; --cream: #fff; --paper: #fff;
   --line: #ececec; --gold: #18181b; --gold-deep: #18181b;
   --rule: #a1a1aa; --edge: #d4d4d8; --panel: #f4f4f5; --red: #d70015; --ok: #15803d;
@@ -2309,3 +2309,65 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #loginView .btn-primary:hover { background: #000; }
 #loginView .btn-primary:active { transform: scale(.98); }
 #loginView .login-msg { color: var(--red); }
+
+/* ===== 디자인 3 — 캘린더 탭 =====
+   12/19 대표 3836 «다음 캘린더» → 3843 «올려». 홈·통계와 같은 결. 색 변수는 위 「디자인 3 — 관리자 홈」 색 묶음에 #tab-calendar 로 더했다.
+   월별 일정 줄의 작가 색은 admin.js 가 --sc 로만 넘긴다(바탕 tint 안 함) */
+#tab-calendar { padding: 0 4px; }
+/* 캘린더 / 예약 / 배정 이력 — 회색 알약 안 검은 알약 (통계와 같다) */
+#tab-calendar .dash-subtabs { background: var(--panel); border: 0; border-radius: 999px; padding: 4px; gap: 2px; }
+#tab-calendar .sub-tab { border-radius: 999px; padding: 9px 18px; }
+#tab-calendar .sub-tab.active { background: var(--ink); color: #fff; box-shadow: none; }
+
+/* 칸 — 상자 없이 칸 사이 진한 선 */
+#tab-calendar .dash-card { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 22px 0 18px; box-shadow: none; }
+#tab-calendar .dash-card-head h3 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
+#tab-calendar .dash-card-head h3 small { font-size: .8rem; font-weight: 400; color: var(--ink-soft); }
+#tab-calendar .sched-toggle { font-size: 1.05rem; letter-spacing: -0.02em; }
+
+/* 단추·입력 칸 — 알약 · 회색 테두리 10px */
+#tab-calendar .btn-sm { border: 1px solid var(--edge); background: #fff; border-radius: 999px; padding: 7px 14px; font-size: .82rem; font-weight: 600; color: var(--ink); }
+#tab-calendar .btn-sm.muted { color: var(--ink-soft); }
+#tab-calendar .btn-ghost { border: 1px solid var(--edge); border-radius: 999px; }
+#tab-calendar .dc-paste-row input, #tab-calendar .dc-form input, #tab-calendar .sched-bar select, #tab-calendar .sched-asg-ctrls select { border: 1px solid var(--edge); border-radius: 10px; background: #fff; }
+#tab-calendar .bk-search input { border: 1px solid var(--edge); }
+
+/* 달력 */
+#tab-calendar .cal-cell { border-color: var(--line); border-radius: 8px; }
+#tab-calendar .cal-cell.has { background: #fafafa; }
+#tab-calendar .cal-cell.has:hover { background: var(--panel); }
+#tab-calendar .cal-cell.today { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+#tab-calendar .cal-cell.today .cal-d { color: var(--ink); }
+#tab-calendar .cal-flag.asg { background: var(--panel); color: var(--ink-soft); }
+#tab-calendar .cal-flag.bal { background: #fdecec; color: var(--red); }
+
+/* 월별 일정 — 날짜 묶음 상자 없이, 줄마다 작가 색 세로줄 (바탕을 칠하지 않는다) */
+#tab-calendar .sched-group { border: 0; border-radius: 0; background: none; margin-bottom: 18px; }
+#tab-calendar .sched-date { background: none; border-bottom: 1px solid var(--line); padding: 10px 0 8px; font-size: .92rem; }
+#tab-calendar .sched-group .sched-row { position: relative; padding: 12px 0 12px 14px; }
+#tab-calendar .sched-row::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--sc, var(--edge)); }
+#tab-calendar .sched-row.unassigned::before { background: var(--red); }
+#tab-calendar .sched-row:hover { background: #fafafa; }
+#tab-calendar .sched-time { color: var(--ink); }
+#tab-calendar .sched-optag { background: var(--panel); border: 0; border-radius: 999px; }
+#tab-calendar .sched-post.ok, #tab-calendar .sched-post.no { border: 0; }
+#tab-calendar .sched-copy1, #tab-calendar .sched-asg-ok { border: 1px solid var(--edge); border-radius: 999px; }
+#tab-calendar .sched-tag { border-color: var(--edge); }
+#tab-calendar .sched-lock .switch { background: var(--edge); }
+
+/* 예약 목록 — 거르개 알약 · 줄마다 상자 대신 옅은 줄과 왼쪽 세로줄 */
+#tab-calendar .filter { background: #fff; border-color: var(--edge); color: var(--ink-soft); }
+#tab-calendar .filter.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+#tab-calendar .bk-opt { background: var(--panel); border: 0; border-radius: 999px; }
+#tab-calendar .bk-fresh { background: var(--ink); }
+@media (max-width: 820px) {
+  #tab-calendar .bk-table tr { position: relative; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 0 14px 14px; margin: 0; }
+  #tab-calendar .bk-table tr::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--rule); }
+}
+
+/* 배정 이력 — 숫자 칸 회색 · 위험한 바뀜은 왼쪽 붉은 세로줄 */
+#tab-calendar .st-cards { gap: 10px; }
+#tab-calendar .st-card { background: var(--panel); border: 0; border-radius: 12px; }
+#tab-calendar .au-row.risky { background: none; border-radius: 0; box-shadow: inset 3px 0 0 var(--red); padding-left: 12px; }
+#tab-calendar .au-who { color: var(--ink); font-weight: 600; }
+#tab-calendar .ackm.ok { background: none; border: 0; padding: 0; color: var(--ok); }

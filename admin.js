@@ -3263,9 +3263,10 @@ function renderSchedule() {
         const opts = bookingOpts(b);
         const is2 = b.photographer === '2인 촬영';
         const assigned = b.assignee_id && (!is2 || b.sub_assignee_id); // 배정 완료(2인은 서브까지)
-        // 배정 행: 옅은 배경 tint만 (왼쪽 세로 바는 제거)
+        // 배정 행: 작가 색은 --sc 로만 넘기고 CSS 가 왼쪽 가는 세로줄(3px)로 그린다 — 바탕은 칠하지 않는다
+        //   (12/19 대표 3836·3843 디자인 3. 7/14 에 굵은 띠를 빼고 바탕 tint 로 바꿨었고, 이번에 가는 줄로 돌아왔다 · 미배정은 빨강)
         const sc = staffColor(b.assignee_id);
-        const bg = assigned ? ` style="background:${tint(sc, 0.16)}"` : '';
+        const bg = assigned ? ` style="--sc:${sc}"` : '';
         const flag = !b.assignee_id ? '미배정' : (is2 && !b.sub_assignee_id ? '서브 미배정' : '');
         // 촬영본 사용동의 = 블로그·SNS 에 올려도 되는지 (대표 요청 2026-08-28).
         // 「가능」만 붙이면 나머지가 «안 물어본 건지 안 되는 건지» 헷갈린다 — 둘 다 적는다
@@ -6020,7 +6021,7 @@ async function renderAudit() {
     + '<div class="st-card"><span class="st-k">2주 내 미배정</span><strong>' + (now.unassigned_soon || 0) + '</strong><span class="st-sub">배정 필요</span></div>'
     + '</div>'
     + '<p class="st-note">매시간 자동 점검합니다. 배정 수가 줄어들면 대표님 폰으로 바로 알림이 갑니다. 마지막 점검: ' + esc(when) + '</p>'
-    + '<div class="dash-card st-chart-card"><div class="dash-card-head"><h3>🕘 배정 변경 이력 <small>(최근 30일 · 최대 100건)</small></h3></div>'
+    + '<div class="dash-card st-chart-card"><div class="dash-card-head"><h3>배정 변경 이력 <small>(최근 30일 · 최대 100건)</small></h3></div>'
     + '<div class="au-list">' + rows + '</div></div>';
 }
 
