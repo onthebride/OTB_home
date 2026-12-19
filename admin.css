@@ -2123,7 +2123,7 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
    ⚠ 글꼴(--sans)·흰 바탕(body)·머리(.dash-head)·탭 띠(.dash-tabwrap) 는 파일 앞쪽 제자리에서 고쳤다 — 같은 고르개를 두 번 쓰지 않는다.
    미리보기: .backups/shots/admin_home/shot.mjs (가짜 로그인·가짜 자료, 서버에 한 줄도 안 감)
    ⚠ 글·단추·손잡이(class·id)는 하나도 안 바꾼다 — 모양만 */
-.dash-head, .dash-tabwrap, #reminderBar, #unasgBar, #tab-dashboard, #tab-stats, #tab-calendar, #tab-people, #tab-select, #tab-album {
+.dash-head, .dash-tabwrap, #reminderBar, #unasgBar, #tab-dashboard, #tab-stats, #tab-calendar, #tab-people, #tab-select, #tab-album, #tab-settings {
   --ink: #18181b; --ink-soft: #71717a; --cream: #fff; --paper: #fff;
   --line: #ececec; --gold: #18181b; --gold-deep: #18181b;
   --rule: #a1a1aa; --edge: #d4d4d8; --panel: #f4f4f5; --red: #d70015; --ok: #15803d;
@@ -2625,3 +2625,82 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 @media (max-width: 700px) {
   #tab-album .ab-row { grid-template-columns: 56px minmax(0, 1fr) 78px 66px; }
 }
+
+/* ===== 디자인 3 — 설정 탭 =====
+   12/19 대표 3904 «발주, 설정도 작업». 홈·통계·캘린더·작가·보정·발주와 같은 결.
+   색 변수는 위 「디자인 3 — 관리자 홈」 색 묶음에 #tab-settings 를 더했다. 옵션 삭제 단추 🗑 는 admin.js 에서 「삭제」 글자로 바꿨다.
+   상품·가격 · 갤러리 모두 베이지 상자 없이 — 모양만, 저장·폼 노출·옵션 추가·업로드·작가 찍기·삭제 그대로 */
+#tab-settings { padding: 0 4px; }
+
+/* 상품·가격 / 갤러리 — 회색 알약 안 검은 알약 (보정 탭과 같다) */
+#tab-settings .dash-subtabs { background: var(--panel); border: 0; border-radius: 999px; padding: 4px; gap: 2px; }
+#tab-settings .sub-tab { border-radius: 999px; padding: 9px 18px; }
+#tab-settings .sub-tab.active { background: var(--ink); color: #fff; box-shadow: none; }
+
+/* 단추 — 알약. 옵션 추가·업로드만 검정 */
+#tab-settings .btn-sm { border: 1px solid var(--edge); background: #fff; border-radius: 999px; padding: 7px 14px; font-size: .82rem; font-weight: 600; color: var(--ink); }
+#tab-settings .btn-primary { background: var(--ink); border: 1px solid var(--ink); border-radius: 999px; color: #fff; font-weight: 600; }
+#tab-settings input[type="checkbox"] { accent-color: var(--ink); }
+
+/* 칸 — 상자 없이. 맨 위 칸은 위 단추 바로 아래라 선을 안 긋고, 갤러리 목록 위에만 진한 선 */
+#tab-settings .pricing-admin, #tab-settings .gl-upload { background: none; border: 0; border-radius: 0; padding: 4px 0 22px; margin: 0; box-shadow: none; }
+#tab-settings .pricing-admin h3, #tab-settings .gl-upload h3 { font-family: inherit; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px; }
+#tab-settings .pr-hint { margin-bottom: 14px; }
+
+/* 상품·가격 줄 — 회색 테두리 둥근 칸 · 종류 딱지는 회색 알약.
+   이름 칸은 넓어도 360px 까지 — 그래야 뒤 칸(종류·가격·폼 노출·저장)이 줄마다 같은 자리에 선다 */
+#tab-settings .pr-name { flex: 0 1 360px; border: 1px solid var(--edge); border-radius: 10px; }
+#tab-settings .pr-price-in, #tab-settings .pr-add-price { border: 1px solid var(--edge); border-radius: 10px; }
+/* 새 옵션 이름 칸은 위 줄 이름+종류 폭(360+10+66+10) — 가격 칸이 위 가격 칸과 같은 자리에 선다 */
+#tab-settings .pr-add-name { flex: 0 1 446px; border: 1px solid var(--edge); border-radius: 10px; }
+#tab-settings .pr-name:disabled { background: var(--panel); }
+#tab-settings .pr-kind { background: var(--panel); border-radius: 999px; padding: 3px 9px; min-width: 66px; text-align: center; }
+#tab-settings .pr-save, #tab-settings .pr-locktag { min-width: 56px; text-align: center; }
+#tab-settings .pr-del { color: var(--red); }
+#tab-settings .pr-del:hover { background: var(--red); border-color: var(--red); color: #fff; }
+/* 옵션 추가 줄 — 위 줄 밑선을 진한 선으로 (옅은 선 + 진한 선 두 줄이 겹쳐 보였다) */
+#tab-settings .pr-row:has(+ .pr-add) { border-bottom-color: var(--rule); }
+#tab-settings .pr-add { border-top: 0; margin-top: 0; padding-top: 18px; }
+#tab-settings .pr-add-btn { padding: 9px 18px; font-size: .88rem; }
+/* 폰 — 첫 줄 이름·종류·가격, 둘째 줄 폼 노출·저장·삭제. 어디서 접힐지 정해 둔다 (줄마다 접히는 자리가 달랐다) */
+@media (max-width: 640px) {
+  #tab-settings .pr-row { row-gap: 4px; }
+  #tab-settings .pr-row::before { content: ""; order: 1; flex: 0 0 100%; height: 0; }
+  #tab-settings .pr-active, #tab-settings .pr-save, #tab-settings .pr-locktag, #tab-settings .pr-del, #tab-settings .pr-msg { order: 2; }
+  #tab-settings .pr-name { flex: 1 1 0; min-width: 0; }
+  #tab-settings .pr-kind { min-width: 0; }
+  #tab-settings .pr-add-name { flex: 1 1 100%; }
+}
+
+/* 사진 업로드 — 고르는 칸은 회색 점선 칸, 나머지 칸은 회색 테두리 둥근 칸 */
+#tab-settings .gl-file { border: 1px dashed var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); }
+#tab-settings .gl-up-row > input[type=text], #tab-settings .gl-up-row > select { border: 1px solid var(--edge); border-radius: 10px; background: #fff; }
+#tab-settings .gl-up-row > .btn-primary { padding: 12px 24px; }
+#tab-settings .gq-item { border-color: var(--edge); border-radius: 8px; }
+/* 끌어다 놓는 중 — 상자가 없어졌으니 바깥 점선으로 (칸 크기는 안 바뀐다) */
+#tab-settings .gl-upload.drag { background: none; box-shadow: none; outline: 2px dashed var(--ink); outline-offset: 6px; border-radius: 12px; }
+#tab-settings .gl-upload.drag .gl-file { border-color: var(--ink); color: var(--ink); }
+
+/* 예식장 딱지 — 흰 알약 · 고른 것 검정 · 작가 미지정은 빨강 글자 */
+#tab-settings .gl-tags { border-top: 1px solid var(--rule); padding-top: 22px; }
+/* 접혀 있을 때 둘째 줄 딱지 윗머리가 살짝 보이던 것 — 한 줄 키(32px)만 남긴다 */
+#tab-settings .gl-tagwrap { max-height: 36px; }
+#tab-settings .gl-tagwrap.open { max-height: 800px; }
+#tab-settings .gl-tag { border-color: var(--edge); background: #fff; color: var(--ink); }
+#tab-settings .gl-tag.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+#tab-settings .gl-tag-todo { border-color: #f1b8bd; color: var(--red); }
+#tab-settings .gl-tag-search input, #tab-settings .gl-more { border-color: var(--edge); }
+#tab-settings .gl-bulk { background: var(--panel); border: 0; border-radius: 12px; }
+#tab-settings .gl-bulk select { border-color: var(--edge); border-radius: 8px; background: #fff; }
+#tab-settings .gl-bulk-t em { color: var(--red); }
+
+/* 사진 칸 — 흰 칸 둥근 모서리 · 고른 것은 검은 테두리 */
+#tab-settings .gl-item { border: 1px solid var(--edge); border-radius: 12px; background: #fff; }
+#tab-settings .gl-item.picked { outline: 2px solid var(--ink); }
+#tab-settings .gl-pick { border-color: var(--edge); border-radius: 8px; }
+#tab-settings .gl-item.picked .gl-pick { background: var(--ink); border-color: var(--ink); }
+#tab-settings .gl-staff { border-color: var(--edge); border-radius: 8px; background: #fff; }
+#tab-settings .gl-staff.none { border-color: var(--rule); }
+#tab-settings .gl-del { color: var(--red); }
+#tab-settings .gl-pager .gpg { border-color: var(--edge); background: #fff; border-radius: 999px; }
+#tab-settings .gl-pager .gpg.active { background: var(--ink); border-color: var(--ink); color: #fff; }

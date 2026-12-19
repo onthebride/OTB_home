@@ -749,7 +749,7 @@ function renderPricing() {
       <div class="pr-price"><input class="pr-price-in" type="number" min="0" value="${p.price}" ${p.editable ? '' : 'disabled'} /><span>만원</span></div>
       <label class="pr-active"><input type="checkbox" class="pr-active-in" ${p.active ? 'checked' : ''} ${p.editable ? '' : 'disabled'} /> 폼 노출</label>
       ${p.editable ? '<button class="btn-sm pr-save">저장</button>' : '<span class="pr-locktag">구상품</span>'}
-      ${p.is_core ? '' : '<button class="btn-sm pr-del" title="삭제">🗑</button>'}
+      ${p.is_core ? '' : '<button class="btn-sm pr-del">삭제</button>'}
       <span class="pr-msg"></span>
     </div>`).join('') + `
     <div class="pr-add">
