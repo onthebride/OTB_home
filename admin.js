@@ -2841,7 +2841,7 @@ function renderDayOv() {
           ? (b.sub_assignee_id ? `<span class="dchip ok" style="color:${staffColor(b.sub_assignee_id)}">● ${esc(staffName(b.sub_assignee_id))}</span>` : '<span class="dchip warn">서브 미배정</span>')
           : '';
         const balf = !b.balance_paid ? '<span class="dchip bal">잔금 미입금</span>' : '';
-        return `<button class="day-ov-item" data-id="${b.id}">
+        return `<button class="day-ov-item${b.assignee_id ? '' : ' unassigned'}" data-id="${b.id}"${b.assignee_id ? ` style="--sc:${staffColor(b.assignee_id)}"` : ''}>
           <span class="day-ov-time">${esc(kTimeShort(b.wedding_time)) || '-'}</span>
           <span class="day-ov-name">${dayOvWho(b)}${phBadge(b)}</span>
           <span class="day-ov-venue">${esc(b.wedding_venue || '-')}</span>
