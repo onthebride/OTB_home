@@ -814,7 +814,7 @@ function editPickRow(b) {
   const price = line ? (Number(line.price) || 0) : Math.round((Number(b.pick_fee_won) || 0) / 10000);
   const name = line ? String(line.name) : '작가 지정 · ' + pickName(b.pick_pin);
   return `<label class="eopt eopt-pick" style="margin-top:8px"><input type="checkbox" id="e_pick" data-price="${price}" data-name="${esc(name)}" checked disabled />`
-    + `<span>📌 ${esc(name)} <small>· 빼려면 상세의 「지정 취소」</small></span><b>+${price}만원</b></label>`;
+    + `<span>${esc(name)} <small>· 빼려면 상세의 「지정 취소」</small></span><b>+${price}만원</b></label>`;
 }
 
 function buildEditLineItems() {
@@ -955,9 +955,9 @@ function renderChecks(b, checks) {
     const items = c ? `참석 ${c.attend ? '✓' : '✕'} · 도착 ${c.arrival ? '✓' : '✕'} · 옵션 ${c.options ? '✓' : '✕'}` : '';
     // 설문 확인은 따로 — 예식 하루 전 설문 링크를 받고 그 화면에서 누른다
     const sv = c && c.survey_ack_at
-      ? `<div class="chk-sv ok">📝 설문 확인 <small>${esc(fmtDateTime(c.survey_ack_at))}</small></div>`
-      : (c ? '<div class="chk-sv">📝 설문 미확인</div>' : '');
-    const st = c ? (ok ? '✔ 확인완료' : '△ 일부확인') : '미확인';
+      ? `<div class="chk-sv ok">설문 확인 <small>${esc(fmtDateTime(c.survey_ack_at))}</small></div>`
+      : (c ? '<div class="chk-sv">설문 미확인</div>' : '');
+    const st = c ? (ok ? '확인완료' : '일부확인') : '미확인';
     return `<div class="chk-line ${ok ? 'ok' : c ? 'partial' : 'none'}">
       <div class="chk-head">
         <span class="chk-role">${esc(role)} · ${esc(name)}</span>
@@ -966,11 +966,11 @@ function renderChecks(b, checks) {
       </div>
       ${items ? `<div class="chk-items">${esc(items)}</div>` : ''}
       ${sv}
-      ${c && c.survey_memo ? `<div class="chk-memo"><b>💬 신부님께 남긴 말</b>${esc(c.survey_memo)}</div>` : ''}
-      ${c && c.note ? `<div class="chk-note">📝 ${esc(c.note)}</div>` : ''}
+      ${c && c.survey_memo ? `<div class="chk-memo"><b>신부님께 남긴 말</b>${esc(c.survey_memo)}</div>` : ''}
+      ${c && c.note ? `<div class="chk-note">${esc(c.note)}</div>` : ''}
     </div>`;
   };
-  return `<div class="chk-box"><p class="chk-title">🧑‍🎨 작가 예식 전 확인</p>${line(b.assignee_id, '메인작가')}${(b.photographer === '2인 촬영' && b.sub_assignee_id) ? line(b.sub_assignee_id, '서브작가') : ''}</div>`;
+  return `<div class="chk-box"><p class="chk-title">작가 예식 전 확인</p>${line(b.assignee_id, '메인작가')}${(b.photographer === '2인 촬영' && b.sub_assignee_id) ? line(b.sub_assignee_id, '서브작가') : ''}</div>`;
 }
 
 function renderSurvey(s, bid) {
@@ -993,7 +993,7 @@ function renderSurvey(s, bid) {
     <div class="survey-box">
       <div class="survey-bar">
         <button type="button" class="survey-toggle" id="svToggle" aria-expanded="false">
-          📝 예식 전 설문 <small>${esc(fmtDateTime(s.updated_at))} 작성</small> <span class="sv-caret">▾</span>
+          예식 전 설문 <small>${esc(fmtDateTime(s.updated_at))} 작성</small> <span class="sv-caret">▾</span>
         </button>
         <button type="button" class="survey-share" data-url="${esc(customerUrl)}">고객 링크</button>
         <button type="button" class="survey-share" data-url="${esc(shareUrl)}">작가 공유</button>
@@ -1118,7 +1118,7 @@ function renderView(b, flash) {
 
     ${b.assignee_id ? `<div id="checkSlot" data-bid="${esc(b.id)}">${renderChecks(b, [])}</div>` : ''}
     <div id="eventSlot" data-bid="${esc(b.id)}">${eventSlotHtml(null)}</div>
-    <div id="surveySlot" data-bid="${esc(b.id)}">${surveyIds.has(b.id) ? '<p class="survey-loading">📝 설문 불러오는 중…</p>' : ''}</div>
+    <div id="surveySlot" data-bid="${esc(b.id)}">${surveyIds.has(b.id) ? '<p class="survey-loading">설문 불러오는 중…</p>' : ''}</div>
 
     <div class="portal-link">
       <p class="dl">고객 예약확인 페이지</p>
@@ -1129,18 +1129,18 @@ function renderView(b, flash) {
     </div>
 
     <div class="dl-detail-box">
-      <p class="dl">📁 촬영본 원본 링크 ${(b.alimtalk_sent && b.alimtalk_sent.E) ? '<span class="dl-esent">· E 발송됨 ✓</span>' : ''}</p>
+      <p class="dl">촬영본 원본 링크 ${(b.alimtalk_sent && b.alimtalk_sent.E) ? '<span class="dl-esent">· E 발송됨 ✓</span>' : ''}</p>
       ${b.balance_paid
         ? `<div class="dl-dlrow">
              <input type="text" class="dl-link dl-link-d" placeholder="다운로드 링크 붙여넣기" value="${esc(b.download_link || '')}" />
              <button class="btn-sm dl-save-btn" id="dlSaveD" data-id="${esc(b.id)}">저장</button>
            </div>
            ${b.download_link ? `<a class="dl-open-d" href="${esc(b.download_link)}" target="_blank" rel="noopener">현재 링크 열기 ↗</a>` : '<span class="dl-empty-hint">아직 등록된 링크가 없어요</span>'}
-           <button class="btn-sm dbx-btn" id="dbxBtn">📦 드롭박스에서 공유</button>
-           <button class="btn-sm dbx-btn" id="selBtn">🖼 셀렉 RAW 찾기</button>
+           <button class="btn-sm dbx-btn" id="dbxBtn">드롭박스에서 공유</button>
+           <button class="btn-sm dbx-btn" id="selBtn">RAW 찾기</button>
            <div id="dbxBox"></div>
            <div id="selBox"></div>`
-        : `<span class="dl-blocked-msg">🔒 잔금 입금 확인 후 입력 가능</span>`}
+        : `<span class="dl-blocked-msg">잔금 입금 확인 후 입력 가능</span>`}
     </div>
 
     <div class="atk-prog">
@@ -1151,7 +1151,7 @@ function renderView(b, flash) {
           return `<div class="atk-row">
             <button class="atk-send" data-send-atk="${k}">발송</button>
             <button class="atk-badge${on ? ' on' : ''}" data-atk="${k}">${esc(k)}. ${esc(label)}${on ? ' ✓' : ''}</button>
-            <button class="atk-copy" data-copy-atk="${k}" title="이 안내 문구를 복사 — 카톡에 붙여넣어 수동 발송(외국 고객 등 알림톡 불가 시)">📋 복사</button>
+            <button class="atk-copy" data-copy-atk="${k}" title="이 안내 문구를 복사 — 카톡에 붙여넣어 수동 발송(외국 고객 등 알림톡 불가 시)">복사</button>
           </div>`;
         }).join('')}
       </div>
@@ -1491,7 +1491,7 @@ function eventSlotHtml(data) {
     ? `<span class="evd-ctx"><a href="${esc(rv.link)}" target="_blank" rel="noopener" class="evd-link">후기 링크</a></span>` : '';
   return `
     <div class="ev-detail">
-      <p class="dl">🎉 이벤트 참여 <small>(관리자 직접 체크 — 할인은 잔금에 반영)</small></p>${buddyRows}
+      <p class="dl">이벤트 참여 <small>(관리자 직접 체크 — 할인은 잔금에 반영)</small></p>${buddyRows}
       <div class="evd-ctrl">
         <label class="evd-chk"><input type="checkbox" id="evReviewOn" ${reviewApproved ? 'checked' : ''}/> 후기 참여</label>
         ${rewardSel('evReviewReward', rv && rv.reward)}
@@ -5895,7 +5895,7 @@ function pickLine(b) {
        ⚠ 대표가 다른 분으로 옮기셨거나, 이 판 이전에 들어온 예약이면 아직 아니다 — 그때는 그대로 청한다.
        ⚠ 못 하게 되었을 때 빠져나갈 길을 같이 둔다 (대표 «그 옵션을 취소도 할 수 있게 해줘») */
     const on = b.assignee_id && b.assignee_id === b.pick_pin;
-    return '<p class="md-pick pin">📌 <b>작가 지정</b> — ' + esc(pickName(b.pick_pin))
+    return '<p class="md-pick pin"><b>작가 지정</b> — ' + esc(pickName(b.pick_pin))
       + '<button type="button" class="md-pick-x" id="mPickCancel">지정 취소</button>'
       + '<em>' + (b.pick_fee_won ? won(b.pick_fee_won / 10000) + ' 받았습니다. ' : '')
       + (on ? '이 작가님으로 배정해 두었습니다' : '이 작가님으로 배정해 주세요') + '</em></p>';
@@ -5906,10 +5906,10 @@ function pickLine(b) {
      ⚠ 취소된 예약·지난 예식에는 안 단다 (서버도 막는다) */
   const w = Array.isArray(b.pick_wish) ? b.pick_wish : [];
   const can = b.status !== '취소' && !!wDate(b) && wDate(b) >= startOfToday();
-  const btn = can ? '<button type="button" class="md-pick-x" id="mPickSet">📌 지정으로 바꾸기</button>' : '';
+  const btn = can ? '<button type="button" class="md-pick-x" id="mPickSet">지정으로 바꾸기</button>' : '';
   const box = can ? '<div class="md-pick-box" id="mPickBox" hidden></div>' : '';
   if (!w.length) return can ? '<p class="md-pick none">작가 지정 없음' + btn + '</p>' + box : '';
-  return '<p class="md-pick wish">📋 <b>작가 우선순위</b> — '
+  return '<p class="md-pick wish"><b>작가 우선순위</b> — '
     + w.map((id, i) => (i + 1) + '. ' + esc(pickName(id))).join(' · ')
     + btn
     + '<em>무료이고 약속은 아닙니다. 가능하면 맞춰 주세요</em></p>' + box;

@@ -2123,7 +2123,7 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
    ⚠ 글꼴(--sans)·흰 바탕(body)·머리(.dash-head)·탭 띠(.dash-tabwrap) 는 파일 앞쪽 제자리에서 고쳤다 — 같은 고르개를 두 번 쓰지 않는다.
    미리보기: .backups/shots/admin_home/shot.mjs (가짜 로그인·가짜 자료, 서버에 한 줄도 안 감)
    ⚠ 글·단추·손잡이(class·id)는 하나도 안 바꾼다 — 모양만 */
-.dash-head, .dash-tabwrap, #reminderBar, #unasgBar, #tab-dashboard, #tab-stats, #tab-calendar, #tab-people, #tab-select, #tab-album, #tab-settings {
+.dash-head, .dash-tabwrap, #reminderBar, #unasgBar, #tab-dashboard, #tab-stats, #tab-calendar, #tab-people, #tab-select, #tab-album, #tab-settings, #modal {
   --ink: #18181b; --ink-soft: #71717a; --cream: #fff; --paper: #fff;
   --line: #ececec; --gold: #18181b; --gold-deep: #18181b;
   --rule: #a1a1aa; --edge: #d4d4d8; --panel: #f4f4f5; --red: #d70015; --ok: #15803d;
@@ -2704,3 +2704,148 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-settings .gl-del { color: var(--red); }
 #tab-settings .gl-pager .gpg { border-color: var(--edge); background: #fff; border-radius: 999px; }
 #tab-settings .gl-pager .gpg.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* ===== 디자인 3 — 예약 상세 창 ===== (대표 2026-12-20 «예약디테일도 수정해야해»)
+   다른 탭과 같은 말: 베이지 상자 없이 칸 사이 진한 선 · 회색 테두리 둥근 칸 · 알약 단추 · 제목 이모지 없음.
+   모양만 바꾼다 — 배정 확인·입금확인·저장·발송·복사·지정 손잡이는 그대로.
+   ⚠ 색은 위 색 묶음(#modal)이 준다. 여기서 --ink 같은 것을 다시 정하지 않는다
+   ⚠ 폰(600 아래)은 밑에서 올라오는 시트라 위 두 모서리만 둥글다 — 넓은 화면만 네 모서리 */
+#modal .modal-backdrop { background: rgba(24, 24, 27, .45); }
+#modal .modal-card { box-shadow: 0 30px 70px -30px rgba(24, 24, 27, .45); }
+@media (min-width: 601px) {
+  #modal .modal-card { border-radius: 16px; }
+}
+#modal .modal-close { color: var(--ink-soft); }
+#modal .modal-title { letter-spacing: -0.02em; }
+#modal .badge { background: var(--panel); color: var(--ink); font-size: .74rem; font-weight: 600; padding: 3px 10px; vertical-align: 2px; }
+#modal .badge.확정, #modal .badge.전송완료 { color: var(--ok); }
+#modal .badge.취소 { color: var(--red); }
+#modal .badge.미입금 { color: var(--ink-soft); }
+
+/* 단추 — 흰 알약, 주 단추만 검정 */
+#modal .btn-sm { border: 1px solid var(--edge); background: #fff; border-radius: 999px; padding: 7px 14px; font-size: .82rem; font-weight: 600; color: var(--ink); }
+#modal .btn-sm:hover { border-color: var(--rule); }
+#modal .btn-sm.btn-primary-sm, #modal .btn-sm.primary, #modal .btn-sm.dl-save-btn, #modal .btn-sm.md-asg-ok.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+#modal .btn-sm.od-cancel { color: var(--red); border-color: #f1b8bd; }
+#modal .btn-sm.od-cancel:hover { background: var(--red); border-color: var(--red); color: #fff; }
+#modal .btn-sm.btn-kakao-sm { background: #fae100; border-color: #fae100; color: #3a1d1d; }
+#modal a.btn-sm { color: var(--ink); text-decoration: none; }
+
+/* 배정 — 맨 위 회색 칸 (고르고 「확인」 눌러야 저장) */
+#modal .md-assignee { background: var(--panel); border: 0; border-radius: 12px; padding: 12px 14px; }
+#modal .md-sel { border: 1px solid var(--edge); border-radius: 10px; padding: 8px 10px; }
+#modal .md-sel:focus { border-color: var(--ink); }
+
+/* 작가 지정·우선순위 줄 — 왼쪽 세로줄 */
+#modal .md-pick { background: var(--panel); border: 0; border-left: 3px solid var(--ink); border-radius: 0 10px 10px 0; color: var(--ink); }
+#modal .md-pick.wish { border-left-color: var(--rule); }
+#modal .md-pick em { color: var(--ink-soft); opacity: 1; }
+#modal .md-pick.none { background: none; border-left: 0; border-radius: 0; color: var(--ink-soft); padding: 4px 0; }
+#modal .md-pick-x { border: 1px solid var(--edge); background: #fff; color: var(--ink); font-weight: 600; opacity: 1; }
+#modal .md-pick-x:hover { border-color: var(--rule); background: #fff; }
+#modal .md-pick-box { background: var(--panel); border: 0; border-radius: 12px; }
+#modal .md-pick-box .mpb-t { color: var(--ink); }
+#modal .md-pick-box .mpb-opt { border-color: var(--edge); border-radius: 12px; }
+#modal .md-pick-box .mpb-opt::before { border-color: var(--rule); }
+#modal .md-pick-box .mpb-opt:hover { border-color: var(--rule); }
+#modal .md-pick-box .mpb-opt[aria-pressed="true"] { border-color: var(--ink); background: #fff; box-shadow: inset 0 0 0 1px var(--ink); }
+#modal .md-pick-box .mpb-opt[aria-pressed="true"]::before { border: 5.5px solid var(--ink); }
+#modal .md-pick-box .mpb-nm small { background: var(--panel); color: var(--ink-soft); }
+#modal .md-pick-box .mpb-nm i, #modal .md-pick-box .mpb-more, #modal .md-pick-box .mpb-note, #modal .md-pick-box .mpb-off li b { color: var(--ink-soft); }
+#modal .md-pick-box .mpb-fee { color: var(--ink); }
+#modal .md-pick-box .mpb-off li { border-top: 1px solid var(--line); color: var(--ink-soft); }
+#modal .md-pick-box .mpb-empty { border-color: var(--edge); color: var(--ink-soft); }
+#modal .md-pick-box .mpb-note.on { border-color: var(--edge); color: var(--ink); }
+#modal .md-pick-box .mpb-acts .btn-primary-sm:disabled { background: var(--edge); border-color: var(--edge); color: #fff; }
+
+/* 칸 — 상자 없이, 덩이 사이는 진한 선 */
+#modal .detail-grid { margin-bottom: 0; }
+#modal .md-box, #modal .detail-grid + .md-box { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 14px 0 0; margin: 16px 0 0; }
+#modal .md-box + .detail-grid { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+#modal .chk-box, #modal .ev-detail, #modal .survey-box, #modal .portal-link, #modal .dl-detail-box, #modal .atk-prog {
+  background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 16px 0 0; margin: 18px 0 0;
+}
+#modal .survey-loading { border-top: 1px solid var(--rule); padding-top: 16px; margin-top: 18px; }
+#modal .chk-title, #modal .ev-detail > .dl, #modal .portal-link .dl, #modal .dl-detail-box > .dl, #modal .atk-prog > .dl {
+  font-size: .95rem; font-weight: 700; line-height: 1.45; color: var(--ink); letter-spacing: -0.02em;
+}
+#modal .ev-detail > .dl small, #modal .atk-prog > .dl small { font-size: .74rem; font-weight: 400; line-height: 1.5; color: var(--ink-soft); letter-spacing: 0; }
+#modal .po-pr { color: var(--ink); }
+#modal .pay-toggle { border: 1px solid var(--edge); border-radius: 999px; padding: 3px 10px; font-weight: 600; color: var(--ink); }
+#modal .pay-toggle:hover { border-color: var(--rule); }
+#modal .pay-st.paid, #modal .usage-yes { color: var(--ok); }
+
+/* 폰 — 이름표를 왼쪽에 두고 값을 옆에 (한 칸에 두 줄씩 쌓이면 창이 너무 길다) */
+@media (max-width: 600px) {
+  #modal .detail-grid { gap: 0; }
+  #modal .detail-grid div:has(> .dl + .dv) { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding: 6px 0; }
+  #modal .detail-grid div:has(> .dl + .dv) > .dl { margin: 0; font-size: .78rem; }
+  #modal .detail-grid div:has(> .dl + .dv) > .dv { font-size: .95rem; overflow-wrap: anywhere; }
+  #modal .detail-grid .full2 > .dl:not(:has(+ .dv)) { margin: 6px 0 2px; font-size: .78rem; }
+}
+
+/* 작가 예식 전 확인 */
+#modal .chk-line { border-top: 1px solid var(--line); padding: 10px 0; }
+#modal .chk-line:first-of-type { border-top: 0; }
+#modal .chk-line.ok .chk-st { color: var(--ok); }
+#modal .chk-line.partial .chk-st { color: var(--ink); }
+#modal .chk-line.none .chk-st { color: var(--red); }
+#modal .chk-sv { color: var(--ink-soft); }
+#modal .chk-sv.ok { color: var(--ok); }
+#modal .chk-memo { background: var(--panel); border-left: 3px solid var(--ink); border-radius: 0 10px 10px 0; padding: 8px 11px; }
+#modal .chk-memo b { color: var(--ink-soft); }
+#modal .chk-note { background: var(--panel); border: 0; border-radius: 10px; padding: 8px 11px; }
+
+/* 이벤트 참여 */
+#modal .evd-chk input { accent-color: var(--ink); }
+#modal .evd-reward { border: 1px solid var(--edge); border-radius: 10px; padding: 6px 10px; }
+#modal .evd-reward:disabled { background: var(--panel); }
+#modal .evd-link { color: var(--ink); }
+
+/* 예식 전 설문 */
+#modal .survey-toggle { color: var(--ink); display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+#modal .survey-toggle small { margin-left: 0; white-space: nowrap; }
+#modal .survey-share { border: 1px solid var(--edge); color: var(--ink); font-weight: 600; }
+#modal .survey-share:hover { background: var(--panel); color: var(--ink); }
+#modal .survey-share.copied { background: var(--ok); border-color: var(--ok); color: #fff; }
+#modal .sv-row { border-top: 1px solid var(--line); }
+#modal .sv-row:first-of-type { border-top: 0; }
+#modal .sv-refs img { border-color: var(--edge); border-radius: 10px; }
+
+/* 고객 예약확인 페이지 · 촬영본 원본 링크 */
+#modal .dl-detail-box .dl-link { border: 1px solid var(--edge); border-radius: 10px; }
+#modal .dl-detail-box .dl-link:focus { border-color: var(--ink); }
+#modal .dl-open-d { border: 1px solid var(--edge); border-radius: 999px; color: var(--ink); font-weight: 600; padding: 7px 14px; }
+#modal .dl-open-d:hover { background: var(--panel); }
+#modal .dl-esent { color: var(--ok); }
+#modal .dl-blocked-msg { color: var(--red); }
+#modal .dbx-item { border-color: var(--edge); border-radius: 10px; }
+#modal .dbx-item:hover { border-color: var(--rule); }
+#modal .dbx-merge-box { background: var(--panel); border: 0; border-left: 3px solid var(--red); border-radius: 0 10px 10px 0; }
+
+/* 알림톡 — 「발송」 은 카톡 노랑 그대로(진짜 나간다) · 보낸 것은 초록 글자 */
+#modal .atk-send { border-radius: 999px; padding: 6px 14px; }
+#modal .atk-badge { border: 1px solid var(--edge); color: var(--ink-soft); padding: 4px 11px; font-size: .76rem; }
+#modal .atk-badge:hover { border-color: var(--rule); }
+#modal .atk-badge.on { background: var(--panel); border-color: var(--panel); color: var(--ok); }
+#modal .atk-copy { border: 1px solid var(--edge); border-radius: 999px; color: var(--ink); font-weight: 600; padding: 5px 12px; }
+#modal .atk-copy:hover { background: var(--panel); border-color: var(--edge); }
+
+/* 수정 화면 */
+#modal .eg { font-family: inherit; font-size: 1rem; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; border-bottom: 1px solid var(--rule); margin: 26px 0 12px; padding-bottom: 8px; }
+#modal .field input, #modal .field select, #modal .field textarea { border: 1px solid var(--edge); border-radius: 10px; }
+#modal .field input:focus, #modal .field select:focus, #modal .field textarea:focus { border-color: var(--ink); }
+#modal .eopt b { color: var(--ink); font-weight: 600; }
+#modal .eopt-qty .qty-stepper { border-color: var(--edge); }
+#modal .eopt-qty .qty-btn { color: var(--ink); }
+#modal .eopt-qty .qty-btn:hover { background: var(--panel); }
+#modal .co-row .co-name, #modal .co-row .co-price { border-color: var(--edge); border-radius: 10px; }
+#modal .co-row .co-name:focus, #modal .co-row .co-price:focus { border-color: var(--ink); }
+#modal .co-row .co-staff input { accent-color: var(--ink); }
+#modal .bk-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--rule); padding-top: 14px; }
+#modal .bk-total strong { font-size: 1.15rem; }
+#modal .modal-btns { flex-wrap: nowrap; }
+#modal .modal-btns .btn-ghost { border: 1px solid var(--edge); border-radius: 999px; padding: 12px 22px; font-weight: 600; }
+#modal .modal-btns .btn-ghost:hover { border-color: var(--rule); color: var(--ink); }
+#modal .modal-btns .btn-primary { flex: 1 1 auto; border-radius: 999px; font-weight: 600; }
+/* ===== 예약 상세 창 끝 ===== */
