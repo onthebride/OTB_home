@@ -4232,14 +4232,14 @@ async function renderStats() {
     + (Number(d.range.visits) ? (Math.round((Number(d.range.views) / Number(d.range.visits)) * 10) / 10) : '-')
     + '</strong><span class="st-sub">쪽 · 한 번 들어와서 본 쪽수</span></div>'
     + '</div>'
-    + '<div class="dash-card st-chart-card"><div class="dash-card-head"><h3>📈 일자별 <small>(막대 = 페이지뷰)</small></h3></div>'
+    + '<div class="dash-card st-chart-card"><div class="dash-card-head"><h3>일자별 <small>(막대 = 페이지뷰)</small></h3></div>'
     + '<div class="st-chart" style="gap:' + (daily.length > 45 ? 1 : 3) + 'px">' + bars + '</div></div>'
     + '<div class="dash-cards st-two">'
-    + '<div class="dash-card"><div class="dash-card-head"><h3>📄 많이 본 페이지</h3></div>'
+    + '<div class="dash-card"><div class="dash-card-head"><h3>많이 본 페이지</h3></div>'
     + list(d.pages, (r) => pathLabel(r.path), (r) => r.views, '아직 기록이 없습니다.') + '</div>'
     /* 「어디서 들어왔나」 는 따로 받아 채운다 (admin_sources) — 방문 하나를 한 칸에만 넣고,
        출처마다 예약 페이지·카톡까지 갔는지를 같이 센다. 여기선 자리만 잡는다 */
-    + '<div class="dash-card st-src-card"><div class="dash-card-head"><h3>🔗 어디서 들어왔나 <small>(방문 · 예약 · 카톡)</small></h3></div>'
+    + '<div class="dash-card st-src-card"><div class="dash-card-head"><h3>어디서 들어왔나 <small>(방문 · 예약 · 카톡)</small></h3></div>'
     + '<div id="srcBody"><p class="empty">불러오는 중…</p></div></div>'
     + '</div>'
     + '<div id="clarityBox"></div>'
@@ -4307,7 +4307,7 @@ async function renderSources(days, skipToday) {
 
   const tags = (Array.isArray(s.tags) ? s.tags : []).slice().sort((a, b) => (Number(b.visits) || 0) - (Number(a.visits) || 0));
   const topT = tags.length ? Number(tags[0].visits) || 1 : 1;
-  const tHtml = '<h4 class="st-src-h">🏷 내가 단 링크 이름표</h4>'
+  const tHtml = '<h4 class="st-src-h">내가 단 링크 이름표</h4>'
     + (tags.length
       ? head + tags.map((t) => TAG_NAMES[t.tag]
           ? row(TAG_NAMES[t.tag], '?src=' + t.tag, t, topT)
@@ -5775,7 +5775,7 @@ const clSec = (s) => {
 function clarityHtml(d) {
   const L = d && d.latest;
   if (!L) {
-    return '<div class="dash-card"><div class="dash-card-head"><h3>🖱 방문자 행동 <small>(클래리티)</small></h3></div>'
+    return '<div class="dash-card"><div class="dash-card-head"><h3>방문자 행동 <small>(클래리티)</small></h3></div>'
       + '<p class="dash-empty">아직 받아온 기록이 없습니다. 매일 아침 9시 30분에 하루치가 쌓입니다.</p></div>';
   }
   const md = String(L.the_date).slice(5).replace('-', '.');
@@ -5809,7 +5809,7 @@ function clarityHtml(d) {
       + '<span class="st-row-k">' + esc(u) + '</span><span class="st-row-v">' + stNum(p.visits) + '</span></div>';
   }).join('');
   return '<div class="dash-card st-chart-card">'
-    + '<div class="dash-card-head"><h3>🖱 방문자 행동 <small>(클래리티 · ' + esc(md) + ' 하루치)</small></h3></div>'
+    + '<div class="dash-card-head"><h3>방문자 행동 <small>(클래리티 · ' + esc(md) + ' 하루치)</small></h3></div>'
     + warn
     + '<div class="st-cards">'
       + card('세션', num(L.sessions), (L.bots ? '봇 ' + num(L.bots) + ' 제외 전' : ''))
@@ -6533,7 +6533,7 @@ async function renderSales() {
     + '</div>'
 
     // 해마다 — 매출은 예식일, 앨범은 발주일 기준이라 달로 보면 어긋나지만 해로 보면 상쇄된다
-    + '<div class="dash-card st-chart-card"><div class="dash-card-head"><h3>🗓 해마다</h3></div>'
+    + '<div class="dash-card st-chart-card"><div class="dash-card-head"><h3>해마다</h3></div>'
     + (years.length
       ? '<div class="sl-head sl-yh"><span>해</span><span class="sl-n">예식</span>'
         + '<span class="sl-y-rev">매출</span><span class="sl-y-cost">작가비</span>'
@@ -6544,7 +6544,7 @@ async function renderSales() {
       : '<p class="empty sm">아직 없습니다.</p>')
     + '</div>'
 
-    + '<div class="dash-card st-chart-card"><div class="dash-card-head"><h3>📅 달마다 <small>(예식일 기준)</small></h3>'
+    + '<div class="dash-card st-chart-card"><div class="dash-card-head"><h3>달마다 <small>(예식일 기준)</small></h3>'
     + '<span class="st-range sl-span">'
     + ['now', '1y', 'all'].map((k) => '<button class="btn-sm' + (salesSpan === k ? ' active' : '')
         + '" data-span="' + k + '">' + SPAN_LABEL[k] + '</button>').join('')
@@ -6561,17 +6561,17 @@ async function renderSales() {
     + '<b>1년 단위로 보시는 게 제일 정확합니다.</b></p></div>'
 
     + '<div class="dash-cards st-two">'
-    + '<div class="dash-card"><div class="dash-card-head"><h3>🎁 옵션 <small>(매출의 ' + (data.opt_pct == null ? '-' : data.opt_pct + '%') + ')</small></h3></div>'
+    + '<div class="dash-card"><div class="dash-card-head"><h3>옵션 <small>(매출의 ' + (data.opt_pct == null ? '-' : data.opt_pct + '%') + ')</small></h3></div>'
     + (optRows || '<p class="empty sm">아직 기록이 없습니다.</p>')
     + (disc ? '<p class="st-note">할인으로 나간 것 — ' + disc + '</p>' : '') + '</div>'
-    + '<div class="dash-card"><div class="dash-card-head"><h3>🏛 많이 간 예식장</h3></div>'
+    + '<div class="dash-card"><div class="dash-card-head"><h3>많이 간 예식장</h3></div>'
     + venRows
     + '<p class="st-note">같은 곳인데 이름을 달리 적은 것(홀 이름·앞뒤 순서)은 하나로 묶었습니다.</p></div>'
     + '</div>'
 
     + '<div class="dash-cards st-two">'
-    + '<div class="dash-card"><div class="dash-card-head"><h3>⏳ 언제 예약하나</h3></div>' + lead + '</div>'
-    + '<div class="dash-card"><div class="dash-card-head"><h3>🔄 방문 → 예약</h3></div>' + funnel + '</div>'
+    + '<div class="dash-card"><div class="dash-card-head"><h3>언제 예약하나</h3></div>' + lead + '</div>'
+    + '<div class="dash-card"><div class="dash-card-head"><h3>방문 → 예약</h3></div>' + funnel + '</div>'
     + '</div>';
 
   // 달마다 표에 보여줄 기간 고르기
@@ -6706,7 +6706,7 @@ async function renderEventReviews(force) {
     + btn('link', '링크 있는 것', all.filter((r) => r.has_link).length)
     + btn('nolink', '직접 확인', all.filter((r) => !r.has_link).length)
     + '<span class="rv-sep"></span>'
-    + btn('posts', '🌐 홈페이지 게시', posts.shown || 0)
+    + btn('posts', '홈페이지 게시', posts.shown || 0)
     + '</div>'
     + (onPosts ? rvPostsHtml(posts)
       : (rows.length ? '<div class="rv-list">' + rows.map(rvRow).join('') + '</div>'
