@@ -2868,6 +2868,12 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #dayOv .dchip { border-radius: 999px; padding: 3px 10px; }
 #dayOv .dchip.ok { background: var(--panel); }
 #dayOv .dchip.warn, #dayOv .dchip.bal { background: #fdecec; color: var(--red); }
-#dayOv .ph-badge.rep, #dayOv .ph-badge.two { background: var(--panel); color: var(--ink-soft); }
+#dayOv .ph-badge.two { background: var(--panel); color: var(--ink-soft); }
 #dayOv .ph-badge { border-radius: 999px; padding: 2px 8px; }
+/* 「지정」 딱지는 작가 이름 바로 뒤 (대표 2026-12-20 «여기 지정은 강조를 좀 해주고 작가이름 옆에 딱지 붙여줘»)
+   검은 알약 — 이 창에서 제일 진한 칸이라 먼저 눈에 든다. 지정한 작가와 배정이 다르면(지정 ○○○) 빨강.
+   크기는 옆 작가 이름 칸(.dchip)과 같게 */
+#dayOv .day-ov-status .ph-badge { margin-left: 0; font-size: .73rem; font-weight: 700; padding: 3px 10px; }
+#dayOv .day-ov-status .ph-badge.rep { background: var(--ink); color: #fff; }
+#dayOv .day-ov-status .ph-badge.pinx { background: #fdecec; color: var(--red); }
 /* ===== 날짜 팝업 끝 ===== */

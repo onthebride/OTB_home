@@ -94,13 +94,21 @@ const notCancelled = (b) => b.status !== '취소';
    이 딱지가 옛것만 알아서 새 지정에는 아무 표시가 없었다.
    ⚠ 지정한 작가와 배정된 작가가 다르면 이름을 붙여 다른 색으로 — 돈을 받은 약속이라 어긋나면 보여야 한다 */
 function phBadge(b) {
+  return pickBadge(b) + twoBadge(b);
+}
+/* 위 딱지를 둘로 나눈 것 — 날짜 팝업은 「지정」을 이름 옆이 아니라 작가 이름 옆에 단다
+   (대표 2026-12-20 «여기 지정은 강조를 좀 해주고 작가이름 옆에 딱지 붙여줘»). 지정은 작가에 대한 약속이라서다.
+   다른 화면은 phBadge 그대로 — 내는 글이 예전과 한 글자도 안 다르다 */
+function pickBadge(b) {
   return (b.rep_designation ? ' <span class="ph-badge rep">대표지정</span>' : '')
     + (b.pick_pin
       ? (b.assignee_id === b.pick_pin
         ? ' <span class="ph-badge rep">지정</span>'
         : ' <span class="ph-badge pinx">지정 ' + esc(pickName(b.pick_pin)) + '</span>')
-      : '')
-    + (b.photographer === '2인 촬영' ? ' <span class="ph-badge two">2인촬영</span>' : '');
+      : '');
+}
+function twoBadge(b) {
+  return b.photographer === '2인 촬영' ? ' <span class="ph-badge two">2인촬영</span>' : '';
 }
 // 색상환을 고르게 돌며 서로 멀리 떨어진 색들 — 앞쪽일수록 대비가 크다(작가 수가 적을 때 최대 구분).
 // 작가 수가 이 색 개수를 넘으면 색이 한 바퀴 돌아 겹칠 수 있음 → 그때는 작가별 색 직접지정 권장.
@@ -2843,9 +2851,9 @@ function renderDayOv() {
         const balf = !b.balance_paid ? '<span class="dchip bal">잔금 미입금</span>' : '';
         return `<button class="day-ov-item${b.assignee_id ? '' : ' unassigned'}" data-id="${b.id}"${b.assignee_id ? ` style="--sc:${staffColor(b.assignee_id)}"` : ''}>
           <span class="day-ov-time">${esc(kTimeShort(b.wedding_time)) || '-'}</span>
-          <span class="day-ov-name">${dayOvWho(b)}${phBadge(b)}</span>
+          <span class="day-ov-name">${dayOvWho(b)}${twoBadge(b)}</span>
           <span class="day-ov-venue">${esc(b.wedding_venue || '-')}</span>
-          <span class="day-ov-status">${main}${sub}${balf}</span>
+          <span class="day-ov-status">${main}${pickBadge(b)}${sub}${balf}</span>
         </button>`;
       }).join('')}</div>
     </div>`;
