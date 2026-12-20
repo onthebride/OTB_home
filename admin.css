@@ -2078,9 +2078,6 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 .rt-st { font-size: .76rem; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
 .rt-st-working { color: #2f7d4f; }
 .rt-st-revise { color: #b5462f; }
-.rt-move { display: flex; gap: 6px; }
-.rt-move .btn-sm { padding: 4px 9px; font-size: .76rem; color: inherit; }
-.rt-move .btn-sm:disabled { opacity: .35; }
 .rt-body { padding: 0 12px 12px; border-top: 1px dashed var(--line, #e7ded3); }
 .rt-info { font-size: .84rem; margin: 10px 0 0; line-height: 1.6; word-break: keep-all; }
 .rt-memo { font-size: .82rem; background: #faf7f2; border-radius: 6px; padding: 6px 9px; margin: 6px 0 0; white-space: pre-wrap; word-break: keep-all; }
@@ -2506,6 +2503,13 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-select .rt-head h3 { font-family: inherit; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
 #tab-select .rt-head p { margin-bottom: 4px; }
 #tab-select .rt-sub { border-top: 1px solid var(--rule); padding-top: 22px; margin: 26px 0 0; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+/* 보정 작업 두 칸 — 「빠른 작업」(위)·「일반」, 칸마다 접수한 순서 (대표 2026-12-20 «빠른작업이 들어오면 별도의 구분을 해서 그것만 도 순서대로»)
+   빠른 작업 칸 이름은 줄 안 「빠른 작업」 딱지와 같은 검은 알약 */
+#tab-select .rt-q { display: flex; align-items: center; gap: 6px; margin: 18px 0 0; font-size: .92rem; font-weight: 700; color: var(--ink); }
+#tab-select .rt-q span { font-weight: 600; color: var(--ink-soft); }
+#tab-select .rt-q.fast { display: inline-flex; background: var(--ink); color: #fff; border-radius: 999px; padding: 4px 12px; }
+#tab-select .rt-q.fast span { color: rgba(255, 255, 255, .7); }
+#tab-select .rt-q + .rt-row { margin-top: 2px; }
 
 /* 보정 작업 · 수정 요청 줄 — 상자 대신 옅은 줄 + 왼쪽 세로줄 */
 #tab-select .rt-row { position: relative; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; padding-left: 14px; }

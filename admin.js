@@ -4726,7 +4726,9 @@ async function selWeb() {
 /* ===== 보정 작업 (2026-12-17 대표 3616·3619) =====
    «접수되면 순서대로 보정작업 탭에 작업 스케줄 / 작업 할 순서가 되면 바로 다운로드 버튼으로 다운로드 하고 작업하고
     보정파일 올리는것도 거기로» · «빠른작업 … 체크 하면 순서를 앞으로 자동으로»
-   차례 = 끝나지 않은 것 중 ⚡ 빠른 작업 먼저, 그다음 처음 접수한 때 순서 (대표가 ↑↓ 로 바꿀 수 있다).
+   차례 = 끝나지 않은 것을 「빠른 작업」·「일반」 두 칸으로 나눠, 칸마다 처음 접수한 때 순서. 빠른 작업 칸이 위.
+   (12/20 대표 «보정작업들은 접수되는 대로 쌓이면되는거고 빠른작업이 들어오면 별도의 구분을 해서 그것만 도 순서대로 쌓이면 돼»
+    — 예전 ↑↓ 단추는 뺐다. 다시 접수해도 처음 접수한 때(queued_at)가 그대로라 자리가 안 밀린다)
    셀렉 파일 받기 — 셀렉 폴더(JPG·RAW·셀렉정보.txt)를 드롭박스가 통째로 묶어 내려준다.
    보정본 올리기 — 그 셀렉 폴더 안 「보정본」 으로 (같은 이름이면 덮어씀 — 고친 사진을 다시 올릴 때).
    1단계: 대기 ⇄ 작업 중. 2단계(12/18): 「신부에게 보내기」 → 신부가 보정본 확인 · 사진마다 수정 요청 · 추가·교체 · 최종 승인.
@@ -4743,18 +4745,24 @@ async function rtLoad() {
   const act = rows.filter((x) => x.status === 'wait' || x.status === 'working');
   const chk = rows.filter((x) => x.status === 'sent' || x.status === 'revise');
   const fin = rows.filter((x) => x.done);
-  if (act.length && !rtOpen.size) rtOpen.add(act[0].id);   // 처음엔 지금 차례를 펼쳐 둔다
-  const head = '<div class="rt-head"><h3>보정 작업</h3><p>접수 순서대로 · <b>빠른 작업</b>은 맨 앞 · ↑↓ 로 순서를 바꿀 수 있어요</p></div>';
+  const head = '<div class="rt-head"><h3>보정 작업</h3><p>접수한 순서대로 쌓여요 · <b>빠른 작업</b>은 따로 위 칸에</p></div>';
+  // 칸마다 처음 접수한 때 순서 (번호도 칸마다 1부터)
+  const byQueued = (a, b) => (Date.parse(a.queued_at) || 0) - (Date.parse(b.queued_at) || 0);
+  const fastQ = act.filter((x) => x.fast).sort(byQueued);
+  const normQ = act.filter((x) => !x.fast).sort(byQueued);
+  if (act.length && !rtOpen.size) rtOpen.add((fastQ[0] || normQ[0]).id);   // 처음엔 지금 차례를 펼쳐 둔다 — 빠른 작업이 있으면 그 칸 첫째
+  const qBox = (cls, title, list) => list.length
+    ? '<h4 class="rt-q' + cls + '">' + title + ' <span>' + list.length + '</span></h4>' + list.map((x, i) => rtRow(x, i + 1)).join('')
+    : '';
   el.innerHTML = head
-    // ↑↓ 는 옆 줄과 자리를 바꾼다 — ⚡ 빠른 작업과 아닌 것 사이는 못 넘으니 그 자리에선 못 누르게
-    + (act.length ? act.map((x, i) => rtRow(x, i + 1, i > 0 && !!act[i - 1].fast === !!x.fast, i < act.length - 1 && !!act[i + 1].fast === !!x.fast)).join('') : '<p class="dbx-msg">작업할 셀렉이 없어요.</p>')
+    + (act.length ? qBox(' fast', '빠른 작업', fastQ) + qBox('', '일반', normQ) : '<p class="dbx-msg">작업할 셀렉이 없어요.</p>')
     + (chk.length ? '<h4 class="rt-sub">신부 확인 중 ' + chk.length + '</h4>' + chk.map((x) => rtRow(x, 0)).join('') : '')
     + (fin.length ? '<details class="rt-fin"><summary>끝난 작업 ' + fin.length + '</summary>' + fin.map((x) => rtRow(x, 0)).join('') + '</details>' : '');
   rtBind(el);
   // 펼쳐 둔 줄은 보정본이 몇 장 올라갔나 본다
   rows.filter((x) => rtOpen.has(x.id) && x.copy_dest).forEach((x) => rtCountLoad(x.id));
 }
-function rtRow(x, no, canUp, canDown) {
+function rtRow(x, no) {
   const extra = Math.max(0, (x.n || 0) - 40);
   const open = rtOpen.has(x.id);
   const copyBad = x.copy_status === 'failed';
@@ -4767,7 +4775,6 @@ function rtRow(x, no, canUp, canDown) {
     + (no ? '<span class="rt-no">' + no + '</span>' : '')
     + '<span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span>' + badges + '</span>'
     + '<span class="rt-st rt-st-' + esc(x.status) + '">' + esc(RT_ST[x.status] || x.status) + '</span>'
-    + (no ? rtMoveBtns(x, canUp, canDown) : '')
     + '</summary>';
   if (!open) {
     return '<details class="rt-row" data-rt="' + esc(x.id) + '">' + sum + '</details>';
@@ -4809,13 +4816,6 @@ function rtRow(x, no, canUp, canDown) {
     + '</div>';
   return '<details class="rt-row" open data-rt="' + esc(x.id) + '">' + sum + body + '</details>';
 }
-// ↑ 는 누르면 위로, ↓ 는 누르면 아래로 (끝이면 못 누름)
-function rtMoveBtns(x, canUp, canDown) {
-  return '<div class="rt-move">'
-    + '<button type="button" class="btn-sm" data-rt-mv="-1" data-id="' + esc(x.id) + '"' + (canUp ? '' : ' disabled') + ' aria-label="한 칸 위로">↑ 위로</button>'
-    + '<button type="button" class="btn-sm" data-rt-mv="1" data-id="' + esc(x.id) + '"' + (canDown ? '' : ' disabled') + ' aria-label="한 칸 아래로">↓ 아래로</button>'
-    + '</div>';
-}
 async function rtCountLoad(id) {
   const r = await sb.rpc('admin_retouch_ls_req', { p_booking_id: id });
   if (r.error || !r.data || !r.data.req) return;
@@ -4831,13 +4831,6 @@ function rtBind(el) {
     const id = d.dataset.rt;
     if (d.open === rtOpen.has(id)) return;
     if (d.open) rtOpen.add(id); else rtOpen.delete(id);
-    rtLoad();
-  }));
-  el.querySelectorAll('[data-rt-mv]').forEach((b) => b.addEventListener('click', async (e) => {
-    e.preventDefault();
-    b.disabled = true;
-    const r = await sb.rpc('admin_retouch_move', { p_booking_id: b.dataset.id, p_dir: Number(b.dataset.rtMv) });
-    if (r.error) toast('순서를 못 바꿨어요: ' + r.error.message);
     rtLoad();
   }));
   el.querySelectorAll('[data-rt-st]').forEach((b) => b.addEventListener('click', async () => {
