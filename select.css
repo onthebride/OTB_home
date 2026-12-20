@@ -60,14 +60,26 @@ body.has-foot { --foot: 68px; }
    — 테두리 상자 안에 회색 금액 상자가 또 들어가 혼자 다른 화면 같았다) */
 .sl-done { margin: 14px 0 0; }
 .sl-done p { font-size: .92rem; color: var(--ink); word-break: keep-all; }
-.sl-done > p:first-child { font-size: .95rem; }
+.sl-st > p:first-child { font-size: .95rem; }
 .sl-done .sl-eta { margin-top: 4px; color: var(--ink-soft); }
 .sl-done .sl-eta b { color: var(--ink); }
 .sl-done small { display: block; font-size: .8rem; color: var(--ink-soft); margin-top: 6px; word-break: keep-all; }
+/* 항목마다 왼쪽 세로줄 — 관리자 화면 줄과 같은 모양 (12/21 대표 «여기도 항목별로 세로줄»)
+   접수 내용(.sl-st) · 입금하실 금액 · 셀렉 안내 · 받은 파일로 고르기. 칸 사이 가로선은 그대로 두고, 글은 세로줄 옆으로 14px 들인다.
+   색: 회색(칸 사이 선과 같은 --rule) · 보정 작업 중 초록 · 보정본 도착 검정 · 접수 고치는 중 빨강.
+   펼치는 줄은 펼치면 세로줄이 안내 끝까지 같이 늘어난다 (그 항목 안의 글이라) */
+.sl-st { position: relative; padding-left: 14px; }
+.sl-st::before, .sl-done .sl-pay::before, .sl-guide::before, .sl-up::before { content: ''; position: absolute; left: 0; width: 3px; border-radius: 2px; background: var(--rule); }
+.sl-st::before { top: 3px; bottom: 3px; }
+.sl-done .sl-pay::before { top: 17px; bottom: 3px; }
+.sl-guide::before, .sl-up::before { top: 15px; bottom: 15px; }
+.sl-st.working::before { background: var(--ok); }
+.sl-st.arrived::before { background: var(--ink); }
+.sl-st.fix::before { background: var(--accent-ink); }
 .sl-edit { margin-top: 10px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); font-size: .9rem; font-weight: 600; border-radius: 999px; padding: 9px 18px; cursor: pointer; }
 .sl-edit:active, .sl-go:active, .sl-submit:active:not(:disabled) { transform: scale(.98); }
 /* 펼치는 줄 둘 — 셀렉 안내 · 받은 파일로 고르기. 위아래 가는 선, 오른쪽에 「펼치기」·「접기」 (누르면 벌어질 일) */
-.sl-guide, .sl-up { margin: 0; border-bottom: 1px solid var(--rule); }
+.sl-guide, .sl-up { position: relative; margin: 0; padding-left: 14px; border-bottom: 1px solid var(--rule); }
 .sl-guide { margin-top: 18px; border-top: 1px solid var(--rule); }
 .sl-guide summary, .sl-up summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 15px 0; font-size: .93rem; }
 .sl-guide summary::-webkit-details-marker, .sl-up summary::-webkit-details-marker { display: none; }
@@ -235,7 +247,7 @@ body.has-foot { --foot: 68px; }
 .sl-pay-bank { font-size: .86rem; font-weight: 600; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; padding-top: 8px; border-top: 1px solid #e4e4e7; }
 .sl-copy { border: 1px solid #d4d4d8; background: var(--paper); border-radius: 999px; font-size: .76rem; padding: 3px 10px; cursor: pointer; color: var(--ink); }
 .sl-pay .sl-dim { font-size: .78rem; }
-.sl-done .sl-pay { text-align: left; background: none; border-radius: 0; padding: 14px 0 0; margin: 14px 0 2px; border-top: 1px solid var(--rule); }
+.sl-done .sl-pay { position: relative; text-align: left; background: none; border-radius: 0; padding: 14px 0 0 14px; margin: 14px 0 2px; border-top: 1px solid var(--rule); }
 .sl-done .sl-pay-t { font-size: .95rem; }
 .sl-done .sl-pay-t b { font-size: 1.25rem; }
 .sl-done .sl-pay-bank { border-top: 0; padding-top: 2px; margin-top: 6px; }

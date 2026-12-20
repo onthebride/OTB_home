@@ -186,18 +186,24 @@
       // 접수한 뒤에도 「체크하고 접수해 주세요」가 남아 있었다 (3702) — 고치는 중(접수 수정하기)은 새로 열려 원래 글로 돌아간다
       document.querySelector('.sl-lead').innerHTML = '접수가 끝났어요. 고르신 사진은 아래 <b>고른 사진</b>에서 볼 수 있어요.';
       const cd = calc((info.finals || []).length);
-      done.innerHTML = `<p><b>✓ ${ymdDot(info.submitted_at)} 접수</b> · 사진 ${num((info.finals || []).length)}장 · 보정 ${esc(info.strength || '-')}`
+      // 항목마다 왼쪽 세로줄 (12/21 대표 «여기도 항목별로 세로줄») — 접수 내용은 .sl-st 한 묶음, 금액은 그 아래 따로.
+      // 세로줄 색: 회색 · 보정 작업 중 초록(working) · 보정본 도착 검정(arrived) · 접수 고치는 중 빨강(fix)
+      const rtArrived = info.rt && ['sent', 'approved', 'shipped'].includes(info.rt.status);
+      const rtWorking = info.rt && info.rt.status === 'working';
+      done.innerHTML = `<div class="sl-st${rtArrived ? ' arrived' : rtWorking ? ' working' : ''}">`
+        + `<p><b>✓ ${ymdDot(info.submitted_at)} 접수</b> · 사진 ${num((info.finals || []).length)}장 · 보정 ${esc(info.strength || '-')}`
         + (info.fast ? ' · 빠른 작업' : '') + (Number(info.albums_add) > 0 ? ` · 앨범 추가 ${num(info.albums_add)}권` : '') + '</p>'
         // 보정 작업 (2단계) — 작업 중이면 그렇게, 보정본이 오면 보정본 화면으로
         + (info.rt && ['sent', 'approved', 'shipped'].includes(info.rt.status)
           ? `<p class="sl-eta"><b>보정본이 도착했어요</b></p><a class="sl-edit sl-rt-go" href="retouch?b=${encodeURIComponent(bid)}${readOnly ? '&adm=1' : ''}">보정본 확인하기</a>`
           : `<p class="sl-eta">${info.rt && info.rt.status === 'working' ? '<b>지금 보정 작업 중이에요</b> · ' : ''}보정 마무리 예상 <b>${eta(info.submitted_at)}</b> 무렵</p>`)
-        + (cd.total > 0 ? payHtml(cd, true) : '')
-        + (canReopen || readOnly || (info.rt && info.rt.status !== 'wait') ? '' : '<small>셀렉 기한이 지나 이제는 바꿀 수 없어요.</small>');
+        + (canReopen || readOnly || (info.rt && info.rt.status !== 'wait') ? '' : '<small>셀렉 기한이 지나 이제는 바꿀 수 없어요.</small>')
+        + '</div>'
+        + (cd.total > 0 ? payHtml(cd, true) : '');
     } else if (Number(info.submit_n) > 0) {
       done.hidden = false;
       done.className = 'sl-done editing';
-      done.innerHTML = '<p><b>접수를 고치는 중이에요.</b></p><small>다 고치시면 「접수」를 다시 눌러 주세요.</small>';
+      done.innerHTML = '<div class="sl-st fix"><p><b>접수를 고치는 중이에요.</b></p><small>다 고치시면 「접수」를 다시 눌러 주세요.</small></div>';
     }
     if (info.state !== 'done') rows.push(`셀렉 기한 <b>${ymdDot(info.deadline)}</b> 까지`);
     rows.push(`40장 넘으면 장당 <b>${unit}</b>`);
