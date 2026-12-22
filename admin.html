@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="admin.css?v=cafc6a2e0e" />
+  <link rel="stylesheet" href="admin.css?v=24168e4d3a" />
 </head>
 <body>
 
@@ -470,6 +470,8 @@
           <!-- 작가관리는 「작가」 메뉴로 옮겼다 (대표 지시 2026-08-28) -->
           <button class="sub-tab active" data-subtab="pricing">상품·가격</button>
           <button class="sub-tab" data-subtab="gallery">갤러리</button>
+          <!-- 위약금 계산 (대표 2026-12-22 «취소 위약금 계산기 하나 만들자» → «관리자 화면에») -->
+          <button class="sub-tab" data-subtab="penalty">위약금 계산</button>
         </div>
 
         <div id="tab-pricing">
@@ -503,6 +505,26 @@
           <p class="empty" id="glEmpty" hidden>등록된 사진이 없습니다.</p>
         </div>
 
+        <!-- 위약금 계산 — 규정 「일방적 계약 취소시 위약금」 그대로 (admin.js penaltyCalc · PN_RULES).
+             넣으면 바로 계산한다 (단추 없음). 오늘은 한국 날짜 -->
+        <div id="tab-penalty" hidden>
+          <div class="pn-calc">
+            <h3>취소 위약금 계산</h3>
+            <p class="pr-hint">예식 날짜와 잔금을 넣으면 <b>오늘</b> 취소할 때의 위약금이 나와요.</p>
+            <div class="pn-in">
+              <label class="pn-f"><span>예식 날짜</span><input type="date" id="pnDate" /></label>
+              <label class="pn-f"><span>잔금</span><span class="pn-won"><input type="number" id="pnBal" inputmode="decimal" min="0" step="any" placeholder="예) 80" /><em>만원</em></span></label>
+            </div>
+            <div class="pn-out" id="pnOut"></div>
+            <ul class="pn-rule">
+              <li>예식까지 0~30일 — 잔금의 80%</li>
+              <li>31~60일 — 잔금의 50%</li>
+              <li>61일 이상 — 위약금 없음</li>
+              <li>계약금은 예약하고 15일이 지나면 환불되지 않아요 (15일 안이면 계약철회 · 전액 환불)</li>
+            </ul>
+          </div>
+        </div>
+
       </div>
     </div>
     <!-- 판 번호를 적어둔다 (대표 2026-09-14). 고쳐 올려도 옛 화면을 보고 계실 때가 있는데,
@@ -519,6 +541,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="face-focus.js?v=859dd004b1"></script>
-  <script src="admin.js?v=edd8d6d834"></script>
+  <script src="admin.js?v=1b007c87d9"></script>
 </body>
 </html>

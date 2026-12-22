@@ -7252,6 +7252,7 @@ function showSubtab(st) {
   currentSubtab = st;
   if ($('tab-pricing')) $('tab-pricing').hidden = st !== 'pricing';
   if ($('tab-gallery')) $('tab-gallery').hidden = st !== 'gallery';
+  if ($('tab-penalty')) $('tab-penalty').hidden = st !== 'penalty';
   // ⚠ 배정 이력은 2026-09-08 에 캘린더 밑으로 갔다. 여기서 건드리면 남의 칸을 끈다
   // ⚠ 설정 안의 단추만 만진다. 캘린더·작가 쪽도 .sub-tab 이라 통째로 찾으면 남의 것을 끈다
   const box = document.querySelector('#tab-settings .dash-subtabs');
@@ -7259,11 +7260,79 @@ function showSubtab(st) {
   setHash('settings/' + st);
   if (st === 'pricing') renderPricing();
   if (st === 'gallery') loadGallery();
+  if (st === 'penalty') renderPenalty();
 }
 const dashSubtabs = document.querySelector('#tab-settings .dash-subtabs');
 if (dashSubtabs) dashSubtabs.addEventListener('click', (e) => {
   const t = e.target.closest('.sub-tab'); if (!t) return;
   showSubtab(t.dataset.subtab);
+});
+
+/* ===== 위약금 계산 (설정 → 위약금 계산) =====
+   대표 2026-12-22 «그 취소 위약금 계산기 하나 만들자 / 예식 날짜랑 잔금 기입하면 지금 날짜기준으로 위약금 얼마인지 안내» → «관리자 화면에».
+   규정(rules.html 「일방적 계약 취소시 위약금」) 그대로 — 예식 날짜 기준 당일~30일 내 잔금의 80% · 31일~60일 내 50% · 그보다 앞이면 없음.
+   남은 날은 오늘 한국 날짜부터 예식일까지 센다 (예식 당일 = 0일 · 30일 전 = 80% · 31일 전 = 50% · 60일 전 = 50% · 61일 전 = 없음).
+   ⚠ 규정을 바꾸면 PN_RULES 와 rules.html 을 같이 고친다 — 시험 penalty.test.mjs 가 둘을 견준다 */
+const PN_RULES = [{ upTo: 30, pct: 80 }, { upTo: 60, pct: 50 }]; // 남은 날이 upTo 이하면 그 %. 작은 것부터
+// 한국 날짜 'YYYY-MM-DD' — 기기 시계가 다른 나라에 맞춰져 있어도 한국 날로 센다
+const pnTodayKst = (now = Date.now()) => new Date(now + 9 * 3600 * 1000).toISOString().slice(0, 10);
+const pnDayNo = (ymd) => { const [y, m, d] = String(ymd).slice(0, 10).split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
+const pnYmd = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
+// 「1월 22일(금)」 / 해가 다르면 「2027년 1월 22일(금)」
+const pnMd = (ymd, today) => {
+  const n = pnDayNo(ymd), dt = new Date(n * 86400000);
+  const y = dt.getUTCFullYear();
+  return (today && String(today).slice(0, 4) !== String(y) ? y + '년 ' : '')
+    + (dt.getUTCMonth() + 1) + '월 ' + dt.getUTCDate() + '일(' + '일월화수목금토'[dt.getUTCDay()] + ')';
+};
+const pnComma = (w) => String(w).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const pnMan = (w) => { const m = Math.round(w / 1000) / 10; return (Number.isInteger(m) ? m : m.toFixed(1)) + '만원'; };
+// wedding 'YYYY-MM-DD' · bal 만원(1만 이상이면 원으로 적으신 것으로 본다 — 잔금이 1억이 넘을 일은 없다) · today 'YYYY-MM-DD'
+function penaltyCalc(wedding, bal, today) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(wedding || '').slice(0, 10))) return { err: 'date' };
+  const t = String(bal == null ? '' : bal).replace(/[,\s]/g, '');
+  const v = Number(t);
+  if (t === '' || !Number.isFinite(v) || v < 0) return { err: 'bal' };
+  const asWon = v >= 10000;
+  const won = Math.round(asWon ? v : v * 10000);
+  const days = pnDayNo(wedding) - pnDayNo(today);
+  if (days < 0) return { err: 'past', days };
+  const r = PN_RULES.find((x) => days <= x.upTo);
+  const pct = r ? r.pct : 0;
+  const fee = Math.round(won * pct / 100);
+  // 더 무거운 구간이 시작하는 날 — 「○월 ○일부터 취소하면 80%」
+  const nx = PN_RULES.filter((x) => x.upTo < days).pop();
+  const next = nx ? { pct: nx.pct, from: pnYmd(pnDayNo(wedding) - nx.upTo) } : null;
+  return { days, pct, won, fee, asWon, next };
+}
+function renderPenalty() {
+  const out = $('pnOut');
+  if (!out) return;
+  const today = pnTodayKst();
+  const r = penaltyCalc($('pnDate').value, $('pnBal').value, today);
+  const todayTxt = pnMd(today);
+  if (r.err === 'date' || r.err === 'bal') {
+    out.innerHTML = `<p class="pn-empty">예식 날짜와 잔금을 넣으면 오늘 ${esc(todayTxt)} 기준 위약금이 나와요.</p>`;
+    return;
+  }
+  if (r.err === 'past') {
+    out.innerHTML = `<p class="pn-empty">예식이 이미 지났어요 (${-r.days}일 전).</p>`;
+    return;
+  }
+  out.innerHTML = `
+    <div class="pn-res${r.pct ? ' on' : ''}">
+      <p class="pn-d">오늘 ${esc(todayTxt)} · 예식까지 <b>${r.days}일</b>${r.days === 0 ? ' (예식 당일)' : ''}</p>
+      <p class="pn-amt">${r.pct ? `위약금 <b>${pnMan(r.fee)}</b>` : '<b>위약금 없음</b>'}</p>
+      <p class="pn-sub">${r.pct
+        ? `잔금 ${pnMan(r.won)}의 ${r.pct}% = ${pnComma(r.fee)}원`
+        : '예식까지 61일 이상 남아 있어 위약금이 없어요.'}</p>
+      ${r.next ? `<p class="pn-next">${esc(pnMd(r.next.from, today))}부터 취소하면 잔금의 ${r.next.pct}%</p>` : ''}
+      ${r.asWon ? '<p class="pn-note">잔금을 원으로 적으신 것으로 보고 계산했어요.</p>' : ''}
+    </div>`;
+}
+['pnDate', 'pnBal'].forEach((id) => {
+  const el = $(id);
+  if (el) { el.addEventListener('input', renderPenalty); el.addEventListener('change', renderPenalty); }
 });
 
 /* ===== 이벤트 (짝꿍 / 후기) ===== */

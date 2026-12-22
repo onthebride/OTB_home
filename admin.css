@@ -2709,6 +2709,34 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-settings .gl-pager .gpg { border-color: var(--edge); background: #fff; border-radius: 999px; }
 #tab-settings .gl-pager .gpg.active { background: var(--ink); border-color: var(--ink); color: #fff; }
 
+/* 위약금 계산 (대표 2026-12-22 «취소 위약금 계산기 하나 만들자» → «관리자 화면에»).
+   설정 탭과 같은 결 — 상자 없이, 회색 테두리 둥근 칸. 결과는 왼쪽 3px 세로줄: 위약금 있으면 빨강 · 없으면 회색.
+   폰(420 아래)은 두 칸을 위아래로 */
+#tab-settings .pn-calc { padding: 4px 0 22px; max-width: 520px; }
+#tab-settings .pn-calc h3 { font-family: inherit; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px; }
+#tab-settings .pn-in { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 16px; }
+#tab-settings .pn-f > span:first-child { display: block; font-size: .8rem; color: var(--ink-soft); margin-bottom: 5px; }
+#tab-settings .pn-f input { width: 100%; min-height: 44px; border: 1px solid var(--edge); border-radius: 10px; padding: 10px 12px; font-size: .95rem; color: var(--ink); background: #fff; font-family: inherit; }
+#tab-settings .pn-f input:focus { outline: none; border-color: var(--ink); }
+#tab-settings .pn-won { position: relative; display: block; }
+#tab-settings .pn-won input { padding-right: 48px; }
+#tab-settings .pn-won em { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: .86rem; color: var(--ink-soft); pointer-events: none; }
+#tab-settings .pn-empty { font-size: .88rem; color: var(--ink-soft); }
+#tab-settings .pn-res { position: relative; padding: 2px 0 2px 14px; }
+#tab-settings .pn-res::before { content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 3px; border-radius: 2px; background: var(--rule); }
+#tab-settings .pn-res.on::before { background: var(--red); }
+#tab-settings .pn-d { font-size: .86rem; color: var(--ink-soft); }
+#tab-settings .pn-d b { color: var(--ink); font-weight: 700; }
+#tab-settings .pn-amt { margin-top: 4px; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+#tab-settings .pn-res.on .pn-amt b { color: var(--red); }
+#tab-settings .pn-sub { margin-top: 2px; font-size: .9rem; color: var(--ink); }
+#tab-settings .pn-next { margin-top: 8px; font-size: .84rem; color: var(--ink-soft); }
+#tab-settings .pn-note { margin-top: 6px; font-size: .8rem; color: var(--ink-soft); }
+#tab-settings .pn-rule { list-style: none; margin: 20px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); font-size: .82rem; line-height: 1.75; color: var(--ink-soft); word-break: keep-all; }
+@media (max-width: 420px) {
+  #tab-settings .pn-in { grid-template-columns: 1fr; }
+}
+
 /* ===== 디자인 3 — 예약 상세 창 ===== (대표 2026-12-20 «예약디테일도 수정해야해»)
    다른 탭과 같은 말: 베이지 상자 없이 칸 사이 진한 선 · 회색 테두리 둥근 칸 · 알약 단추 · 제목 이모지 없음.
    모양만 바꾼다 — 배정 확인·입금확인·저장·발송·복사·지정 손잡이는 그대로.
