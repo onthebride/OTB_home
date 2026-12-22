@@ -202,6 +202,21 @@ button, input, select, textarea { font-family: inherit; letter-spacing: inherit;
 .pt-buddy-cancel .pt-status { margin-top: 4px; }
 .pt-buddy-cancel .pt-status:empty { display: none; }
 .pt-btn.sm { padding: 7px 14px; font-size: .82rem; }
+/* 짝꿍 세 단계 (대표 2026-12-22 «상대방이 확인을 눌러야 관리자 승인을 받을 수 있다고 안내를») —
+   칸마다 위에 3px 줄: 끝난 것 검정 · 지금 멈춰 있는 곳 빨강 · 아직 회색. 누르는 것이 아니라 보기만 한다 */
+.pt-bsteps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 10px; }
+.pt-bsteps li { position: relative; padding-top: 9px; font-size: .76rem; line-height: 1.35; color: var(--ink-soft); word-break: keep-all; }
+.pt-bsteps li::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 2px; background: var(--edge); }
+.pt-bsteps li em { font-style: normal; font-weight: 700; margin-right: 4px; }
+.pt-bsteps li.done { color: var(--ink); }
+.pt-bsteps li.done::before { background: var(--ink); }
+.pt-bsteps li.now { color: var(--accent-ink); font-weight: 700; }
+.pt-bsteps li.now::before { background: var(--accent-ink); }
+/* 지금 할 일 — 상자 안 한 줄 아래 */
+.pt-next { display: block; margin-top: 6px; font-size: .84rem; line-height: 1.6; color: var(--ink-soft); word-break: keep-all; }
+.pt-state .pt-next b { color: var(--accent-ink); font-weight: 700; }
+.pt-buddy-how { margin: 0 0 12px; font-size: .82rem; line-height: 1.6; color: var(--ink-soft); word-break: keep-all; }
+.pt-buddy-how b { color: var(--ink); font-weight: 600; }
 
 /* 다운로드 링크가 올라오면 그 칸을 맨 위로 (인사 바로 아래) */
 #portalMain { display: flex; flex-direction: column; }

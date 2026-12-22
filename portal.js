@@ -310,12 +310,37 @@ const buddyDay = (d) => {
   return `${dt.getMonth() + 1}월 ${dt.getDate()}일(${'일월화수목금토'[dt.getDay()]})`;
 };
 
+// 「2027년 3월 14일(일)」 — 상대 예식일은 해가 넘어갈 수 있어 해까지 (대표 2026-12-22 «상대방 예식날짜도 표시»)
+const buddyWedDay = (d) => {
+  const dt = new Date(String(d).slice(0, 10) + 'T00:00:00');
+  if (isNaN(dt)) return String(d);
+  return `${dt.getFullYear()}년 ${buddyDay(d)}`;
+};
+// 순번 줄 — 「짝꿍 1 · 홍길동님 · 2027년 3월 14일(일) 예식」. 관리자가 직접 넣은 짝꿍은 상대가 없어 순번만
+const buddyNoHtml = (b, i) => `<p class="pt-buddy-no">짝꿍 ${i + 1}`
+  + (b.partner_name ? `<span> · ${esc(b.partner_name)}님</span>` : '')
+  + (b.partner_date ? `<span> · ${esc(buddyWedDay(b.partner_date))} 예식</span>` : '')
+  + '</p>';
+
 // 승인 전 짝꿍 취소 단추 — 칸마다 순번
 const buddyCancelHtml = (i, label) => `
       <div class="pt-buddy-cancel">
         <button type="button" class="pt-btn ghost sm" id="buddyCancel_${i}">${label}</button>
         <p class="pt-status" id="buddyCancelStatus_${i}"></p>
       </div>`;
+
+// 짝꿍이 어디까지 왔나 — 세 칸 (대표 2026-12-22 «상대방이 눌러야 하는지 모르는거 같은데 /
+//   상대방이 확인을 눌러야 관리자 승인을 받을 수 있다고 안내를 하던지»).
+// 신청한 분은 「신청을 보냈어요」 를 보고 끝난 줄 알았고, 상대에게는 알림이 안 가서 상대 분이 페이지를 열어 누르기 전엔 멈춰 있었다.
+// now: 0 = 등록 칸(신청 전) · 1 = 상대 확인 대기 · 2 = 관리자 승인 대기 (승인된 칸에는 안 단다).
+// 받은 분(partner)에게는 가운데 칸이 「내 확인」 — 누를 사람이 자기라는 것이 보이게
+const buddySteps = (now, role) => {
+  const names = role === 'partner' ? ['신청 받음', '내 확인', '관리자 승인'] : ['신청', '상대 확인', '관리자 승인'];
+  return '<ol class="pt-bsteps">' + names.map((nm, k) => {
+    const cls = k < now ? ' class="done"' : k === now ? ' class="now"' : '';
+    return `<li${cls}><em>${k + 1}</em>${nm}${k < now ? ' ✓' : ''}</li>`;
+  }).join('') + '</ol>';
+};
 
 function buddyList() {
   if (Array.isArray(info.buddies)) return info.buddies;
@@ -328,11 +353,12 @@ function buddyItemHtml(b, i) {
   // 내 혜택 선택 줄 (승인 후에도 변경 가능)
   const rewardRow = `<div class="pt-reward-row"><span class="pt-reward-lbl">내 혜택</span>${rewardSelect('bd_reward_sel_' + i, b.reward)}</div>`;
   if (b.state === 'sent_waiting') {
-    return `<div class="pt-state wait"><b>${who}</b>님께 짝꿍 신청을 보냈어요.<br>상대가 확인하면 매칭됩니다.</div>${rewardRow}${buddyCancelHtml(i, '신청 취소')}`;
+    return `${buddySteps(1, 'requester')}<div class="pt-state wait"><b>${who}</b>님께 짝꿍 신청을 보냈어요.<span class="pt-next"><b>아직 끝나지 않았어요.</b> ${who}님이 본인 「내 예약 확인하기」 페이지에서 「맞아요, 확인」을 누르셔야 관리자 승인으로 넘어가요. ${who}님께는 알림이 따로 가지 않으니 꼭 알려 주세요.</span></div>${rewardRow}${buddyCancelHtml(i, '신청 취소')}`;
   }
   if (b.state === 'incoming_confirm') {
     return `
-      <div class="pt-state"><b>${who}</b>님이 회원님을 짝꿍으로 등록했어요!<br>맞으면 받을 혜택을 고르고 확인해 주세요.</div>
+      ${buddySteps(1, 'partner')}
+      <div class="pt-state"><b>${who}</b>님이 회원님을 짝꿍으로 등록했어요!<br>맞으면 받을 혜택을 고르고 확인해 주세요.<span class="pt-next"><b>「맞아요, 확인」을 누르셔야</b> 관리자 승인으로 넘어가요.</span></div>
       <div class="pt-reward-row"><span class="pt-reward-lbl">받을 혜택</span>${rewardSelect('bd_confirm_reward_' + i, b.reward)}</div>
       <div class="pt-confirm-actions">
         <button type="button" class="pt-btn" id="buddyYes_${i}">맞아요, 확인</button>
@@ -341,7 +367,7 @@ function buddyItemHtml(b, i) {
       <p class="pt-status" id="buddyConfirmStatus_${i}"></p>`;
   }
   if (b.state === 'matched') {
-    return `<div class="pt-state wait"><b>${who}</b>님과 짝꿍 매칭 완료! <b>관리자 승인</b>을 기다리고 있어요.</div>${rewardRow}${buddyCancelHtml(i, '짝꿍 취소')}`;
+    return `${buddySteps(2, b.my_role)}<div class="pt-state wait"><b>${who}</b>님과 짝꿍 매칭 완료! <b>관리자 승인</b>을 기다리고 있어요.</div>${rewardRow}${buddyCancelHtml(i, '짝꿍 취소')}`;
   }
   // approved — 관리자가 직접 넣은 짝꿍은 상대 이름이 없다
   return `<div class="pt-state good">${b.partner_name ? `<b>${who}</b>님과 ` : ''}짝꿍 이벤트 참여 완료!</div>${rewardRow}`;
@@ -349,6 +375,8 @@ function buddyItemHtml(b, i) {
 
 function buddyFormHtml() {
   return `
+      ${buddySteps(0, 'requester')}
+      <p class="pt-buddy-how">신청하신 뒤 <b>상대 분도 본인 「내 예약 확인하기」 페이지에서 「맞아요, 확인」</b>을 누르셔야 관리자 승인으로 넘어가요.</p>
       <div class="pt-form">
         <div class="pt-row2">
           <div class="pt-field"><label>상대 예식일</label><input type="date" id="bd_date" /></div>
@@ -380,7 +408,7 @@ function renderBuddy() {
     : '<p class="pt-buddy-cond">이번 분은 <b>예약하신 지 일주일 이내</b>인 신규 예약 고객이어야 해요.</p>';
   box.innerHTML = newLine + list.map((b, i) => `
     <div class="pt-buddy-item">
-      ${numbered ? `<p class="pt-buddy-no">짝꿍 ${i + 1}</p>` : ''}
+      ${numbered ? buddyNoHtml(b, i) : ''}
       ${buddyItemHtml(b, i)}
     </div>`).join('') + (room ? `
     <div class="pt-buddy-item">
