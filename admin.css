@@ -2543,6 +2543,11 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-select .rt-b.manual { background: none; border: 1px solid var(--ink); color: var(--ink); padding: 1px 7px; }
 /* 앨범 있음·없음 (대표 4099) — 고른 쪽이 검은 알약 */
 #tab-select .rtr-alb { align-items: center; }
+/* 쪽 넘기기 (대표 4110) — 칸 아래 가운데. 「‹ 이전 · 1 / 15 · 다음 ›」 */
+#tab-select .rt-pager { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px 0 6px; }
+#tab-select .rt-pg-n { font-size: .9rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#tab-select .rt-pg-n small { font-weight: 400; color: var(--ink-soft); }
+#tab-select .rt-pager .btn-sm[disabled] { opacity: .35; }
 #tab-select .rtr-alb .rt-info { margin: 0 4px 0 0; }
 #tab-select .rt-st-working, #tab-select .rv-st-working { color: var(--ok); }
 #tab-select .rt-st-revise, #tab-select .rv-st-unpaid, #tab-select .rt-red, #tab-select .rt-warn { color: var(--red); }

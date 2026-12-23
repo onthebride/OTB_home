@@ -4737,6 +4737,7 @@ async function selWeb() {
    ⚠ 줄 이름에 .dl-main·.dl-item 을 쓰지 않는다 — renderDashboard 가 #tab-dashboard .dl-main 을
      전부 「예약 상세 열기」 로 묶어서, 누르면 엉뚱한 창이 같이 뜬다 */
 const RTW_DAYS = 130, RTW_FAST_DAYS = 7, RTW_SOON = 14, RTW_FAST_SOON = 2;
+const RTW_HOME_DAYS = 3;   // 홈엔 마감 3일 안(지난 것 포함)만 (대표 4110 «홈에는 3일 안에 해야하는것만 띄워줘») — 나머지는 보정 탭에
 let homeRtRows = [];
 let rtScrollTo = null;   // 홈에서 누른 줄 — 보정 탭이 그려지면 그 줄로 내려간다
 function rtwDue(x, today) {
@@ -4753,6 +4754,7 @@ function renderHomeRt() {
   const today = startOfToday();
   const list = (homeRtRows || []).filter((x) => x.status === 'wait' || x.status === 'working')
     .map((x) => ({ x, d: rtwDue(x, today) }))
+    .filter((r) => r.d && r.d.left <= RTW_HOME_DAYS)   // 마감을 모르는 것(고치는 중 · 올린 날 확인 중)도 홈엔 안 띄운다
     .sort((a, b) => (a.d ? a.d.left : 1e9) - (b.d ? b.d.left : 1e9));
   card.hidden = list.length === 0;
   const cnt = $('dcRtWork');
@@ -4835,10 +4837,18 @@ if ($('rtWorkMore')) $('rtWorkMore').addEventListener('click', () => goRetouch(n
 const RT_ST = { wait: '기다림', working: '작업 중', sent: '신부 확인 중', revise: '수정 요청', approved: '최종 승인', shipped: '앨범 발송', deleted: '삭제됨' };
 const rtCount = {};      // 예약 → 보정본 폴더 안 사진 수
 const rtOpen = new Set(); // 펼쳐 둔 줄 (다시 그려도 그대로)
-async function rtLoad() {
+let rtLast = null;        // 마지막으로 받은 두 목록 — 쪽만 넘길 때(rtLoad(true))는 다시 안 받는다
+async function rtLoad(cached) {
   const el = $('rtBox');
   if (!el) return;
-  const [{ data, error }, rawRes] = await Promise.all([sb.rpc('admin_retouch_list'), sb.rpc('admin_retouch_raw_list')]);
+  let data, error, rawRes;
+  if (cached === true && rtLast) ({ data, error, rawRes } = rtLast);
+  else {
+    const [a, b] = await Promise.all([sb.rpc('admin_retouch_list'), sb.rpc('admin_retouch_raw_list')]);
+    ({ data, error } = a);
+    rawRes = b;
+    rtLast = { data, error, rawRes };
+  }
   if (error) { el.innerHTML = '<p class="dbx-msg">보정 작업 목록을 못 읽었어요: ' + esc(error.message) + '</p>'; return; }
   // RAW 찾기로 올린 셀렉도 같은 차례에 (대표 4036) — 「일반」 칸에서 올린 날 순서로 섞인다
   const rows = (Array.isArray(data) ? data : []).concat(rtRawRows(rawRes));
@@ -4852,13 +4862,14 @@ async function rtLoad() {
   const fastQ = act.filter((x) => x.fast).sort(byQueued);
   const normQ = act.filter((x) => !x.fast).sort(byQueued);
   if (act.length && !rtOpen.size) rtOpen.add((fastQ[0] || normQ[0]).id);   // 처음엔 지금 차례를 펼쳐 둔다 — 빠른 작업이 있으면 그 칸 첫째
-  const qBox = (cls, title, list) => list.length
-    ? '<h4 class="rt-q' + cls + '">' + title + ' <span>' + list.length + '</span></h4>' + list.map((x, i) => rtRow(x, i + 1)).join('')
+  // 칸마다 10줄씩 쪽 (대표 4110) — 번호는 쪽을 넘어 이어진다 (11·12…)
+  const qBox = (cls, key, title, list) => list.length
+    ? '<h4 class="rt-q' + cls + '" data-rt-sec="' + key + '">' + title + ' <span>' + list.length + '</span></h4>' + rtPaged(key, list, true)
     : '';
   el.innerHTML = head
-    + (act.length ? qBox(' fast', '빠른 작업', fastQ) + qBox('', '일반', normQ) : '<p class="dbx-msg">작업할 셀렉이 없어요.</p>')
-    + (chk.length ? '<h4 class="rt-sub">신부 확인 중 ' + chk.length + '</h4>' + chk.map((x) => rtRow(x, 0)).join('') : '')
-    + (fin.length ? '<details class="rt-fin"><summary>끝난 작업 ' + fin.length + '</summary>' + fin.map((x) => rtRow(x, 0)).join('') + '</details>' : '');
+    + (act.length ? qBox(' fast', 'fast', '빠른 작업', fastQ) + qBox('', 'norm', '일반', normQ) : '<p class="dbx-msg">작업할 셀렉이 없어요.</p>')
+    + (chk.length ? '<h4 class="rt-sub" data-rt-sec="chk">신부 확인 중 ' + chk.length + '</h4>' + rtPaged('chk', chk, false) : '')
+    + (fin.length ? '<details class="rt-fin"' + (rtFinOpen ? ' open' : '') + '><summary data-rt-sec="fin">끝난 작업 ' + fin.length + '</summary>' + rtPaged('fin', fin, false) + '</details>' : '');
   rtBind(el);
   // 홈 「보정 작업」 에서 누른 줄 — 그 줄로 내려간다 (위에 붙는 탭 띠 높이만큼 덜)
   if (rtScrollTo) {
@@ -4872,6 +4883,27 @@ async function rtLoad() {
   // 펼쳐 둔 줄은 보정본이 몇 장 올라갔나 본다
   rows.filter((x) => rtOpen.has(x.id) && (x.copy_dest || (x.raw && x.key && ['wait', 'working', 'sent'].includes(x.status))))
     .forEach((x) => rtCountLoad(x.raw ? x.key : x.id));
+}
+/* 10줄씩 쪽 (대표 4110 «이거 페이지 네이션 해줘 10개씩») — 칸(key)마다 따로 · 다시 그려도 그 쪽 그대로(rtPages).
+   홈에서 누른 줄(rtScrollTo)이 다른 쪽에 있으면 그 쪽으로. 첫 쪽이 아니면 맨 앞에 숨은 줄을 하나 두어
+   「첫 줄 = 지금 차례」 검은 번호(.rt-row:first-of-type)가 그 쪽 첫 줄에 붙지 않게 한다 */
+const RT_PAGE = 10;
+const rtPages = {};
+let rtFinOpen = false;    // 「끝난 작업」 을 펴 둔 채 쪽을 넘기면 그대로 펴 둔다
+function rtPaged(key, list, numbered) {
+  if (list.length <= RT_PAGE) return list.map((x, i) => rtRow(x, numbered ? i + 1 : 0)).join('');
+  const pages = Math.ceil(list.length / RT_PAGE);
+  let p = Math.min(Math.max(rtPages[key] || 0, 0), pages - 1);
+  if (rtScrollTo) { const at = list.findIndex((x) => x.id === rtScrollTo); if (at >= 0) p = Math.floor(at / RT_PAGE); }
+  rtPages[key] = p;
+  const part = list.slice(p * RT_PAGE, (p + 1) * RT_PAGE);
+  return (p > 0 ? '<details class="rt-row" hidden aria-hidden="true"></details>' : '')
+    + part.map((x, i) => rtRow(x, numbered ? p * RT_PAGE + i + 1 : 0)).join('')
+    + '<div class="rt-pager" data-rt-pager="' + key + '">'
+    + '<button type="button" class="btn-sm" data-rt-pg="' + (p - 1) + '"' + (p === 0 ? ' disabled' : '') + '>‹ 이전</button>'
+    + '<span class="rt-pg-n">' + (p + 1) + ' / ' + pages + ' <small>(' + list.length + '줄)</small></span>'
+    + '<button type="button" class="btn-sm" data-rt-pg="' + (p + 1) + '"' + (p >= pages - 1 ? ' disabled' : '') + '>다음 ›</button>'
+    + '</div>';
 }
 function rtRow(x, no) {
   if (x.raw) return rtRawRow(x, no);
@@ -5005,6 +5037,17 @@ async function rtCountLoad(id) {
   if (box) box.innerHTML = '— 지금 <b>' + n + '장</b>';
 }
 function rtBind(el) {
+  // 쪽 넘기기 — 다시 받지 않고 다시 그린 뒤 그 칸 머리로
+  el.querySelectorAll('[data-rt-pager] [data-rt-pg]').forEach((b) => b.addEventListener('click', async () => {
+    const key = b.closest('[data-rt-pager]').dataset.rtPager;
+    rtPages[key] = Number(b.dataset.rtPg);
+    await rtLoad(true);
+    const h = el.querySelector('[data-rt-sec="' + key + '"]');
+    const bar = document.querySelector('.dash-tabwrap');
+    if (h) window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - (bar ? bar.getBoundingClientRect().bottom : 0) - 8);
+  }));
+  const fin = el.querySelector('details.rt-fin');
+  if (fin) fin.addEventListener('toggle', () => { rtFinOpen = fin.open; });
   el.querySelectorAll('details.rt-row').forEach((d) => d.addEventListener('toggle', () => {
     const id = d.dataset.rt;
     if (d.open === rtOpen.has(id)) return;
