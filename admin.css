@@ -2166,6 +2166,22 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-dashboard .dl-datehdr { color: var(--ink); font-size: .84rem; border-bottom: 1px solid var(--line); padding: 16px 0 6px; margin-top: 6px; }
 #tab-dashboard .dl-datehdr:first-child { margin-top: 0; padding-top: 2px; }
 #tab-dashboard .dash-empty { padding: 6px 0 4px; }
+/* 보정 작업 (대표 4018) — 줄 모양은 위 .dl-item 과 같게 (왼쪽 3px 세로줄 · 옅은 줄), 남은 날은 오른쪽.
+   임박·지난 것(.hot)은 세로줄과 남은 날이 빨강.
+   ⚠ .dl-main·.dl-item 이름을 안 쓴다 — renderDashboard 가 #tab-dashboard .dl-main 을 전부 「예약 상세 열기」 로 묶는다 */
+#tab-dashboard .rtw-item { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 0 14px 14px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+#tab-dashboard .rtw-item:last-child { border-bottom: 0; }
+#tab-dashboard .rtw-item::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--rule); }
+#tab-dashboard .rtw-item.hot::before { background: var(--red); }
+#tab-dashboard .rtw-main { flex: 1 1 auto; min-width: 0; }
+#tab-dashboard .rtw-name { display: block; font-size: .95rem; font-weight: 600; }
+#tab-dashboard .rtw-meta { display: block; font-size: .82rem; color: var(--ink-soft); margin-top: 2px; word-break: keep-all; overflow-wrap: anywhere; }
+#tab-dashboard .rtw-b { font-style: normal; font-size: .72rem; font-weight: 600; color: var(--ink-soft); background: var(--panel); border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }
+#tab-dashboard .rtw-b.fast { background: var(--ink); color: #fff; }
+#tab-dashboard .rtw-due { flex: 0 0 auto; text-align: right; }
+#tab-dashboard .rtw-due b { display: block; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#tab-dashboard .rtw-due em { display: block; font-style: normal; font-size: .76rem; color: var(--ink-soft); margin-top: 2px; white-space: nowrap; }
+#tab-dashboard .rtw-item.hot .rtw-due b { color: var(--red); }
 
 /* 안의 탭(다가오는 예식 / 다운로드 링크 · 배정 확인 / 월요일 체크 / 설문 확인) */
 #tab-dashboard .sched-tabs { border-bottom: 1px solid var(--line); margin: -4px 0 4px; gap: 16px; }

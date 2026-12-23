@@ -284,6 +284,7 @@ async function loadBookings() {
   renderPay();
   renderReminders();
   refreshEventBadge();
+  loadHomeRt();   // 홈 「보정 작업」 (대표 4018)
 }
 
 // 시작할 때 이벤트를 받아둔다. 예전엔 배지 숫자만 챙기면 됐지만
@@ -4034,7 +4035,7 @@ if (dashTabs) {
     $('tab-album').hidden = tab !== 'album';
     $('tab-stats').hidden = tab !== 'stats';
     $('tab-settings').hidden = tab !== 'settings';
-    if (tab === 'dashboard') { renderDashboard(); loadEvents(); }
+    if (tab === 'dashboard') { renderDashboard(); loadEvents(); loadHomeRt(); }
     if (tab === 'calendar') calSub(calCur);
     if (tab === 'people') peSub(peCur);
     if (tab === 'select') renderSelect();
@@ -4723,6 +4724,71 @@ async function selWeb() {
   }));
 }
 
+/* ===== 홈 「보정 작업」 (2026-12-23 대표 4018 «셀렉이 올라오면 이제 내가 작업해야할게 있잖아? 그걸 홈에 띄워줘 /
+   작업기간은 130일 이니까 임박하면 강조해줘») =====
+   아직 신부에게 안 보낸 것(기다림 · 작업 중)만, 마감이 가까운 순 (지난 것이 맨 위).
+   마감 = 마지막으로 접수한 날(submitted_at) + 130일, 빠른 작업은 7일
+   (대표 4027 «보정접수는 수정까지 된것까지 기준으로» — 신부가 고쳐서 다시 접수하면 그날부터 다시 센다.
+    셀렉 화면이 신부에게 「보정 마무리 예상」 을 말할 때도 submitted_at 이라 둘이 같다).
+   고치는 중(접수를 되돌려 submitted_at 이 비었다)이면 마감이 아직 없다 — 「고치는 중」 으로 맨 아래.
+   남은 날이 14일 이하(빠른 작업 2일 이하)거나 지나면 빨강 — 왼쪽 세로줄과 남은 날 글자.
+   할 것이 없으면 칸째 접는다. 줄을 누르면 보정 탭 「보정 작업」 에서 그 줄을 펼쳐 보여준다.
+   자료는 보정 탭과 같은 admin_retouch_list — 보정 탭에서 상태를 바꾸면 rtLoad 가 여기도 다시 그린다.
+   ⚠ 줄 이름에 .dl-main·.dl-item 을 쓰지 않는다 — renderDashboard 가 #tab-dashboard .dl-main 을
+     전부 「예약 상세 열기」 로 묶어서, 누르면 엉뚱한 창이 같이 뜬다 */
+const RTW_DAYS = 130, RTW_FAST_DAYS = 7, RTW_SOON = 14, RTW_FAST_SOON = 2;
+let homeRtRows = [];
+let rtScrollTo = null;   // 홈에서 누른 줄 — 보정 탭이 그려지면 그 줄로 내려간다
+function rtwDue(x, today) {
+  if (!x.submitted_at) return null;   // 고치는 중 — 다시 접수해야 마감이 정해진다
+  const from = new Date(x.submitted_at);
+  if (isNaN(from)) return null;
+  const due = new Date(from.getFullYear(), from.getMonth(), from.getDate() + (x.fast ? RTW_FAST_DAYS : RTW_DAYS));
+  const left = Math.round((due - (today || startOfToday())) / 86400000);
+  return { due, left, hot: left <= (x.fast ? RTW_FAST_SOON : RTW_SOON) };
+}
+function renderHomeRt() {
+  const box = $('listRtWork'), card = $('card-rtwork');
+  if (!box || !card) return;
+  const today = startOfToday();
+  const list = (homeRtRows || []).filter((x) => x.status === 'wait' || x.status === 'working')
+    .map((x) => ({ x, d: rtwDue(x, today) }))
+    .sort((a, b) => (a.d ? a.d.left : 1e9) - (b.d ? b.d.left : 1e9));
+  card.hidden = list.length === 0;
+  const cnt = $('dcRtWork');
+  if (cnt) { cnt.textContent = list.length; cnt.classList.toggle('late', list.some((r) => r.d && r.d.hot)); }
+  if (!list.length) { box.innerHTML = ''; return; }
+  box.innerHTML = list.map(({ x, d }) => {
+    const left = !d ? (x.editing ? '고치는 중' : '-') : d.left < 0 ? (-d.left) + '일 지남' : d.left === 0 ? '오늘 마감' : 'D-' + d.left;
+    // 고치는 중이면 오른쪽에 「고치는 중」 이 서므로 딱지는 안 단다
+    const badges = (x.fast ? '<i class="rtw-b fast">빠른 작업</i>' : '')
+      + (x.demo ? '<i class="rtw-b">시험</i>' : '');
+    // 접수 날 — 고쳐서 다시 접수했으면 「다시 접수」, 고치는 중이면 처음 접수한 날
+    const when = x.submitted_at ? ymdDot(x.submitted_at) + (x.submit_n > 1 ? ' 다시 접수' : ' 접수') : ymdDot(x.queued_at) + ' 처음 접수';
+    return '<button type="button" class="rtw-item' + (d && d.hot ? ' hot' : '') + '" data-rtw="' + esc(x.id) + '">'
+      + '<span class="rtw-main"><span class="rtw-name">' + esc(x.name || '-') + badges + '</span>'
+      + '<span class="rtw-meta">' + esc(ymdDot(x.day)) + ' 예식 · ' + esc(when) + ' · '
+      + esc(RT_ST[x.status] || x.status) + '</span></span>'
+      + '<span class="rtw-due"><b>' + esc(left) + '</b>' + (d ? '<em>' + esc(ymdDot(d.due)) + '까지</em>' : '') + '</span>'
+      + '</button>';
+  }).join('');
+  box.querySelectorAll('[data-rtw]').forEach((b) => b.addEventListener('click', () => goRetouch(b.dataset.rtw)));
+}
+async function loadHomeRt() {
+  const { data, error } = await sb.rpc('admin_retouch_list');
+  if (error) return;   // 못 읽으면 칸을 그대로 둔다 (처음엔 접혀 있다)
+  homeRtRows = Array.isArray(data) ? data : [];
+  renderHomeRt();
+}
+function goRetouch(id) {
+  if (id) { rtOpen.clear(); rtOpen.add(id); rtScrollTo = id; }
+  const t = document.querySelector('.dtab[data-tab="select"]');
+  if (t) t.click();
+  const sub = document.querySelector('#selSubtabs .sub-tab[data-ssub="work"]');
+  if (sub) sub.click();
+}
+if ($('rtWorkMore')) $('rtWorkMore').addEventListener('click', () => goRetouch(null));
+
 /* ===== 보정 작업 (2026-12-17 대표 3616·3619) =====
    «접수되면 순서대로 보정작업 탭에 작업 스케줄 / 작업 할 순서가 되면 바로 다운로드 버튼으로 다운로드 하고 작업하고
     보정파일 올리는것도 거기로» · «빠른작업 … 체크 하면 순서를 앞으로 자동으로»
@@ -4742,6 +4808,7 @@ async function rtLoad() {
   const { data, error } = await sb.rpc('admin_retouch_list');
   if (error) { el.innerHTML = '<p class="dbx-msg">보정 작업 목록을 못 읽었어요: ' + esc(error.message) + '</p>'; return; }
   const rows = Array.isArray(data) ? data : [];
+  homeRtRows = rows; renderHomeRt();   // 여기서 상태를 바꾸면 홈 「보정 작업」 도 같이 (대표 4018)
   const act = rows.filter((x) => x.status === 'wait' || x.status === 'working');
   const chk = rows.filter((x) => x.status === 'sent' || x.status === 'revise');
   const fin = rows.filter((x) => x.done);
@@ -4759,6 +4826,15 @@ async function rtLoad() {
     + (chk.length ? '<h4 class="rt-sub">신부 확인 중 ' + chk.length + '</h4>' + chk.map((x) => rtRow(x, 0)).join('') : '')
     + (fin.length ? '<details class="rt-fin"><summary>끝난 작업 ' + fin.length + '</summary>' + fin.map((x) => rtRow(x, 0)).join('') + '</details>' : '');
   rtBind(el);
+  // 홈 「보정 작업」 에서 누른 줄 — 그 줄로 내려간다 (위에 붙는 탭 띠 높이만큼 덜)
+  if (rtScrollTo) {
+    const go = el.querySelector('[data-rt="' + rtScrollTo + '"]');
+    rtScrollTo = null;
+    if (go) {
+      const bar = document.querySelector('.dash-tabwrap');
+      window.scrollTo(0, go.getBoundingClientRect().top + window.scrollY - (bar ? bar.getBoundingClientRect().bottom : 0) - 8);
+    }
+  }
   // 펼쳐 둔 줄은 보정본이 몇 장 올라갔나 본다
   rows.filter((x) => rtOpen.has(x.id) && x.copy_dest).forEach((x) => rtCountLoad(x.id));
 }
