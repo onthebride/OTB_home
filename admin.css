@@ -2586,6 +2586,11 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-select .sel-bar { background: var(--panel); }
 #tab-select .sel-bar i { background: var(--ink); }
 #tab-select .sel-names code { background: var(--panel); }
+/* 같은 사진 확인 (12/23 대표 4127) — 확인 중 · 결과 줄. 다른 사진 상자는 못 찾음 상자와 같은 바탕 */
+#tab-select .sel-verify { margin: 8px 0 10px; }
+#tab-select .sel-verify .dbx-msg { margin: 4px 0; }
+#tab-select .sel-vdiff { background: #fdecec; border-radius: 12px; padding: 10px 12px; margin: 6px 0; font-size: .82rem; }
+#tab-select .sel-vdiff b { color: var(--red); }
 /* 최근에 복사한 것 — 칸 사이 진한 선 · JPG·RAW 수가 어긋난 줄은 글자만 빨강 */
 #tab-select #selLog .sel-log { border-top: 1px solid var(--rule); padding-top: 22px; margin-top: 26px; }
 #tab-select .sel-log h3 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 10px; }

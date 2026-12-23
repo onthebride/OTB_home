@@ -4343,9 +4343,122 @@ const selBase = (n) => nfc(n).replace(/\.[^.]+$/, '').trim();   // 확장자 뺀
 
 // 신부가 고른 이름들(want) 과 RAW 파일들(files) 을 맞춰본다.
 // 확장자는 무시하고 이름만 본다(M4200526.JPG ↔ M4200526.ARW). 대소문자도 무시.
+/* 같은 사진인가 — 파일 앞부분의 촬영 정보로 본다 (대표 2026-12-23 4123·4127
+   «올린jpg와 raw파일이 같은 사진인지 자체적으로 확인할 수 있는 방법이 있나?» «그냥 바로 넣어줘»)
+
+   파일 이름만 보고 짝지으면 2인 촬영에서 메인·서브 카메라 번호가 같을 때(DSC_1234 가 둘)
+   다른 작가의 RAW 가 들어갈 수 있다. 그래서 JPG 와 RAW 양쪽의
+   찍은 시각(초까지 + 1/100초) · 카메라 모델 · 카메라 일련번호를 견준다.
+   읽는 것: JPG · TIFF 꼴 RAW(ARW·NEF·CR2·DNG·ORF·RW2·PEF·SRW) · CR3 · RAF — 앞부분(256KB)만 */
+function exifPick(buf) {
+  const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf || 0);
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const out = {};
+  const len = u8.length;
+  const txt = (o, n) => {
+    let s = '';
+    for (let i = 0; i < n && o + i < len; i++) { const ch = u8[o + i]; if (!ch) break; s += String.fromCharCode(ch); }
+    return s.trim();
+  };
+  const tag4 = (o) => (o + 4 <= len ? String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]) : '');
+  // TIFF 한 덩어리 — base 에 'II' 또는 'MM'
+  const tiff = (base) => {
+    if (base < 0 || base + 8 > len) return;
+    const le = u8[base] === 0x49 && u8[base + 1] === 0x49;
+    if (!le && !(u8[base] === 0x4d && u8[base + 1] === 0x4d)) return;
+    const u16 = (o) => (base + o + 2 <= len ? dv.getUint16(base + o, le) : 0);
+    const u32 = (o) => (base + o + 4 <= len ? dv.getUint32(base + o, le) : 0);
+    const seen = {};
+    const ifd = (off, depth) => {
+      if (depth > 4 || !off || seen[off] || base + off + 2 > len) return;
+      seen[off] = 1;
+      const n = u16(off);
+      if (!n || n > 400) return;
+      for (let i = 0; i < n; i++) {
+        const e = off + 2 + i * 12;
+        if (base + e + 12 > len) return;
+        const tag = u16(e), type = u16(e + 2), cnt = u32(e + 4);
+        if (type === 2) {
+          const s = txt(base + (cnt > 4 ? u32(e + 8) : e + 8), Math.min(cnt, 64));
+          if (!s) continue;
+          if (tag === 0x9003) out.dt = out.dt || s;                         // 찍은 시각
+          else if (tag === 0x9291) out.sub = out.sub || s;                  // 1/100초
+          else if (tag === 0x0110) out.model = out.model || s;              // 모델
+          else if (tag === 0xa431 || tag === 0xc62f) out.serial = out.serial || s;   // 일련번호 (Exif · DNG)
+        } else if ((tag === 0x8769) && (type === 4 || type === 13)) ifd(u32(e + 8), depth + 1);   // Exif 칸
+      }
+    };
+    ifd(u32(4), 0);
+  };
+  // JPG — APP1 Exif
+  const jpeg = (p0) => {
+    if (u8[p0] !== 0xff || u8[p0 + 1] !== 0xd8) return false;
+    let p = p0 + 2;
+    while (p + 4 <= len && u8[p] === 0xff) {
+      const mk = u8[p + 1];
+      if (mk === 0xda || mk === 0xd9) break;
+      const sl = (u8[p + 2] << 8) | u8[p + 3];
+      if (mk === 0xe1 && txt(p + 4, 4) === 'Exif') { tiff(p + 10); if (out.dt) break; }
+      p += 2 + sl;
+    }
+    return true;
+  };
+  // CR3 — ISO 상자 moov › uuid(캐논) › CMT1~CMT4 (안에 TIFF)
+  const boxes = (s, e, fn) => {
+    let p = s;
+    while (p + 8 <= e) {
+      let sz = dv.getUint32(p), hd = 8;
+      const ty = tag4(p + 4);
+      if (sz === 1) { if (p + 16 > e) return; sz = dv.getUint32(p + 8) * 4294967296 + dv.getUint32(p + 12); hd = 16; }
+      else if (sz === 0) sz = e - p;
+      if (sz < hd) return;
+      fn(ty, p + hd, Math.min(p + sz, e));
+      p += sz;
+    }
+  };
+  if (len < 16) return out;
+  if (jpeg(0)) return out;
+  if (tag4(4) === 'ftyp') {
+    boxes(0, len, (ty, s, e) => {
+      if (ty !== 'moov') return;
+      boxes(s, e, (ty2, s2, e2) => {
+        if (ty2 !== 'uuid') return;
+        boxes(s2 + 16, e2, (ty3, s3) => { if (/^CMT[1-4]$/.test(ty3)) tiff(s3); });
+      });
+    });
+    return out;
+  }
+  if (txt(0, 15) === 'FUJIFILMCCD-RAW') {   // RAF — 머리에 든 JPG 자리
+    const jo = len >= 92 ? dv.getUint32(84) : 0;
+    if (jo && jo < len) jpeg(jo);
+    return out;
+  }
+  tiff(0);   // ARW·NEF·CR2·DNG·ORF·RW2·PEF·SRW
+  return out;
+}
+
+// true = 같은 사진 · false = 다른 사진 · null = 모름 (한쪽에 찍은 시각이 없음)
+function exifSame(a, b) {
+  if (!a || !b || !a.dt || !b.dt) return null;
+  if (a.dt !== b.dt) return false;
+  // 1/100초는 소수점 아래 숫자다 — 「4」 = 「40」 = 0.4 초 · 「45」 = 0.45 초
+  const frac = (s) => Number('0.' + (String(s || '').replace(/\D/g, '') || '0'));
+  if (a.sub && b.sub && Math.abs(frac(a.sub) - frac(b.sub)) > 1e-9) return false;
+  if (a.model && b.model && a.model.replace(/\s+/g, ' ').toLowerCase() !== b.model.replace(/\s+/g, ' ').toLowerCase()) return false;
+  if (a.serial && b.serial && a.serial.replace(/^0+/, '') !== b.serial.replace(/^0+/, '')) return false;
+  return true;
+}
+
 function selMatch(want, files) {
   const byBase = {};
-  (files || []).forEach((f) => { byBase[selBase(f.name).toLowerCase()] = f; });
+  /* 이름이 같은 RAW 가 여럿(2인 촬영 · 두 폴더를 같이 고름) — 예전처럼 뒤엣것을 고르되, 다 alt 에 모아 둔다.
+     같은 사진 확인(selVerify)이 찍은 시각으로 맞는 쪽을 고른다 (대표 12/23 4127) */
+  const alt = {};
+  (files || []).forEach((f) => {
+    const k = selBase(f.name).toLowerCase();
+    if (byBase[k] && byBase[k].path !== f.path) (alt[k] = alt[k] || [byBase[k]]).push(f);
+    byBase[k] = f;
+  });
   const seen = {}, hit = [], miss = [], dup = [];
   (want || []).forEach((n) => {
     const k = selBase(n).toLowerCase();
@@ -4354,7 +4467,7 @@ function selMatch(want, files) {
     seen[k] = true;
     if (byBase[k]) hit.push(byBase[k]); else miss.push(selBase(n));
   });
-  return { hit, miss, dup };
+  return { hit, miss, dup, alt };
 }
 
 /* 예식 폴더 안에서 RAW 폴더를 찾고, 그 안 파일 이름을 전부 모은다(이어보기 포함)
@@ -5363,6 +5476,124 @@ function selReadDir(dir, depth) {
 const selFile = (it) => (it.file ? Promise.resolve(it.file)
   : it.entry ? new Promise((ok, no) => it.entry.file(ok, no)) : Promise.resolve(null));
 
+/* 같은 사진 확인 (대표 12/23 4123·4127 «올린jpg와 raw파일이 같은 사진인지 자체적으로 확인» «그냥 바로 넣어줘»)
+   신부 JPG(대표 PC 에 있는 파일)와 찾은 RAW(드롭박스 백업)의 찍은 시각 · 1/100초 · 모델 · 일련번호를 견준다.
+   · RAW 는 임시 링크로 맨 앞 256KB 만 읽는다 (없으면 1MB 로 한 번 더). 링크는 8개씩 — 한꺼번에 많이 달라면 드롭박스가 429 로 막는다
+   · 막힌 것은 5초 뒤 한 번 더 (드롭박스 retry_after 5)
+   · 12/23 올라간 셀렉 폴더 30개에서 34쌍 재 봄 — 소니 ARW · 캐논 CR3 · 니콘 NEF 모두 읽힘, 34쌍 다 같음 · 엇갈린 짝 156 다 다름 */
+const SEL_PEEK = 262144;
+async function selPeekRaw(paths, onProg) {
+  const out = {};
+  let done = 0;
+  const tick = () => { done++; if (onProg) onProg(done, paths.length); };
+  const readOne = async (path, url) => {
+    let x = null;
+    for (const n of [SEL_PEEK, SEL_PEEK * 4]) {
+      try {
+        const r = await fetch(url, { headers: { Range: 'bytes=0-' + (n - 1) } });
+        if (!r.ok) { x = null; break; }
+        x = exifPick(await r.arrayBuffer());
+      } catch (_) { x = null; break; }
+      if (x.dt) break;
+    }
+    out[path] = x && x.dt ? x : null;
+    tick();
+  };
+  const reads = [];
+  let rest = paths.slice();
+  for (let round = 0; round < 2 && rest.length; round++) {
+    if (round) await new Promise((ok) => setTimeout(ok, 5000));
+    const again = [];
+    for (let i = 0; i < rest.length; i += 8) {
+      const part = rest.slice(i, i + 8);
+      const r = await sb.rpc('admin_dbx_peek_req', { p_paths: part });
+      if (r.error || !r.data || r.data.error || !r.data.reqs) { again.push(...part); continue; }
+      const res = await dbxWait('admin_dbx_up_res', { p_reqs: r.data.reqs }, 40000);
+      const by = {};
+      ((res && res.links) || []).forEach((l) => { if (l.url) by[l.name] = l.url; });
+      part.forEach((p) => { if (by[p]) reads.push(readOne(p, by[p])); else again.push(p); });
+    }
+    rest = again;
+  }
+  await Promise.all(reads);
+  rest.forEach((p) => { out[p] = null; tick(); });
+  return out;
+}
+
+/* items 중 알맹이가 있는 JPG 마다 — same(같음) · swapped(이름이 같은 다른 RAW 가 맞아 바꿈) · diff(다름, 맞는 것 없음)
+   · nojpg(JPG 에 찍은 시각이 없음 — 카톡으로 받은 사진 등) · noraw(RAW 를 못 읽음) · ambig(모르는데 이름이 같은 RAW 가 여럿) */
+async function selVerify(items, hit, alt, onProg) {
+  const byBase = {};
+  hit.forEach((f) => { byBase[selBase(f.name).toLowerCase()] = f; });
+  const rep = { same: [], swapped: [], diff: [], nojpg: [], noraw: [], ambig: 0, n: 0 };
+  const jobs = [];
+  const seen = {};
+  for (const it of items || []) {
+    const k = selBase(it.name).toLowerCase();
+    if (!byBase[k] || seen[k] || !(it.file || it.entry)) continue;
+    seen[k] = 1;
+    let j = null;
+    try { const f = await selFile(it); if (f) j = exifPick(await f.slice(0, SEL_PEEK).arrayBuffer()); } catch (_) { j = null; }
+    jobs.push({ name: it.name, raw: byBase[k], j, cands: alt[k] || [byBase[k]] });
+  }
+  rep.n = jobs.length;
+  const ask = jobs.filter((x) => x.j && x.j.dt);
+  jobs.forEach((x) => { if (!(x.j && x.j.dt)) { rep.nojpg.push(x.name); if (x.cands.length > 1) rep.ambig++; } });
+  const got = await selPeekRaw(ask.map((x) => x.raw.path), onProg);
+  const more = [];
+  ask.forEach((x) => {
+    x.s = exifSame(x.j, got[x.raw.path]);
+    if (x.s === false) x.cands.forEach((c) => { if (c.path !== x.raw.path && more.indexOf(c.path) < 0) more.push(c.path); });
+  });
+  const got2 = more.length ? await selPeekRaw(more) : {};
+  ask.forEach((x) => {
+    if (x.s === true) rep.same.push(x.name);
+    else if (x.s === null) { rep.noraw.push(x.name); if (x.cands.length > 1) rep.ambig++; }
+    else {
+      const ok = x.cands.find((c) => c.path !== x.raw.path && exifSame(x.j, got2[c.path]) === true);
+      if (ok) rep.swapped.push({ name: x.name, from: x.raw, to: ok });
+      else rep.diff.push({ name: x.name, raw: x.raw });
+    }
+  });
+  return rep;
+}
+
+// 결과를 화면에 · 고친 대로 hit 를 바꾼다 (복사는 이 hit 로 간다) · 확인하는 동안 [업로드 & 복사] 를 막는다
+async function selVerifyShow(rbox, cp, items, hit, alt) {
+  const box = rbox.querySelector('.sel-verify');
+  if (!box) return null;
+  const say = (h) => { box.innerHTML = h; };
+  cp.disabled = true;
+  let rep = null;
+  try {
+    rep = await selVerify(items, hit, alt, (a, b) => say('<p class="dbx-msg sel-vstat">같은 사진인지 확인하는 중… ' + a + ' / ' + b + '</p>'));
+  } catch (_) { rep = null; }
+  cp.disabled = false;
+  const ok = rep ? rep.same.length + rep.swapped.length : 0;
+  // 하나도 못 읽었으면 한 줄로 — 확인 때문에 셀렉이 막히면 안 된다
+  if (!rep || (!ok && !rep.diff.length && rep.noraw.length)) {
+    say('<p class="dbx-msg sel-warn">⚠ 같은 사진인지 확인하지 못했어요 (드롭박스가 답하지 않음) — 이름대로 넣어요.</p>');
+    return rep;
+  }
+  rep.swapped.forEach((x) => { const i = hit.indexOf(x.from); if (i >= 0) hit[i] = x.to; });
+  rep.diff.forEach((x) => { const i = hit.indexOf(x.raw); if (i >= 0) hit.splice(i, 1); });
+  const names = (a) => '<div class="sel-names">' + a.map((n) => '<code>' + esc(n) + '</code>').join('') + '</div>';
+  say((ok ? '<p class="dbx-msg sel-ok-in">✓ 같은 사진 ' + ok + '장 — JPG 와 RAW 의 찍은 시각이 같아요</p>' : '')
+    + (rep.swapped.length ? '<p class="dbx-msg">이름이 같은 RAW 가 둘이라 찍은 시각이 맞는 쪽으로 골랐어요 — '
+        + rep.swapped.length + '장</p>' + names(rep.swapped.map((x) => x.name)) : '')
+    + (rep.diff.length ? '<div class="sel-vdiff"><b>같은 사진이 아닌 RAW ' + rep.diff.length + '장 — 넣지 않아요</b>'
+        + names(rep.diff.map((x) => x.name))
+        + '<p class="dbx-msg">이름은 같은데 찍은 시각이 달라요. 드롭박스에서 맞는 RAW 를 찾아 직접 넣어 주세요.</p></div>' : '')
+    + (rep.nojpg.length ? '<p class="dbx-msg sel-warn">확인 못 함 ' + rep.nojpg.length
+        + '장 — JPG 에 촬영 정보가 없어요 (카톡으로 받은 사진 등). 이름대로 넣어요.</p>' : '')
+    + (rep.noraw.length ? '<p class="dbx-msg sel-warn">확인 못 함 ' + rep.noraw.length + '장 — RAW 를 못 읽었어요. 이름대로 넣어요.</p>' : '')
+    + (rep.ambig ? '<p class="dbx-msg sel-warn">⚠ 그중 ' + rep.ambig
+        + '장은 이름이 같은 RAW 가 여럿이라 어느 쪽인지 몰라요. 넣은 뒤 폴더를 열어 확인해 주세요.</p>' : ''));
+  const pr = rbox.querySelector('.sel-plan-raw');
+  if (pr) pr.textContent = 'RAW ' + hit.length + '장';
+  return rep;
+}
+
 /* ── 폴더 이름으로 예식 찾기 ──────────────────────────────────── */
 function selStart(folder, items) {
   const box = $('selWork');
@@ -5560,7 +5791,11 @@ async function selShow(rbox, ctx, folder, got, items) {
   // 이름만 붙여넣은 경우(ups 가 아예 0)는 원래 그런 것이라 넘어간다.
   // 몇 장만 알맹이가 없는 건 다른 얘기다 — 그건 읽다 만 것이니 알려줘야 한다
   const noBody = ups.length ? (items || []).filter((it) => !it.file && !it.entry).map((it) => it.name) : [];
-  const { hit, miss, dup } = selMatch(want, got.files);
+  const { hit, miss, dup, alt } = selMatch(want, got.files);
+  // 같은 사진 확인 — JPG 알맹이가 있고 찾은 RAW 가 있을 때 (대표 12/23 4127)
+  const vOn = !!(ups.length && hit.length);
+  // 이름만 왔는데(JPG 알맹이 없음) 이름이 같은 RAW 가 여럿인 사진 — 어느 쪽인지 못 가린다
+  const ambig = ups.length ? 0 : hit.filter((f) => alt[selBase(f.name).toLowerCase()]).length;
   if (!selRoots) selRoots = await selLoadRoots();
   // 자동으로 넣는 것은 «YYYY 자동셀렉» 에 모은다 — 손으로 하던 «셀렉파일» 과 갈라둔다.
   // 연도는 예식 연도가 아니라 셀렉한 시점이다. 해가 바뀌면 저절로 다음 해 폴더를 쓴다.
@@ -5603,7 +5838,7 @@ async function selShow(rbox, ctx, folder, got, items) {
           + '<p class="dbx-msg sel-plan">이 폴더를 새로 만들고 '
           + (ups.length ? '<b>신부 JPG ' + ups.length + '장</b>' + (bytes ? ' (' + selMB(bytes) + ')' : '') : '')
           + (ups.length && hit.length ? ' 과 ' : '')
-          + (hit.length ? '<b>RAW ' + hit.length + '장</b>' : '')
+          + (hit.length ? '<b class="sel-plan-raw">RAW ' + hit.length + '장</b>' : '')
           + ' 을 넣습니다.'
           /* ⚠ 번호를 못 붙였으면 **말해준다.** 2026-09-02~03 에 조용히 안 붙고 있었는데
                아무 표시가 없어 대표가 물어보실 때까지 몰랐다. 조용히 넘어가면 안 된다 */
@@ -5618,6 +5853,9 @@ async function selShow(rbox, ctx, folder, got, items) {
                 + '<br />폴더를 다시 끌어다 놓거나 [파일 고르기] 로 다시 골라주세요. '
                 + 'RAW 는 이름만으로 찾으니 그대로 들어갑니다.</p>'
               : '')
+          + (vOn ? '<div class="sel-verify"><p class="dbx-msg sel-vstat">같은 사진인지 확인하는 중…</p></div>' : '')
+          + (ambig ? '<p class="dbx-msg sel-warn">⚠ 이름이 같은 RAW 가 여럿인 사진 ' + ambig
+              + '장 — JPG 파일 없이 이름만 와서 어느 쪽이 맞는지 확인하지 못했어요. 넣은 뒤 폴더를 열어 확인해 주세요.</p>' : '')
           + '<button type="button" class="btn-sm primary sel-copy">업로드 &amp; 복사</button>'
           + '<div class="sel-bar" hidden><i></i></div>'
           + '<p class="dbx-msg sel-stat"></p></div>'
@@ -5727,6 +5965,7 @@ async function selShow(rbox, ctx, folder, got, items) {
     selNumBump();
     selRecent();
   });
+  if (vOn) await selVerifyShow(rbox, cp, items, hit, alt);
 }
 
 /* 신부가 보낸 JPG 올리기.
