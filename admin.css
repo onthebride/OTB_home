@@ -2549,6 +2549,14 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-select .rt-pg-n small { font-weight: 400; color: var(--ink-soft); }
 #tab-select .rt-pager .btn-sm[disabled] { opacity: .35; }
 #tab-select .rtr-alb .rt-info { margin: 0 4px 0 0; }
+/* 보정 작업 찾기 (대표 12/24 4157) — 알약 글자칸 · 16px (아이폰이 글자칸을 누를 때 화면을 키우지 않게) · 찾은 줄 수는 오른쪽 */
+#tab-select .rt-find { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; }
+#tab-select .rt-find input { flex: 1 1 auto; min-width: 0; max-width: 360px; border: 1px solid var(--edge); border-radius: 999px; padding: 10px 16px; font-size: 1rem; background: #fff; color: var(--ink); outline: none; }
+#tab-select .rt-find input:focus { border-color: var(--ink); }
+#tab-select .rt-find-n { flex: none; font-size: .85rem; color: var(--ink-soft); white-space: nowrap; }
+#tab-select .rt-find-n b { color: var(--ink); }
+#tab-select .rt-find-x { flex: none; }
+#tab-select .rt-find input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 #tab-select .rt-st-working, #tab-select .rv-st-working { color: var(--ok); }
 #tab-select .rt-st-revise, #tab-select .rv-st-unpaid, #tab-select .rt-red, #tab-select .rt-warn { color: var(--red); }
 #tab-select .rt-body { border-top: 0; padding: 0 0 16px; }

@@ -4940,7 +4940,7 @@ function rtRawRows(res) {
   });
 }
 function goRetouch(id) {
-  if (id) { rtOpen.clear(); rtOpen.add(id); rtScrollTo = id; }
+  if (id) { rtOpen.clear(); rtOpen.add(id); rtScrollTo = id; rtQ = ''; }   // 찾기를 비운다 — 누른 줄이 가려지지 않게 (대표 4157)
   const t = document.querySelector('.dtab[data-tab="select"]');
   if (t) t.click();
   const sub = document.querySelector('#selSubtabs .sub-tab[data-ssub="work"]');
@@ -4977,23 +4977,13 @@ async function rtLoad(cached) {
   // RAW 찾기로 올린 셀렉도 같은 차례에 (대표 4036) — 「일반」 칸에서 올린 날 순서로 섞인다
   const rows = (Array.isArray(data) ? data : []).concat(rtRawRows(rawRes));
   homeRtRows = rows; renderHomeRt();   // 여기서 상태를 바꾸면 홈 「보정 작업」 도 같이 (대표 4018)
-  const act = rows.filter((x) => x.status === 'wait' || x.status === 'working');
-  const chk = rows.filter((x) => x.status === 'sent' || x.status === 'revise');
-  const fin = rows.filter((x) => x.done);
+  rtRowsNow = rows;   // 찾기(대표 4157)는 이걸로 목록만 다시 그린다
   const head = '<div class="rt-head"><h3>보정 작업</h3><p>접수한 순서대로 쌓여요 · <b>빠른 작업</b>은 따로 위 칸에 · RAW 찾기로 올린 셀렉은 올린 날 순서로 같이</p></div>';
-  // 칸마다 처음 접수한 때 순서 (번호도 칸마다 1부터)
-  const byQueued = (a, b) => (Date.parse(a.queued_at) || 0) - (Date.parse(b.queued_at) || 0);
-  const fastQ = act.filter((x) => x.fast).sort(byQueued);
-  const normQ = act.filter((x) => !x.fast).sort(byQueued);
-  if (act.length && !rtOpen.size) rtOpen.add((fastQ[0] || normQ[0]).id);   // 처음엔 지금 차례를 펼쳐 둔다 — 빠른 작업이 있으면 그 칸 첫째
-  // 칸마다 10줄씩 쪽 (대표 4110) — 번호는 쪽을 넘어 이어진다 (11·12…)
-  const qBox = (cls, key, title, list) => list.length
-    ? '<h4 class="rt-q' + cls + '" data-rt-sec="' + key + '">' + title + ' <span>' + list.length + '</span></h4>' + rtPaged(key, list, true)
-    : '';
-  el.innerHTML = head
-    + (act.length ? qBox(' fast', 'fast', '빠른 작업', fastQ) + qBox('', 'norm', '일반', normQ) : '<p class="dbx-msg">작업할 셀렉이 없어요.</p>')
-    + (chk.length ? '<h4 class="rt-sub" data-rt-sec="chk">신부 확인 중 ' + chk.length + '</h4>' + rtPaged('chk', chk, false) : '')
-    + (fin.length ? '<details class="rt-fin"' + (rtFinOpen ? ' open' : '') + '><summary data-rt-sec="fin">끝난 작업 ' + fin.length + '</summary>' + rtPaged('fin', fin, false) + '</details>' : '');
+  const { fastQ, normQ } = rtQueues(rows);
+  const now = fastQ[0] || normQ[0];
+  if (now && !rtOpen.size) rtOpen.add(now.id);   // 처음엔 지금 차례를 펼쳐 둔다 — 빠른 작업이 있으면 그 칸 첫째
+  const list = rtListHtml(rows);
+  el.innerHTML = head + rtFindHtml(list.hits) + '<div class="rt-list">' + list.html + '</div>';
   rtBind(el);
   // 홈 「보정 작업」 에서 누른 줄 — 그 줄로 내려간다 (위에 붙는 탭 띠 높이만큼 덜)
   if (rtScrollTo) {
@@ -5014,15 +5004,69 @@ async function rtLoad(cached) {
 const RT_PAGE = 10;
 const rtPages = {};
 let rtFinOpen = false;    // 「끝난 작업」 을 펴 둔 채 쪽을 넘기면 그대로 펴 둔다
+/* 보정 작업 찾기 (대표 12/24 4157 «저 보정 목록 검색할 수 있게 해줘») — 이름 · RAW 번호(0152 · 26-0152) · 예식일(12.25 · 1225 · 12/25)
+   네 칸(빠른 작업 · 일반 · 신부 확인 중 · 끝난 작업) 모두에서. 띄어 쓰면 다 맞는 줄만. 번호는 찾아도 원래 차례 그대로.
+   글자를 칠 때마다 목록(.rt-list)만 다시 그린다 — 글자칸은 안 바꾼다 (한글 조합이 안 끊기게) · 서버에 다시 안 묻는다 */
+let rtQ = '';
+let rtRowsNow = [];
+// 칸마다 처음 접수한 때 순서 (번호도 칸마다 1부터)
+function rtQueues(rows) {
+  const byQueued = (a, b) => (Date.parse(a.queued_at) || 0) - (Date.parse(b.queued_at) || 0);
+  const act = rows.filter((x) => x.status === 'wait' || x.status === 'working');
+  return { act, fastQ: act.filter((x) => x.fast).sort(byQueued), normQ: act.filter((x) => !x.fast).sort(byQueued),
+    chk: rows.filter((x) => x.status === 'sent' || x.status === 'revise'), fin: rows.filter((x) => x.done) };
+}
+function rtHay(x) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(x.day || ''));
+  const days = m ? [m[1] + '.' + m[2] + '.' + m[3], m[1].slice(2) + '.' + m[2] + '.' + m[3], m[2] + '.' + m[3], (+m[2]) + '.' + (+m[3]),
+    m[1] + m[2] + m[3], m[1].slice(2) + m[2] + m[3], m[2] + m[3], (+m[2]) + '월' + (+m[3]) + '일'] : [];
+  return [x.name, x.folder ? String(x.folder).split('/').pop() : '', x.no, x.yy && x.no ? x.yy + '-' + x.no : '',
+    x.raw ? 'raw' : '', x.raw && !x.booking_id ? '직접 링크' : '', x.fast ? '빠른 작업' : ''].concat(days).filter(Boolean).join(' ').toLowerCase();
+}
+function rtHit(x, q) {
+  const hay = rtHay(x);
+  // 12/25 · 12-25 → 12.25 (날짜일 때만 — 「26-0152」 는 그대로)
+  return q.toLowerCase().split(/\s+/).filter(Boolean)
+    .every((w) => hay.includes(/^\d{1,4}[./-]\d{1,2}(?:[./-]\d{1,2})?$/.test(w) ? w.replace(/[/-]/g, '.') : w));
+}
+const rtNo = (nos, x, i) => (!nos ? 0 : nos instanceof Map ? nos.get(x.id) || i + 1 : i + 1);
+const rtFindNote = (hits) => (rtQ.trim() ? '<b>' + hits + '</b>줄 찾음' : '');
+function rtFindHtml(hits) {
+  return '<div class="rt-find"><input type="search" id="rtQ" placeholder="🔍 이름 · RAW 번호 · 예식일 검색" autocomplete="off" enterkeyhint="search" aria-label="보정 작업 검색" value="' + esc(rtQ) + '" />'
+    + '<span class="rt-find-n" aria-live="polite">' + rtFindNote(hits) + '</span>'
+    + '<button type="button" class="btn-sm rt-find-x"' + (rtQ.trim() ? '' : ' hidden') + '>지우기</button></div>';
+}
+function rtListHtml(rows) {
+  const { act, fastQ, normQ, chk, fin } = rtQueues(rows);
+  const q = rtQ.trim();
+  const keep = (l) => (q ? l.filter((x) => rtHit(x, q)) : l);
+  const nos = new Map();   // 찾아도 번호는 원래 차례
+  fastQ.forEach((x, i) => nos.set(x.id, i + 1));
+  normQ.forEach((x, i) => nos.set(x.id, i + 1));
+  const f = keep(fastQ), n = keep(normQ), c = keep(chk), e = keep(fin);
+  const hits = f.length + n.length + c.length + e.length;
+  if (q && !hits) return { hits, html: '<p class="dbx-msg">「' + esc(q) + '」 에 맞는 줄이 없어요 — 이름 · RAW 번호(0152) · 예식일(12.25)로 찾아요</p>' };
+  // 칸마다 10줄씩 쪽 (대표 4110) — 번호는 쪽을 넘어 이어진다 (11·12…)
+  const qBox = (cls, key, title, list) => list.length
+    ? '<h4 class="rt-q' + cls + '" data-rt-sec="' + key + '">' + title + ' <span>' + list.length + '</span></h4>' + rtPaged(key, list, nos)
+    : '';
+  // 찾은 첫 줄이 지금 차례가 아니면 맨 앞에 숨은 줄 — 「지금 차례」 검은 번호(.rt-row:first-of-type)가 그 줄에 안 붙게
+  const now = fastQ[0] || normQ[0], lead = f[0] || n[0];
+  const html = (q && now && lead && lead.id !== now.id ? '<details class="rt-row" hidden aria-hidden="true"></details>' : '')
+    + (act.length ? qBox(' fast', 'fast', '빠른 작업', f) + qBox('', 'norm', '일반', n) : '<p class="dbx-msg">작업할 셀렉이 없어요.</p>')
+    + (c.length ? '<h4 class="rt-sub" data-rt-sec="chk">신부 확인 중 ' + c.length + '</h4>' + rtPaged('chk', c, null) : '')
+    + (e.length ? '<details class="rt-fin"' + (rtFinOpen || q ? ' open' : '') + '><summary data-rt-sec="fin">끝난 작업 ' + e.length + '</summary>' + rtPaged('fin', e, null) + '</details>' : '');
+  return { hits, html };
+}
 function rtPaged(key, list, numbered) {
-  if (list.length <= RT_PAGE) return list.map((x, i) => rtRow(x, numbered ? i + 1 : 0)).join('');
+  if (list.length <= RT_PAGE) return list.map((x, i) => rtRow(x, rtNo(numbered, x, i))).join('');
   const pages = Math.ceil(list.length / RT_PAGE);
   let p = Math.min(Math.max(rtPages[key] || 0, 0), pages - 1);
   if (rtScrollTo) { const at = list.findIndex((x) => x.id === rtScrollTo); if (at >= 0) p = Math.floor(at / RT_PAGE); }
   rtPages[key] = p;
   const part = list.slice(p * RT_PAGE, (p + 1) * RT_PAGE);
   return (p > 0 ? '<details class="rt-row" hidden aria-hidden="true"></details>' : '')
-    + part.map((x, i) => rtRow(x, numbered ? p * RT_PAGE + i + 1 : 0)).join('')
+    + part.map((x, i) => rtRow(x, rtNo(numbered, x, p * RT_PAGE + i))).join('')
     + '<div class="rt-pager" data-rt-pager="' + key + '">'
     + '<button type="button" class="btn-sm" data-rt-pg="' + (p - 1) + '"' + (p === 0 ? ' disabled' : '') + '>‹ 이전</button>'
     + '<span class="rt-pg-n">' + (p + 1) + ' / ' + pages + ' <small>(' + list.length + '줄)</small></span>'
@@ -5161,6 +5205,28 @@ async function rtCountLoad(id) {
   if (box) box.innerHTML = '— 지금 <b>' + n + '장</b>';
 }
 function rtBind(el) {
+  // 찾기 (대표 4157) — 칠 때마다 목록만 · 첫 쪽부터 · 폰 「검색」 키는 자판을 내린다
+  const qIn = el.querySelector('#rtQ');
+  if (qIn) {
+    const go = () => {
+      if (qIn.value === rtQ) return;
+      rtQ = qIn.value;
+      Object.keys(rtPages).forEach((k) => { rtPages[k] = 0; });
+      const box = el.querySelector('.rt-list');
+      if (!box) return;
+      const list = rtListHtml(rtRowsNow);
+      box.innerHTML = list.html;
+      const n = el.querySelector('.rt-find-n');
+      if (n) n.innerHTML = rtFindNote(list.hits);
+      if (qX) qX.hidden = !rtQ.trim();
+      rtBind(box);
+    };
+    const qX = el.querySelector('.rt-find-x');
+    qIn.addEventListener('input', go);
+    qIn.addEventListener('search', go);
+    qIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') qIn.blur(); });
+    if (qX) qX.addEventListener('click', () => { qIn.value = ''; go(); });   // 지우기 — 전부 다시 (자판은 안 올림)
+  }
   // 쪽 넘기기 — 다시 받지 않고 다시 그린 뒤 그 칸 머리로
   el.querySelectorAll('[data-rt-pager] [data-rt-pg]').forEach((b) => b.addEventListener('click', async () => {
     const key = b.closest('[data-rt-pager]').dataset.rtPager;
