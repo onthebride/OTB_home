@@ -15,6 +15,13 @@
   const bid = params.get('b') || '';
   const readOnly = params.get('adm') === '1';
   const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  /* 예전 신부님 — RAW 찾기 셀렉 (2026-12-23 대표 4083 «수정 요청 최종승인까지 넣어줘», DB 20261223d)
+     /retouch?r=<폴더 열쇠>. 예약 id 를 모른다 → 「내 예약」 단추 없음 · 사진 추가·교체 없음 · 승인 뒤 삭제 없음 */
+  const rkey = params.get('r') || '';
+  const RAW = !bid && uuidRe.test(rkey);
+  const KQ = RAW ? 'r=' + encodeURIComponent(rkey) : 'b=' + encodeURIComponent(bid);   // 엣지 함수 주소의 열쇠
+  const keyArg = () => (RAW ? { p_token: rkey } : { p_booking_id: bid });
+  const fnName = (web) => (RAW ? web.replace(/^select_rt_/, 'raw_rt_') : web);
   // 추가 비용 입금 계좌 (셀렉 화면과 같은 것)
   const BANK_ACC = {
     bank: '카카오뱅크', no: '3333-01-3327565',
@@ -70,6 +77,7 @@
     if (m.includes('rt_not_sent')) return '지금은 바꿀 수 없어요. 페이지를 새로 열어 주세요.';
     if (m.includes('rt_too_long')) return '500자까지 적을 수 있어요.';
     if (m.includes('rt_no_notes')) return '수정 요청을 먼저 적어 주세요.';
+    if (m.includes('rt_closed')) return '지금은 열 수 없어요. 받으신 링크를 다시 확인해 주세요.';
     return '저장이 안 됐어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
   };
   function msg(html) {
@@ -80,8 +88,9 @@
   /* ===== 시작 ===== */
   async function start() {
     $('backLink').href = 'portal?b=' + encodeURIComponent(bid);
-    if (!uuidRe.test(bid) || !cfg.SUPABASE_URL) { msg('예약 링크를 확인해 주세요.<br>카카오톡으로 보내드린 <b>내 예약 확인</b> 링크로 들어와 주세요.'); return; }
-    try { info = await rpc('select_info', { p_booking_id: bid }); } catch { msg('잠시 문제가 생겼어요. 조금 뒤 다시 열어 주세요.'); return; }
+    if (RAW) $('backLink').hidden = true;   // 열쇠 링크로 온 분 — 내 예약 확인 주소를 모른다
+    if ((!RAW && !uuidRe.test(bid)) || !cfg.SUPABASE_URL) { msg('예약 링크를 확인해 주세요.<br>카카오톡으로 보내드린 <b>내 예약 확인</b> 링크로 들어와 주세요.'); return; }
+    try { info = RAW ? await rpc('raw_rt_info', { p_token: rkey }) : await rpc('select_info', { p_booking_id: bid }); } catch { msg('잠시 문제가 생겼어요. 조금 뒤 다시 열어 주세요.'); return; }
     rt = info && info.rt;
     if (!rt || !['sent', 'approved', 'shipped'].includes(rt.status)) {
       msg(rt && rt.status === 'working' ? '지금 보정 작업 중이에요.<br>보정본이 준비되면 알려 드릴게요.' : '보정본이 아직 준비되지 않았어요.<br>준비되면 알려 드릴게요.');
@@ -96,7 +105,7 @@
     let L = null;
     for (let tries = 0; tries < 4 && !L; tries++) {
       try {
-        const r = await fetch(`${FN}?b=${encodeURIComponent(bid)}&rt=list`);
+        const r = await fetch(`${FN}?${KQ}&rt=list`);
         if (r.ok) L = await r.json();
         else if (r.status === 503) await sleep(3000);
         else break;
@@ -125,13 +134,13 @@
       $('leadText').innerHTML = `보정본 <b>${num(files.length)}장</b> · 최종 승인을 마쳤어요.`;
     }
     // 상태 — 승인 뒤엔 삭제일을 크게
-    $('statusBox').innerHTML = rt.status === 'approved' || rt.status === 'shipped'
+    $('statusBox').innerHTML = (rt.status === 'approved' || rt.status === 'shipped') && del   // RAW(예전 신부님)는 삭제일이 없다
       ? `<p class="rt-del"><b>${del}</b>에 원본·보정본이 삭제돼요.</p><p class="rt-del-s">그 전에 꼭 받아 두세요. 삭제된 뒤에는 다시 받을 수 없어요.</p>`
       : '';
     const open = openRounds();
     $('actsBox').innerHTML =
       `<button type="button" class="rt-btn" id="zipBtn">보정본 모두 받기</button>`
-      + (canEdit() ? `<a class="rt-btn" href="select?b=${encodeURIComponent(bid)}&add=1">사진 추가·교체</a>` : '')
+      + (canEdit() && !RAW ? `<a class="rt-btn" href="select?b=${encodeURIComponent(bid)}&add=1">사진 추가·교체</a>` : '')
       + (canEdit() ? '<button type="button" class="rt-btn primary" id="approveOpen">최종 승인</button><p class="rt-acts-note" id="approveNote" hidden></p>' : '');
     $('roundsBox').innerHTML = roundsHtml();
   }
@@ -214,7 +223,7 @@
         const idx = parts[next++];
         for (let tries = 0; tries < 3; tries++) {
           try {
-            const r = await fetch(`${FN}?b=${encodeURIComponent(bid)}&rt=1&i=${idx.join(',')}&v=${ver}`);
+            const r = await fetch(`${FN}?${KQ}&rt=1&i=${idx.join(',')}&v=${ver}`);
             if (r.status === 409) { location.reload(); return; }
             if (r.status === 503) { await sleep(1500); continue; }
             if (!r.ok) break;
@@ -232,7 +241,7 @@
   let vPos = 0;
   let vToken = 0;
   const phone = () => Math.min(window.innerWidth, window.innerHeight) < 700;
-  const bigUrl = (i) => `${FN}?b=${encodeURIComponent(bid)}&rtbig=${i}&v=${ver}` + (phone() && Number(ratios.get(i) || 0) > 1.05 ? '&sz=m' : '');
+  const bigUrl = (i) => `${FN}?${KQ}&rtbig=${i}&v=${ver}` + (phone() && Number(ratios.get(i) || 0) > 1.05 ? '&sz=m' : '');
   function showV() {
     const i = vPos;
     const my = ++vToken;
@@ -293,7 +302,7 @@
     const t = String(body || '').trim();
     if ((drafts.get(k) || '') === t) return;
     try {
-      await rpc('select_rt_note', { p_booking_id: bid, p_file: k, p_body: t });
+      await rpc(fnName('select_rt_note'), { ...keyArg(), p_file: k, p_body: t });
       if (t) drafts.set(k, t); else drafts.delete(k);
       if (files[vPos] === k && !$('viewer').hidden) $('vNoteSaved').textContent = t ? '저장됨' : '';
       paintCell(files.indexOf(k));
@@ -323,7 +332,7 @@
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `${num(drafts.size)}장 보낼게요 · 한 번 더`; return; }
     b.disabled = true;
     try {
-      await rpc('select_rt_revise', { p_booking_id: bid });
+      await rpc(fnName('select_rt_revise'), keyArg());
       location.reload();
     } catch (e) { b.disabled = false; b.dataset.sure = ''; b.textContent = '수정 요청 보내기'; toast(whyText(e)); }
   }
@@ -334,6 +343,16 @@
     $('agreeDate').textContent = ymdDot(until.toISOString()) + ' 무렵';
     $('delWarn').innerHTML = '<b>승인 2주 뒤 원본·보정본이 삭제돼요.</b> 그 전에 꼭 받아 두세요. 삭제된 뒤에는 다시 받을 수 없어요.';
     $('shipBox').hidden = !(Number(rt.albums) > 0);
+    if (RAW) {
+      // 예전 신부님 — 승인 뒤 삭제 없음 · 앨범 권수를 모르면(예약 없음) 받는 곳은 적고 싶을 때만
+      $('delWarn').innerHTML = '<b>승인하시면 더는 수정할 수 없어요.</b> 보정본은 「보정본 모두 받기」로 받아 두세요.';
+      const unknown = rt.albums == null;
+      $('shipBox').hidden = !(unknown || Number(rt.albums) > 0);
+      const h = $('shipBox').querySelector('.sl-sheet-h small');
+      if (h) h.textContent = unknown ? '(앨범을 하셨으면 적어 주세요 · 없으면 비워 두세요)' : '(꼭 적어 주세요)';
+      const ag = $('agreeBox').parentElement && $('agreeBox').parentElement.querySelector('span');
+      if (ag) ag.textContent = '승인하면 더는 수정할 수 없는 것을 확인했어요.';
+    }
     $('agreeBox').checked = false;
     $('approveBtn').disabled = true;
     $('sheet').hidden = false;
@@ -351,10 +370,12 @@
     const album = Number(rt.albums) > 0;
     const name = $('shipName').value.trim(), phoneNo = $('shipPhone').value.trim(), addr = $('shipAddr').value.trim();
     if (album && (!name || phoneNo.replace(/\D/g, '').length < 9 || addr.length < 5)) { toast('앨범 받으실 분 · 연락처 · 주소를 적어 주세요.'); return; }
+    // RAW — 앨범 권수를 모를 때: 하나라도 적었으면 셋 다 (서버도 같은 검사)
+    if (RAW && rt.albums == null && (name || phoneNo || addr) && (!name || phoneNo.replace(/\D/g, '').length < 9 || addr.length < 5)) { toast('앨범 받으실 분 · 연락처 · 주소를 다 적어 주세요 (앨범이 없으면 모두 비워 주세요).'); return; }
     b.disabled = true;
     b.textContent = '승인하는 중…';
     try {
-      await rpc('select_rt_approve', { p_booking_id: bid, p_name: name, p_phone: phoneNo, p_addr: addr });
+      await rpc(fnName('select_rt_approve'), { ...keyArg(), p_name: name, p_phone: phoneNo, p_addr: addr });
       location.replace(location.pathname + location.search);
     } catch (e) { b.disabled = false; b.textContent = '최종 승인하기'; toast(whyText(e)); }
   }
@@ -365,7 +386,7 @@
     const old = b.textContent;
     b.textContent = '준비하는 중…';
     try {
-      const r = await fetch(`${FN}?b=${encodeURIComponent(bid)}&rtzip=1`);
+      const r = await fetch(`${FN}?${KQ}&rtzip=1`);
       const j = r.ok ? await r.json() : null;
       if (!j || !j.url) throw new Error('link');
       toast('보정본을 받기 시작해요 (zip 하나로)');

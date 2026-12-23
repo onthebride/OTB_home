@@ -4805,7 +4805,12 @@ function rtRawRows(res) {
     return { raw: true, id, folder: r.folder, booking_id: r.booking_id, name: r.name, day: r.day, status: r.status, no: r.no || null,
       queued_at: r.order_at || r.first_at, submitted_at: r.first_at, est: !!r.first_est, est_from: r.est_from || null,
       jpg: r.jpg, rawn: r.raw, started_at: r.started_at, done_at: r.done_at,
-      done: r.status === 'done', end_at: r.done_at, fast: false };
+      // 보정본 보내기 · 수정 요청 · 최종 승인 (대표 4083, DB 20261223d) — key = 신부 열쇠(rt_key). 보정본 올리기·세기·보내기는 웹 셀렉 손잡이에 key 를 넘긴다
+      key: r.key || null, sent_n: r.sent_n || 0, sent_at: r.sent_at || null, approved_at: r.approved_at || null,
+      files_n: r.files_n || 0, rounds_open: r.rounds_open || 0, ship: r.ship || null,
+      // 앨범 있음·없음 (대표 4099) — album 은 대표가 고른 것(null = 안 고름), album_auto 는 예약의 앨범 권수(예약 없으면 null)
+      album: r.album == null ? null : !!r.album, album_auto: r.album_auto == null ? null : Number(r.album_auto),
+      done: r.status === 'done' || r.status === 'approved', end_at: r.approved_at || r.done_at, fast: false };
   });
 }
 function goRetouch(id) {
@@ -4865,7 +4870,8 @@ async function rtLoad() {
     }
   }
   // 펼쳐 둔 줄은 보정본이 몇 장 올라갔나 본다
-  rows.filter((x) => rtOpen.has(x.id) && x.copy_dest).forEach((x) => rtCountLoad(x.id));
+  rows.filter((x) => rtOpen.has(x.id) && (x.copy_dest || (x.raw && x.key && ['wait', 'working', 'sent'].includes(x.status))))
+    .forEach((x) => rtCountLoad(x.raw ? x.key : x.id));
 }
 function rtRow(x, no) {
   if (x.raw) return rtRawRow(x, no);
@@ -4923,7 +4929,7 @@ function rtRow(x, no) {
   return '<details class="rt-row" open data-rt="' + esc(x.id) + '">' + sum + body + '</details>';
 }
 /* RAW 찾기로 올린 셀렉 한 줄 (대표 4036) — 작업 시작 · 작업 멈춤 · 작업 끝(두 번 눌러) · 되돌리기 · 셀렉 파일 받기 · 드롭박스에서 열기.
-   신부에게 보내기 · 수정 요청 · 최종 승인은 웹 셀렉(27년 예식)만 */
+   12/23 대표 4083 «수정 요청 최종승인까지» — 신부에게 보내기 · 사진마다 수정 요청 · 최종 승인도 (열쇠 key 로 웹 셀렉 손잡이를 쓴다). 사진 추가·교체만 없다 */
 function rtRawRow(x, no) {
   const open = rtOpen.has(x.id);
   const done = x.status === 'done';
@@ -4932,7 +4938,7 @@ function rtRawRow(x, no) {
     // 딱지에 드롭박스 폴더 앞 번호 — 목록 차례 번호와 갈려 보이게 (대표 4069 «149번 ○○○도» — 드롭박스 번호로 찾으신다)
     + '<span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span><i class="rt-b">RAW' + (x.no ? ' ' + esc(x.no) : ' 찾기') + '</i>'
     + (x.booking_id ? '' : '<i class="rt-b manual">직접 링크</i>') + '</span>'
-    + '<span class="rt-st rt-st-' + esc(done ? 'approved' : x.status) + '">' + esc(done ? '작업 끝' : (RT_ST[x.status] || x.status)) + '</span>'
+    + '<span class="rt-st rt-st-' + esc(x.status === 'done' ? 'approved' : x.status) + '">' + esc(x.status === 'done' ? '작업 끝' : (RT_ST[x.status] || x.status)) + '</span>'
     + '</summary>';
   if (!open) return '<details class="rt-row rt-raw" data-rt="' + esc(x.id) + '">' + sum + '</details>';
   const d = rtwDue(x, startOfToday());
@@ -4943,18 +4949,50 @@ function rtRawRow(x, no) {
     + '<p class="rt-info">' + (x.jpg != null ? 'JPG <b>' + (Number(x.jpg) || 0) + '장</b> · RAW ' + (Number(x.rawn) || 0) + '장 · ' : '')
     + '올린 날 ' + (!x.submitted_at ? '확인 중'
       : x.est ? esc(ymdDot(x.submitted_at)) + '쯤 (기록이 없어 앞 번호 ' + esc(x.est_from || '') + ' 기준)' : esc(fmtDateTime(x.submitted_at)))
-    + (!done && d ? ' · 마감 <b' + (d.hot ? ' class="rt-red"' : '') + '>' + esc(ymdDot(d.due)) + ' (' + esc(left) + ')</b>' : '')
+    + ((x.status === 'wait' || x.status === 'working') && d ? ' · 마감 <b' + (d.hot ? ' class="rt-red"' : '') + '>' + esc(ymdDot(d.due)) + ' (' + esc(left) + ')</b>' : '')
     + (done && x.done_at ? ' · 끝낸 날 ' + esc(fmtDateTime(x.done_at)) : '') + '</p>'
-    + '<p class="rt-info">RAW 찾기로 올린 셀렉이라 작업 시작 · 작업 끝만 있어요</p>'
-    + (x.booking_id ? '' : '<p class="rt-info"><b>예약이 없는 신부님</b>이라 알림톡이 못 가요 — 보정본 링크는 직접 보내 주세요</p>')
+    + (x.sent_n > 0 ? '<p class="rt-info">신부에게 보낸 보정본 <b>' + (x.files_n || 0) + '장</b> · ' + esc(fmtDateTime(x.sent_at)) + (x.sent_n > 1 ? ' (' + x.sent_n + '번째)' : '')
+      + (x.rounds_open > 0 ? ' · <b class="rt-red">열린 수정 요청 ' + x.rounds_open + '</b>' : '') + '</p>' : '')
+    + (x.approved_at ? '<p class="rt-info">✓ 최종 승인 ' + esc(fmtDateTime(x.approved_at)) + ' · 예전 신부님이라 자동 삭제는 없어요</p>' : '')
+    + (x.ship ? '<p class="rt-memo">앨범 받는 곳 · ' + esc(x.ship.name) + ' · ' + esc(x.ship.phone) + '<br />' + esc(x.ship.addr) + '</p>' : '')
+    + (x.booking_id ? '' : '<p class="rt-info"><b>예약이 없는 신부님</b>이라 알림톡이 못 가요 — 보정본을 보낸 뒤 「신부 링크 복사」로 직접 보내 주세요</p>')
+    + rtRawAlbumHtml(x)
     + '<div class="rt-btns">'
     + '<button type="button" class="btn-sm btn-primary-sm" data-rtr-dl="' + esc(x.id) + '">셀렉 파일 받기</button>'
     + '<a class="btn-sm" href="' + esc(selDbxUrl(x.folder)) + '" target="_blank" rel="noopener">드롭박스에서 열기</a>'
     + (x.status === 'wait' ? btn('working', '작업 시작') : '')
     + (x.status === 'working' ? btn('wait', '작업 멈춤 (기다림으로)', 'muted') : '')
-    + (!done ? btn('done', '작업 끝') : btn('wait', '되돌리기 (기다림으로)', 'muted'))
-    + '</div></div>';
+    // 보정본을 신부님 화면으로 (대표 4083) — 웹 셀렉의 「신부에게 보내기」 를 열쇠로 (처음이면 예약 있는 분께 알림톡 H)
+    + (x.key && ['wait', 'working', 'sent'].includes(x.status)
+      ? '<button type="button" class="btn-sm btn-primary-sm" data-rt-send="' + esc(x.key) + '">' + (x.sent_n > 0 ? '보정본 다시 보내기' : '신부에게 보내기') + '</button>' : '')
+    + (x.key && x.sent_n > 0 ? '<button type="button" class="btn-sm" data-rtr-copylink="' + esc(x.key) + '">신부 링크 복사</button>'
+      + '<a class="btn-sm" href="retouch?r=' + encodeURIComponent(x.key) + '&adm=1" target="_blank" rel="noopener">신부 화면 보기</a>' : '')
+    // 작업 끝 — 화면 없이 따로 마무리할 때 (보정본을 보낸 줄은 신부님 승인으로 끝난다)
+    + (x.status === 'wait' || x.status === 'working' ? btn('done', '작업 끝 (따로 마무리)') : x.status === 'done' ? btn('wait', '되돌리기 (기다림으로)', 'muted') : '')
+    + '</div>'
+    + (x.key && ['wait', 'working', 'sent'].includes(x.status)
+      ? '<div class="rt-up" data-rt-up="' + esc(x.key) + '">'
+        + '<p class="rt-up-t">보정본 올리기 <span class="rt-cnt">' + (rtCount[x.key] == null ? '' : '— 지금 <b>' + rtCount[x.key] + '장</b>') + '</span></p>'
+        + '<p class="rt-up-s">보정한 JPG 를 여기에 끌어다 놓거나 고르세요. 그 셀렉 폴더 안 「보정본」 으로 들어가요. 같은 이름이면 새 것으로 바뀌어요.</p>'
+        + '<label class="btn-sm">파일 고르기<input type="file" multiple accept=".jpg,.jpeg,image/jpeg" hidden data-rt-files="' + esc(x.key) + '" /></label>'
+        + '<p class="rt-up-msg" data-rt-msg="' + esc(x.key) + '"></p>'
+        + '</div>'
+      : '')
+    + '</div>';
   return '<details class="rt-row rt-raw" open data-rt="' + esc(x.id) + '">' + sum + body + '</details>';
+}
+/* 앨범 있음 · 없음 (대표 4099 «당분간 보정파일 올릴때 앨범이 있는지 없는지를 내가 적을께 / 앨범이 있으면 주소 나오게 해주고 아니면 빼주고»)
+   있음 → 신부님 최종 승인 때 받는 분·연락처·주소 필수 · 없음 → 그 칸이 안 나온다. 안 골랐고 예약으로도 모르면 「신부에게 보내기」 가 막힌다(album_unset).
+   예약이 있으면 그 예약의 앨범으로 미리 골라져 있다(예약 기준) — 눌러서 바꿀 수 있다. 승인 뒤엔 글자만 */
+function rtRawAlbumHtml(x) {
+  if (!x.key) return '';
+  const eff = x.album != null ? x.album : (x.album_auto != null ? x.album_auto > 0 : null);
+  const why = x.album == null && x.album_auto != null ? ' <small>(예약 기준)</small>' : '';
+  if (x.status === 'approved' || x.status === 'done') return eff == null ? '' : '<p class="rt-info">앨범 <b>' + (eff ? '있음' : '없음') + '</b></p>';
+  const b = (v, label) => '<button type="button" class="btn-sm' + (eff === v ? ' btn-primary-sm' : '') + '" data-rtr-alb="' + (v ? '1' : '0') + '" data-rtr="' + esc(x.id) + '"'
+    + (eff === v ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + label + '</button>';
+  return '<div class="rt-btns rtr-alb"><span class="rt-info">앨범</span>' + b(true, '있음') + b(false, '없음') + why
+    + (eff == null ? '<span class="rt-red">— 보내기 전에 골라 주세요</span>' : '') + '</div>';
 }
 async function rtCountLoad(id) {
   const r = await sb.rpc('admin_retouch_ls_req', { p_booking_id: id });
@@ -5009,6 +5047,14 @@ function rtBind(el) {
       : st === 'working' ? '작업 중으로 바꿨어요' : st === 'done' ? '작업 끝 — 「끝난 작업」 으로 옮겼어요' : '기다림으로 돌렸어요');
     rtLoad();
   }));
+  // 앨범 있음 · 없음 (대표 4099)
+  el.querySelectorAll('[data-rtr-alb]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const on = b.dataset.rtrAlb === '1';
+    const r = await sb.rpc('admin_retouch_raw_album', { p_id: rtRawFolder.get(b.dataset.rtr), p_album: on });
+    toast(r.error ? '못 바꿨어요: ' + r.error.message : (on ? '앨범 있음 — 신부님 승인 때 받는 곳을 받아요' : '앨범 없음 — 받는 곳 칸이 안 나와요'));
+    rtLoad();
+  }));
   el.querySelectorAll('[data-rtr-dl]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
     const old = b.textContent;
@@ -5024,6 +5070,11 @@ function rtBind(el) {
     window.location.href = /[?&]dl=1/.test(u0) ? u0 : u0 + (u0.includes('?') ? '&dl=1' : '?dl=1');
   }));
   el.querySelectorAll('[data-rt-copylink]').forEach((b) => b.addEventListener('click', () => rtCopyLink(b.dataset.rtCopylink)));
+  // RAW 찾기 셀렉 신부 링크 — /retouch?r=<열쇠> (예약 없는 분은 이걸 카톡으로 · 대표 4048)
+  el.querySelectorAll('[data-rtr-copylink]').forEach((b) => b.addEventListener('click', () => {
+    const u = location.origin + '/retouch?r=' + encodeURIComponent(b.dataset.rtrCopylink);
+    try { navigator.clipboard.writeText(u); toast('신부 링크를 복사했어요 — 카톡으로 보내 주세요'); } catch { toast(u); }
+  }));
   // 보정본 올리기
   el.querySelectorAll('[data-rt-up]').forEach((zone) => {
     const id = zone.dataset.rtUp;
@@ -5089,9 +5140,10 @@ async function rtSend(b) {
   b.disabled = true;
   const names = JSON.parse(b.dataset.names || '[]');
   const r = await sb.rpc('admin_retouch_send', { p_booking_id: id, p_files: names });
-  if (r.error) { toast('못 보냈어요: ' + r.error.message); rtLoad(); return; }
+  if (r.error) { toast(/album_unset/.test(r.error.message) ? '앨범 있음 · 없음을 먼저 골라 주세요' : '못 보냈어요: ' + r.error.message); rtLoad(); return; }
   const d = r.data || {};
   toast(d.alimtalk ? '보냈어요 — 신부님께 알림톡(보정완료)이 나갔어요'
+    : d.raw && d.manual && d.first ? '보냈어요 — 예약이 없는 신부님이라 「신부 링크 복사」로 카톡 보내 주세요'
     : (d.first ? '보냈어요 — 알림톡은 아직(템플릿 승인 전·시험 예약) · 「신부 링크 복사」로 보내 주세요' : '보정본 목록을 새로 보냈어요'));
   rtLoad();
 }
@@ -5143,7 +5195,7 @@ function rtRvRow(x) {
     + (add && x.copy_status === 'done' ? '<button type="button" class="btn-sm" data-rv-dl="' + x.id + '">추가 사진 받기</button>'
       + '<a class="btn-sm" href="' + esc(selDbxUrl(x.copy_dest)) + '" target="_blank" rel="noopener">드롭박스에서 열기</a>' : '')
     + (add && x.copy_status === 'failed' && !x.closed ? '<button type="button" class="btn-sm" data-rv-recopy="' + x.id + '">다시 복사</button>' : '')
-    + '<a class="btn-sm" href="retouch?b=' + encodeURIComponent(x.booking_id) + '&adm=1" target="_blank" rel="noopener">신부 화면 보기</a>'
+    + '<a class="btn-sm" href="retouch?' + (x.raw ? 'r=' : 'b=') + encodeURIComponent(x.booking_id) + '&adm=1" target="_blank" rel="noopener">신부 화면 보기</a>'
     + (x.status === 'unpaid' ? '<button type="button" class="btn-sm muted" data-rv-cancel="' + x.id + '">거두기 (입금 안 함)</button>' : '')
     + '</div>';
   if (x.status === 'working') {
@@ -5155,7 +5207,7 @@ function rtRvRow(x) {
   }
   body += '</div>';
   return '<div class="rt-row rv-row' + (x.closed ? ' closed' : '') + '">'
-    + '<div class="rv-sum"><span class="rt-main">' + (x.demo ? '<i class="rt-b demo">시험</i>' : '') + '<b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식 · ' + esc(fmtDateTime(x.created_at)) + '</span></span>'
+    + '<div class="rv-sum"><span class="rt-main">' + (x.demo ? '<i class="rt-b demo">시험</i>' : '') + (x.raw ? '<i class="rt-b">RAW 찾기</i>' : '') + '<b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식 · ' + esc(fmtDateTime(x.created_at)) + '</span></span>'
     + '<span class="rt-st rv-st-' + esc(x.status) + '">' + esc(RV_ST[x.status] || x.status) + '</span></div>'
     + '<p class="rv-what">' + what + '</p>'
     + (x.closed ? '' : body) + '</div>';

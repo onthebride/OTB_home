@@ -381,7 +381,14 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
     if (req.method !== 'GET') return json({ error: 'method' }, 405, NOSTORE);
     const u = new URL(req.url);
     const b = u.searchParams.get('b') || '';
-    if (!UUID.test(b)) return json({ error: 'bad' }, 400, NOSTORE);
+    // RAW 찾기 셀렉 보정본 (2026-12-23 대표 4083, DB 20261223d) — 예약 id 대신 폴더 열쇠 r. 열쇠로는 보정본 길(rt·rtbig·rtzip)만 열린다
+    const rk = u.searchParams.get('r') || '';
+    const isRaw = !b && UUID.test(rk);
+    if (!UUID.test(b) && !isRaw) return json({ error: 'bad' }, 400, NOSTORE);
+    const ctxFn = isRaw ? 'svc_rr_ctx' : 'svc_rt_ctx';
+    const keyArg = isRaw ? { p_token: rk } : { p_booking_id: b };
+    // 열쇠로는 보정본 길만 — 원본 셀렉 목록(list)·썸네일(c·i)·크게(big)는 DB 를 부르기 전에 막는다
+    if (isRaw && u.searchParams.get('rt') == null && u.searchParams.get('rtbig') == null && !u.searchParams.has('rtzip')) return json({ error: 'bad' }, 400, NOSTORE);
     try {
       // ① 목록 — 처음 한 번은 드롭박스에서 읽어(8초쯤) 적어 두고, 그다음부터는 적어 둔 것
       if (u.searchParams.has('list')) {
@@ -409,7 +416,7 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
       const rtbig = u.searchParams.get('rtbig');
       if (rtq != null || rtbig != null || u.searchParams.has('rtzip')) {
         if (rtq === 'list' || u.searchParams.has('rtzip')) {
-          const x = await rpc('svc_rt_ctx', { p_booking_id: b, p_from: 0, p_n: 2000 });
+          const x = await rpc(ctxFn, { ...keyArg, p_from: 0, p_n: 2000 });
           if (!x || !x.ok) return json({ state: (x && x.state) || 'none' }, 403, NOSTORE);
           if (rtq === 'list') return json({ v: x.ver, n: x.n, files: x.paths || [] }, 200, NOSTORE);
           if (!x.token) return busy(30);
@@ -420,13 +427,13 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
         if (rtbig != null) {
           const n = Number(rtbig);
           if (!Number.isInteger(n) || n < 0) return json({ error: 'bad' }, 400, NOSTORE);
-          args = { p_booking_id: b, p_idx: [n] };
+          args = { ...keyArg, p_idx: [n] };
         } else {
           const idx = (u.searchParams.get('i') || '').split(',').map(Number);
           if (!idx.length || idx.length > CHUNK || !idx.every((n) => Number.isInteger(n) && n >= 0)) return json({ error: 'bad' }, 400, NOSTORE);
-          args = { p_booking_id: b, p_idx: idx };
+          args = { ...keyArg, p_idx: idx };
         }
-        const x = await rpc('svc_rt_ctx', args);
+        const x = await rpc(ctxFn, args);
         if (!x || !x.ok) return json({ state: (x && x.state) || 'none' }, 403, NOSTORE);
         if (!x.token) return busy(30);
         const v = u.searchParams.get('v') || '';
@@ -444,6 +451,7 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
         return json({ items: t.items }, 200, t.items.every(Boolean) ? KEEP : { 'Cache-Control': 'private, max-age=60' });
       }
 
+      if (isRaw) return json({ error: 'bad' }, 400, NOSTORE);   // 열쇠로는 원본 셀렉 길이 안 열린다
       // ② 썸네일 — c=묶음 번호(0부터, CHUNK 장씩) 또는 i=번호들(쉼표, CHUNK 장까지)
       const c = u.searchParams.get('c');
       const iq = u.searchParams.get('i');

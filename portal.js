@@ -236,6 +236,19 @@ async function pickToRetouch() {
   } catch { /* 그대로 둔다 */ }
 }
 
+/* 예전 방식(메일 셀렉 → RAW 찾기) 신부님 — 보정본이 오면 「보정본 확인하기」 (2026-12-23 대표 4083, DB 20261223d portal_raw_rt).
+   알림톡 「보정완료 안내」 단추가 이 페이지로 온다. 열쇠 링크(/retouch?r=…)로 보정본 화면을 연다 */
+async function rawToRetouch() {
+  try {
+    const { data } = await sb.rpc('portal_raw_rt', { p_booking_id: bookingId });
+    const box = $('rawRtBox');
+    if (!data || !data.key || !box) return;
+    box.innerHTML = `<p class="pt-sub" style="margin:16px 0 8px">${data.status === 'sent'
+      ? '보정본이 도착했어요. 확인하시고 고칠 곳이 있으면 사진마다 적어 주세요.' : '최종 승인을 마쳤어요. 보정본은 여기서 다시 받으실 수 있어요.'}</p>
+      <a class="pt-btn gold full" href="retouch?r=${esc(data.key)}">보정본 확인하기</a>`;
+  } catch { /* 그대로 둔다 */ }
+}
+
 /* ===== 원본파일 다운로드 (잔금 입금 확인 시 활성화) ===== */
 function renderDownload() {
   const box = $('downloadBox');
@@ -267,9 +280,9 @@ function renderDownload() {
         <input type="text" class="pt-dl-urlinput" readonly value="${esc(info.download_link)}" />
         <button type="button" class="pt-dl-copy" id="dlCopyBtn">복사</button>
       </div>
-      ${notes}${pickLink}${web ? '' : selectLink}`;
+      ${notes}${pickLink}${web ? '' : selectLink}${web ? '' : '<div id="rawRtBox"></div>'}`;
     // 보정본이 오면 같은 자리 단추가 「보정본 확인하기」로 (2026-12-18 2단계 — 알림톡 H·I 단추가 이 페이지로 온다)
-    if (web) pickToRetouch();
+    if (web) pickToRetouch(); else rawToRetouch();
     const cb = $('dlCopyBtn');
     if (cb) cb.addEventListener('click', () => {
       navigator.clipboard?.writeText(info.download_link);
