@@ -4739,6 +4739,8 @@ function renderSelect() {
     $('selPaneWork').hidden = b.dataset.ssub !== 'work';
     $('selPaneRev').hidden = b.dataset.ssub !== 'rev';
     $('selPaneRaw').hidden = b.dataset.ssub !== 'raw';
+    // RAW 찾기로 넣고 「보정 작업」 으로 돌아오면 목록을 새로 (대표 4143 — 예전엔 탭을 다시 열어야 했다)
+    if (b.dataset.ssub === 'work') rtLoad();
   });
 
   const dz = $('selDrop');
@@ -4893,9 +4895,17 @@ function renderHomeRt() {
   }).join('');
   box.querySelectorAll('[data-rtw]').forEach((b) => b.addEventListener('click', () => goRetouch(b.dataset.rtw)));
 }
+/* RAW 목록 읽기 — 먼저 와 있는 드롭박스 답을 거둔다 (대표 12/23 4143 «로우찾기해서 올렸는데 보정목록에 너무 늦게뜨던데»).
+   늦던 까닭: 10분마다 묻고 답은 다음 10분에 거둬 넣은 직후면 최대 20분 (0152·0153 은 15~20분).
+   이제 RAW 찾기로 넣으면 DB 가 그 자리에서 드롭박스에 묻고(trg_raw_copy_sync, 20261223f), 그 답을 여기서 거둔다.
+   ⚠ 거두기가 안 돼도 목록은 읽는다 (그때는 예전처럼 10분 cron 이 거둔다) */
+async function rtRawList() {
+  try { await sb.rpc('admin_retouch_raw_collect'); } catch (_) { /* 목록은 그대로 읽는다 */ }
+  return sb.rpc('admin_retouch_raw_list');
+}
 async function loadHomeRt() {
   // 웹 셀렉 + RAW 찾기로 올린 셀렉 (대표 4036) — RAW 쪽을 못 읽으면 웹 셀렉만
-  const [{ data, error }, rawRes] = await Promise.all([sb.rpc('admin_retouch_list'), sb.rpc('admin_retouch_raw_list')]);
+  const [{ data, error }, rawRes] = await Promise.all([sb.rpc('admin_retouch_list'), rtRawList()]);
   if (error) return;   // 못 읽으면 칸을 그대로 둔다 (처음엔 접혀 있다)
   homeRtRows = (Array.isArray(data) ? data : []).concat(rtRawRows(rawRes));
   renderHomeRt();
@@ -4918,6 +4928,7 @@ function rtRawRows(res) {
     rtRawFolder.set(id, r.id || r.folder);
     // 차례(queued_at)는 폴더 앞 번호 순서(order_at — 드롭박스와 같은 순서), 마감(submitted_at)은 그 폴더가 올라간 날 (대표 4068)
     return { raw: true, id, folder: r.folder, booking_id: r.booking_id, name: r.name, day: r.day, status: r.status, no: r.no || null,
+      yy: (/^\/\d{2}(\d{2}) 자동셀렉\//.exec(r.folder || '') || [])[1] || null,   // 폴더 해 끝 두 자리 (딱지 「RAW 26-0152」)
       queued_at: r.order_at || r.first_at, submitted_at: r.first_at, est: !!r.first_est, est_from: r.est_from || null,
       jpg: r.jpg, rawn: r.raw, started_at: r.started_at, done_at: r.done_at,
       // 보정본 보내기 · 수정 요청 · 최종 승인 (대표 4083, DB 20261223d) — key = 신부 열쇠(rt_key). 보정본 올리기·세기·보내기는 웹 셀렉 손잡이에 key 를 넘긴다
@@ -4957,7 +4968,7 @@ async function rtLoad(cached) {
   let data, error, rawRes;
   if (cached === true && rtLast) ({ data, error, rawRes } = rtLast);
   else {
-    const [a, b] = await Promise.all([sb.rpc('admin_retouch_list'), sb.rpc('admin_retouch_raw_list')]);
+    const [a, b] = await Promise.all([sb.rpc('admin_retouch_list'), rtRawList()]);
     ({ data, error } = a);
     rawRes = b;
     rtLast = { data, error, rawRes };
@@ -5081,7 +5092,7 @@ function rtRawRow(x, no) {
   const sum = '<summary>'
     + (no ? '<span class="rt-no">' + no + '</span>' : '')
     // 딱지에 드롭박스 폴더 앞 번호 — 목록 차례 번호와 갈려 보이게 (대표 4069 «149번 ○○○도» — 드롭박스 번호로 찾으신다)
-    + '<span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span><i class="rt-b">RAW' + (x.no ? ' ' + esc(x.no) : ' 찾기') + '</i>'
+    + '<span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span><i class="rt-b">RAW' + (x.no ? ' ' + (x.yy ? esc(x.yy) + '-' : '') + esc(x.no) : ' 찾기') + '</i>'
     + (x.booking_id ? '' : '<i class="rt-b manual">직접 링크</i>') + '</span>'
     + '<span class="rt-st rt-st-' + esc(x.status === 'done' ? 'approved' : x.status) + '">' + esc(x.status === 'done' ? '작업 끝' : (RT_ST[x.status] || x.status)) + '</span>'
     + '</summary>';
