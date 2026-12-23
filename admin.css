@@ -2178,6 +2178,7 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-dashboard .rtw-meta { display: block; font-size: .82rem; color: var(--ink-soft); margin-top: 2px; word-break: keep-all; overflow-wrap: anywhere; }
 #tab-dashboard .rtw-b { font-style: normal; font-size: .72rem; font-weight: 600; color: var(--ink-soft); background: var(--panel); border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }
 #tab-dashboard .rtw-b.fast { background: var(--ink); color: #fff; }
+#tab-dashboard .rtw-b.manual { background: none; border: 1px solid var(--ink); color: var(--ink); padding: 1px 7px; }
 #tab-dashboard .rtw-due { flex: 0 0 auto; text-align: right; }
 #tab-dashboard .rtw-due b { display: block; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #tab-dashboard .rtw-due em { display: block; font-style: normal; font-size: .76rem; color: var(--ink-soft); margin-top: 2px; white-space: nowrap; }
@@ -2538,6 +2539,8 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-select .rt-b { background: var(--panel); color: var(--ink-soft); border-radius: 999px; padding: 2px 8px; }
 #tab-select .rt-b.fast { background: var(--ink); color: #fff; }
 #tab-select .rt-b.warn { background: #fdecec; color: var(--red); }
+/* 직접 링크 (대표 4048) — 예약 없는 RAW 찾기 셀렉. 칠하지 않고 검은 테두리 (빠른 작업 검은 알약과 갈림) */
+#tab-select .rt-b.manual { background: none; border: 1px solid var(--ink); color: var(--ink); padding: 1px 7px; }
 #tab-select .rt-st-working, #tab-select .rv-st-working { color: var(--ok); }
 #tab-select .rt-st-revise, #tab-select .rv-st-unpaid, #tab-select .rt-red, #tab-select .rt-warn { color: var(--red); }
 #tab-select .rt-body { border-top: 0; padding: 0 0 16px; }

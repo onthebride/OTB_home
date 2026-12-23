@@ -4762,9 +4762,12 @@ function renderHomeRt() {
     const left = !d ? (x.editing ? '고치는 중' : '-') : d.left < 0 ? (-d.left) + '일 지남' : d.left === 0 ? '오늘 마감' : 'D-' + d.left;
     // 고치는 중이면 오른쪽에 「고치는 중」 이 서므로 딱지는 안 단다
     const badges = (x.fast ? '<i class="rtw-b fast">빠른 작업</i>' : '')
+      // 예약 없는 RAW 찾기 셀렉 — 알림톡이 못 가서 대표가 링크를 직접 (대표 4048)
+      + (x.raw && !x.booking_id ? '<i class="rtw-b manual">직접 링크</i>' : '')
       + (x.demo ? '<i class="rtw-b">시험</i>' : '');
     // 접수 날 — 고쳐서 다시 접수했으면 「다시 접수」, 고치는 중이면 처음 접수한 날
-    const when = x.submitted_at ? ymdDot(x.submitted_at) + (x.submit_n > 1 ? ' 다시 접수' : ' 접수') : ymdDot(x.queued_at) + ' 처음 접수';
+    const when = x.raw ? ymdDot(x.submitted_at) + ' 올림'   // RAW 찾기로 올린 날 (대표 4036 «올라간 날짜 기준»)
+      : x.submitted_at ? ymdDot(x.submitted_at) + (x.submit_n > 1 ? ' 다시 접수' : ' 접수') : ymdDot(x.queued_at) + ' 처음 접수';
     return '<button type="button" class="rtw-item' + (d && d.hot ? ' hot' : '') + '" data-rtw="' + esc(x.id) + '">'
       + '<span class="rtw-main"><span class="rtw-name">' + esc(x.name || '-') + badges + '</span>'
       + '<span class="rtw-meta">' + esc(ymdDot(x.day)) + ' 예식 · ' + esc(when) + ' · '
@@ -4775,10 +4778,30 @@ function renderHomeRt() {
   box.querySelectorAll('[data-rtw]').forEach((b) => b.addEventListener('click', () => goRetouch(b.dataset.rtw)));
 }
 async function loadHomeRt() {
-  const { data, error } = await sb.rpc('admin_retouch_list');
+  // 웹 셀렉 + RAW 찾기로 올린 셀렉 (대표 4036) — RAW 쪽을 못 읽으면 웹 셀렉만
+  const [{ data, error }, rawRes] = await Promise.all([sb.rpc('admin_retouch_list'), sb.rpc('admin_retouch_raw_list')]);
   if (error) return;   // 못 읽으면 칸을 그대로 둔다 (처음엔 접혀 있다)
-  homeRtRows = Array.isArray(data) ? data : [];
+  homeRtRows = (Array.isArray(data) ? data : []).concat(rtRawRows(rawRes));
   renderHomeRt();
+}
+/* RAW 찾기로 올린 셀렉 (대표 4036) — 폴더 하나 = 한 줄. 웹 셀렉 줄과 같은 모양으로 바꿔 같은 목록에 섞는다.
+   마감은 올린 날(first_at) + 130일 — submitted_at 자리에 넣어 rtwDue 가 그대로 잰다. 빠른 작업 · 고치는 중은 없다.
+   id 는 폴더 이름의 짧은 표식 (폴더 이름에 따옴표가 있어도 고르개가 안 깨지게) — 폴더는 rtRawFolder 에서 찾는다 */
+const rtRawFolder = new Map();
+function rtRawKey(folder) {
+  let h = 5381;
+  for (const ch of String(folder)) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0;
+  return 'raw-' + h.toString(36);
+}
+function rtRawRows(res) {
+  if (!res || res.error || !Array.isArray(res.data)) return [];
+  return res.data.map((r) => {
+    const id = rtRawKey(r.folder);
+    rtRawFolder.set(id, r.folder);
+    return { raw: true, id, folder: r.folder, booking_id: r.booking_id, name: r.name, day: r.day, status: r.status,
+      queued_at: r.first_at, submitted_at: r.first_at, jpg: r.jpg, rawn: r.raw, started_at: r.started_at, done_at: r.done_at,
+      done: r.status === 'done', end_at: r.done_at, fast: false };
+  });
 }
 function goRetouch(id) {
   if (id) { rtOpen.clear(); rtOpen.add(id); rtScrollTo = id; }
@@ -4805,14 +4828,15 @@ const rtOpen = new Set(); // 펼쳐 둔 줄 (다시 그려도 그대로)
 async function rtLoad() {
   const el = $('rtBox');
   if (!el) return;
-  const { data, error } = await sb.rpc('admin_retouch_list');
+  const [{ data, error }, rawRes] = await Promise.all([sb.rpc('admin_retouch_list'), sb.rpc('admin_retouch_raw_list')]);
   if (error) { el.innerHTML = '<p class="dbx-msg">보정 작업 목록을 못 읽었어요: ' + esc(error.message) + '</p>'; return; }
-  const rows = Array.isArray(data) ? data : [];
+  // RAW 찾기로 올린 셀렉도 같은 차례에 (대표 4036) — 「일반」 칸에서 올린 날 순서로 섞인다
+  const rows = (Array.isArray(data) ? data : []).concat(rtRawRows(rawRes));
   homeRtRows = rows; renderHomeRt();   // 여기서 상태를 바꾸면 홈 「보정 작업」 도 같이 (대표 4018)
   const act = rows.filter((x) => x.status === 'wait' || x.status === 'working');
   const chk = rows.filter((x) => x.status === 'sent' || x.status === 'revise');
   const fin = rows.filter((x) => x.done);
-  const head = '<div class="rt-head"><h3>보정 작업</h3><p>접수한 순서대로 쌓여요 · <b>빠른 작업</b>은 따로 위 칸에</p></div>';
+  const head = '<div class="rt-head"><h3>보정 작업</h3><p>접수한 순서대로 쌓여요 · <b>빠른 작업</b>은 따로 위 칸에 · RAW 찾기로 올린 셀렉은 올린 날 순서로 같이</p></div>';
   // 칸마다 처음 접수한 때 순서 (번호도 칸마다 1부터)
   const byQueued = (a, b) => (Date.parse(a.queued_at) || 0) - (Date.parse(b.queued_at) || 0);
   const fastQ = act.filter((x) => x.fast).sort(byQueued);
@@ -4839,6 +4863,7 @@ async function rtLoad() {
   rows.filter((x) => rtOpen.has(x.id) && x.copy_dest).forEach((x) => rtCountLoad(x.id));
 }
 function rtRow(x, no) {
+  if (x.raw) return rtRawRow(x, no);
   const extra = Math.max(0, (x.n || 0) - 40);
   const open = rtOpen.has(x.id);
   const copyBad = x.copy_status === 'failed';
@@ -4892,6 +4917,36 @@ function rtRow(x, no) {
     + '</div>';
   return '<details class="rt-row" open data-rt="' + esc(x.id) + '">' + sum + body + '</details>';
 }
+/* RAW 찾기로 올린 셀렉 한 줄 (대표 4036) — 작업 시작 · 작업 멈춤 · 작업 끝(두 번 눌러) · 되돌리기 · 셀렉 파일 받기 · 드롭박스에서 열기.
+   신부에게 보내기 · 수정 요청 · 최종 승인은 웹 셀렉(27년 예식)만 */
+function rtRawRow(x, no) {
+  const open = rtOpen.has(x.id);
+  const done = x.status === 'done';
+  const sum = '<summary>'
+    + (no ? '<span class="rt-no">' + no + '</span>' : '')
+    + '<span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span><i class="rt-b">RAW 찾기</i>'
+    + (x.booking_id ? '' : '<i class="rt-b manual">직접 링크</i>') + '</span>'
+    + '<span class="rt-st rt-st-' + esc(done ? 'approved' : x.status) + '">' + esc(done ? '작업 끝' : (RT_ST[x.status] || x.status)) + '</span>'
+    + '</summary>';
+  if (!open) return '<details class="rt-row rt-raw" data-rt="' + esc(x.id) + '">' + sum + '</details>';
+  const d = rtwDue(x, startOfToday());
+  const left = !d ? '' : d.left < 0 ? (-d.left) + '일 지남' : d.left === 0 ? '오늘 마감' : 'D-' + d.left;
+  const btn = (st, label, cls) => '<button type="button" class="btn-sm' + (cls ? ' ' + cls : '') + '" data-rtr-st="' + st + '" data-rtr="' + esc(x.id) + '">' + label + '</button>';
+  const body = '<div class="rt-body">'
+    + '<p class="rt-info">JPG <b>' + (Number(x.jpg) || 0) + '장</b> · RAW ' + (Number(x.rawn) || 0) + '장 · 올린 날 ' + esc(fmtDateTime(x.queued_at))
+    + (!done && d ? ' · 마감 <b' + (d.hot ? ' class="rt-red"' : '') + '>' + esc(ymdDot(d.due)) + ' (' + esc(left) + ')</b>' : '')
+    + (done && x.done_at ? ' · 끝낸 날 ' + esc(fmtDateTime(x.done_at)) : '') + '</p>'
+    + '<p class="rt-info">RAW 찾기로 올린 셀렉이라 작업 시작 · 작업 끝만 있어요</p>'
+    + (x.booking_id ? '' : '<p class="rt-info"><b>예약이 없는 신부님</b>이라 알림톡이 못 가요 — 보정본 링크는 직접 보내 주세요</p>')
+    + '<div class="rt-btns">'
+    + '<button type="button" class="btn-sm btn-primary-sm" data-rtr-dl="' + esc(x.id) + '">셀렉 파일 받기</button>'
+    + '<a class="btn-sm" href="' + esc(selDbxUrl(x.folder)) + '" target="_blank" rel="noopener">드롭박스에서 열기</a>'
+    + (x.status === 'wait' ? btn('working', '작업 시작') : '')
+    + (x.status === 'working' ? btn('wait', '작업 멈춤 (기다림으로)', 'muted') : '')
+    + (!done ? btn('done', '작업 끝') : btn('wait', '되돌리기 (기다림으로)', 'muted'))
+    + '</div></div>';
+  return '<details class="rt-row rt-raw" open data-rt="' + esc(x.id) + '">' + sum + body + '</details>';
+}
 async function rtCountLoad(id) {
   const r = await sb.rpc('admin_retouch_ls_req', { p_booking_id: id });
   if (r.error || !r.data || !r.data.req) return;
@@ -4935,6 +4990,30 @@ function rtBind(el) {
     window.location.href = u;
   }));
   el.querySelectorAll('[data-rt-send]').forEach((b) => b.addEventListener('click', () => rtSend(b)));
+  // RAW 찾기로 올린 셀렉 (대표 4036) — 작업 끝은 두 번 눌러야 (잘못 눌러 목록에서 빠지지 않게. 빠져도 「끝난 작업」 에서 되돌리기)
+  el.querySelectorAll('[data-rtr-st]').forEach((b) => b.addEventListener('click', async () => {
+    const st = b.dataset.rtrSt;
+    if (st === 'done' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 작업 끝'; return; }
+    b.disabled = true;
+    const r = await sb.rpc('admin_retouch_raw_status', { p_folder: rtRawFolder.get(b.dataset.rtr), p_status: st });
+    toast(r.error ? '못 바꿨어요: ' + r.error.message
+      : st === 'working' ? '작업 중으로 바꿨어요' : st === 'done' ? '작업 끝 — 「끝난 작업」 으로 옮겼어요' : '기다림으로 돌렸어요');
+    rtLoad();
+  }));
+  el.querySelectorAll('[data-rtr-dl]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const old = b.textContent;
+    b.textContent = '링크 만드는 중…';
+    const r = await sb.rpc('admin_retouch_raw_link_req', { p_folder: rtRawFolder.get(b.dataset.rtrDl) });
+    const res = r.error ? { error: r.error.message } : (r.data && r.data.error ? r.data : await dbxWait('admin_retouch_link_res', { p_req: r.data.req }));
+    b.disabled = false;
+    b.textContent = old;
+    if (!res || !res.url) { toast('받기 링크를 못 만들었어요: ' + ((res && res.error) || '')); return; }
+    // dl=1 — 드롭박스가 폴더를 zip 하나로 묶어 내려준다 (웹 셀렉 「셀렉 파일 받기」 와 같다)
+    const u0 = res.url.replace(/([?&])dl=0/, '$1dl=1');
+    toast('셀렉 파일을 받기 시작해요 (zip)');
+    window.location.href = /[?&]dl=1/.test(u0) ? u0 : u0 + (u0.includes('?') ? '&dl=1' : '?dl=1');
+  }));
   el.querySelectorAll('[data-rt-copylink]').forEach((b) => b.addEventListener('click', () => rtCopyLink(b.dataset.rtCopylink)));
   // 보정본 올리기
   el.querySelectorAll('[data-rt-up]').forEach((zone) => {
