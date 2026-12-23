@@ -4766,7 +4766,8 @@ function renderHomeRt() {
       + (x.raw && !x.booking_id ? '<i class="rtw-b manual">직접 링크</i>' : '')
       + (x.demo ? '<i class="rtw-b">시험</i>' : '');
     // 접수 날 — 고쳐서 다시 접수했으면 「다시 접수」, 고치는 중이면 처음 접수한 날
-    const when = x.raw ? (x.submitted_at ? ymdDot(x.submitted_at) + ' 올림' : '올린 날 확인 중')   // RAW 찾기로 올린 날 (대표 4036 «올라간 날짜 기준»)
+    // RAW 찾기로 올린 날 (대표 4036 «올라간 날짜 기준») · 기록이 없어 앞 번호로 친 날이면 「쯤」 (대표 4068)
+    const when = x.raw ? (x.submitted_at ? ymdDot(x.submitted_at) + (x.est ? '쯤 올림' : ' 올림') : '올린 날 확인 중')
       : x.submitted_at ? ymdDot(x.submitted_at) + (x.submit_n > 1 ? ' 다시 접수' : ' 접수') : ymdDot(x.queued_at) + ' 처음 접수';
     return '<button type="button" class="rtw-item' + (d && d.hot ? ' hot' : '') + '" data-rtw="' + esc(x.id) + '">'
       + '<span class="rtw-main"><span class="rtw-name">' + esc(x.name || '-') + badges + '</span>'
@@ -4800,8 +4801,10 @@ function rtRawRows(res) {
   return res.data.map((r) => {
     const id = rtRawKey(r.id || r.folder);
     rtRawFolder.set(id, r.id || r.folder);
-    return { raw: true, id, folder: r.folder, booking_id: r.booking_id, name: r.name, day: r.day, status: r.status,
-      queued_at: r.first_at, submitted_at: r.first_at, jpg: r.jpg, rawn: r.raw, started_at: r.started_at, done_at: r.done_at,
+    // 차례(queued_at)는 폴더 앞 번호 순서(order_at — 드롭박스와 같은 순서), 마감(submitted_at)은 그 폴더가 올라간 날 (대표 4068)
+    return { raw: true, id, folder: r.folder, booking_id: r.booking_id, name: r.name, day: r.day, status: r.status, no: r.no || null,
+      queued_at: r.order_at || r.first_at, submitted_at: r.first_at, est: !!r.first_est, est_from: r.est_from || null,
+      jpg: r.jpg, rawn: r.raw, started_at: r.started_at, done_at: r.done_at,
       done: r.status === 'done', end_at: r.done_at, fast: false };
   });
 }
@@ -4926,7 +4929,8 @@ function rtRawRow(x, no) {
   const done = x.status === 'done';
   const sum = '<summary>'
     + (no ? '<span class="rt-no">' + no + '</span>' : '')
-    + '<span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span><i class="rt-b">RAW 찾기</i>'
+    // 딱지에 드롭박스 폴더 앞 번호 — 목록 차례 번호와 갈려 보이게 (대표 4069 «149번 ○○○도» — 드롭박스 번호로 찾으신다)
+    + '<span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span><i class="rt-b">RAW' + (x.no ? ' ' + esc(x.no) : ' 찾기') + '</i>'
     + (x.booking_id ? '' : '<i class="rt-b manual">직접 링크</i>') + '</span>'
     + '<span class="rt-st rt-st-' + esc(done ? 'approved' : x.status) + '">' + esc(done ? '작업 끝' : (RT_ST[x.status] || x.status)) + '</span>'
     + '</summary>';
@@ -4937,7 +4941,8 @@ function rtRawRow(x, no) {
   const body = '<div class="rt-body">'
     // JPG·RAW 수는 RAW 찾기 기록과 짝이 맞을 때만 안다 · 올린 날을 아직 모르면(파일 목록 확인 중) 「확인 중」
     + '<p class="rt-info">' + (x.jpg != null ? 'JPG <b>' + (Number(x.jpg) || 0) + '장</b> · RAW ' + (Number(x.rawn) || 0) + '장 · ' : '')
-    + '올린 날 ' + (x.queued_at ? esc(fmtDateTime(x.queued_at)) : '확인 중')
+    + '올린 날 ' + (!x.submitted_at ? '확인 중'
+      : x.est ? esc(ymdDot(x.submitted_at)) + '쯤 (기록이 없어 앞 번호 ' + esc(x.est_from || '') + ' 기준)' : esc(fmtDateTime(x.submitted_at)))
     + (!done && d ? ' · 마감 <b' + (d.hot ? ' class="rt-red"' : '') + '>' + esc(ymdDot(d.due)) + ' (' + esc(left) + ')</b>' : '')
     + (done && x.done_at ? ' · 끝낸 날 ' + esc(fmtDateTime(x.done_at)) : '') + '</p>'
     + '<p class="rt-info">RAW 찾기로 올린 셀렉이라 작업 시작 · 작업 끝만 있어요</p>'
