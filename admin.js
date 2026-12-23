@@ -4766,7 +4766,7 @@ function renderHomeRt() {
       + (x.raw && !x.booking_id ? '<i class="rtw-b manual">직접 링크</i>' : '')
       + (x.demo ? '<i class="rtw-b">시험</i>' : '');
     // 접수 날 — 고쳐서 다시 접수했으면 「다시 접수」, 고치는 중이면 처음 접수한 날
-    const when = x.raw ? ymdDot(x.submitted_at) + ' 올림'   // RAW 찾기로 올린 날 (대표 4036 «올라간 날짜 기준»)
+    const when = x.raw ? (x.submitted_at ? ymdDot(x.submitted_at) + ' 올림' : '올린 날 확인 중')   // RAW 찾기로 올린 날 (대표 4036 «올라간 날짜 기준»)
       : x.submitted_at ? ymdDot(x.submitted_at) + (x.submit_n > 1 ? ' 다시 접수' : ' 접수') : ymdDot(x.queued_at) + ' 처음 접수';
     return '<button type="button" class="rtw-item' + (d && d.hot ? ' hot' : '') + '" data-rtw="' + esc(x.id) + '">'
       + '<span class="rtw-main"><span class="rtw-name">' + esc(x.name || '-') + badges + '</span>'
@@ -4786,7 +4786,9 @@ async function loadHomeRt() {
 }
 /* RAW 찾기로 올린 셀렉 (대표 4036) — 폴더 하나 = 한 줄. 웹 셀렉 줄과 같은 모양으로 바꿔 같은 목록에 섞는다.
    마감은 올린 날(first_at) + 130일 — submitted_at 자리에 넣어 rtwDue 가 그대로 잰다. 빠른 작업 · 고치는 중은 없다.
-   id 는 폴더 이름의 짧은 표식 (폴더 이름에 따옴표가 있어도 고르개가 안 깨지게) — 폴더는 rtRawFolder 에서 찾는다 */
+   id 는 드롭박스 폴더 id 의 짧은 표식 (고르개가 안 깨지게) — 폴더 id 는 rtRawFolder 에서 찾는다.
+   (12/23 대표 4059 — 폴더 길로 붙잡았더니 이름을 바꾼 폴더는 받기가 안 됐다. 20261223b 부터 줄 = 지금 드롭박스 「YYYY 자동셀렉」 폴더,
+    폴더 id 로 붙잡아 이름을 바꾸거나 옮겨도 같은 줄 · 상태·받기도 id 로) */
 const rtRawFolder = new Map();
 function rtRawKey(folder) {
   let h = 5381;
@@ -4796,8 +4798,8 @@ function rtRawKey(folder) {
 function rtRawRows(res) {
   if (!res || res.error || !Array.isArray(res.data)) return [];
   return res.data.map((r) => {
-    const id = rtRawKey(r.folder);
-    rtRawFolder.set(id, r.folder);
+    const id = rtRawKey(r.id || r.folder);
+    rtRawFolder.set(id, r.id || r.folder);
     return { raw: true, id, folder: r.folder, booking_id: r.booking_id, name: r.name, day: r.day, status: r.status,
       queued_at: r.first_at, submitted_at: r.first_at, jpg: r.jpg, rawn: r.raw, started_at: r.started_at, done_at: r.done_at,
       done: r.status === 'done', end_at: r.done_at, fast: false };
@@ -4933,7 +4935,9 @@ function rtRawRow(x, no) {
   const left = !d ? '' : d.left < 0 ? (-d.left) + '일 지남' : d.left === 0 ? '오늘 마감' : 'D-' + d.left;
   const btn = (st, label, cls) => '<button type="button" class="btn-sm' + (cls ? ' ' + cls : '') + '" data-rtr-st="' + st + '" data-rtr="' + esc(x.id) + '">' + label + '</button>';
   const body = '<div class="rt-body">'
-    + '<p class="rt-info">JPG <b>' + (Number(x.jpg) || 0) + '장</b> · RAW ' + (Number(x.rawn) || 0) + '장 · 올린 날 ' + esc(fmtDateTime(x.queued_at))
+    // JPG·RAW 수는 RAW 찾기 기록과 짝이 맞을 때만 안다 · 올린 날을 아직 모르면(파일 목록 확인 중) 「확인 중」
+    + '<p class="rt-info">' + (x.jpg != null ? 'JPG <b>' + (Number(x.jpg) || 0) + '장</b> · RAW ' + (Number(x.rawn) || 0) + '장 · ' : '')
+    + '올린 날 ' + (x.queued_at ? esc(fmtDateTime(x.queued_at)) : '확인 중')
     + (!done && d ? ' · 마감 <b' + (d.hot ? ' class="rt-red"' : '') + '>' + esc(ymdDot(d.due)) + ' (' + esc(left) + ')</b>' : '')
     + (done && x.done_at ? ' · 끝낸 날 ' + esc(fmtDateTime(x.done_at)) : '') + '</p>'
     + '<p class="rt-info">RAW 찾기로 올린 셀렉이라 작업 시작 · 작업 끝만 있어요</p>'
@@ -4995,7 +4999,7 @@ function rtBind(el) {
     const st = b.dataset.rtrSt;
     if (st === 'done' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 작업 끝'; return; }
     b.disabled = true;
-    const r = await sb.rpc('admin_retouch_raw_status', { p_folder: rtRawFolder.get(b.dataset.rtr), p_status: st });
+    const r = await sb.rpc('admin_retouch_raw_status', { p_id: rtRawFolder.get(b.dataset.rtr), p_status: st });
     toast(r.error ? '못 바꿨어요: ' + r.error.message
       : st === 'working' ? '작업 중으로 바꿨어요' : st === 'done' ? '작업 끝 — 「끝난 작업」 으로 옮겼어요' : '기다림으로 돌렸어요');
     rtLoad();
@@ -5004,7 +5008,7 @@ function rtBind(el) {
     b.disabled = true;
     const old = b.textContent;
     b.textContent = '링크 만드는 중…';
-    const r = await sb.rpc('admin_retouch_raw_link_req', { p_folder: rtRawFolder.get(b.dataset.rtrDl) });
+    const r = await sb.rpc('admin_retouch_raw_link_req', { p_id: rtRawFolder.get(b.dataset.rtrDl) });
     const res = r.error ? { error: r.error.message } : (r.data && r.data.error ? r.data : await dbxWait('admin_retouch_link_res', { p_req: r.data.req }));
     b.disabled = false;
     b.textContent = old;
