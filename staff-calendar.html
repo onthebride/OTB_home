@@ -14,12 +14,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="내 캘린더" />
   <meta name="theme-color" content="#ffffff" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- 글꼴 Pretendard (OFL) — 디자인 3 (대표 2026-12-26 «작가 캘린더도 디자인 통일 하자»). 관리자·셀렉·내 예약 확인과 같은 것.
+       구글 글꼴(세리프)은 이제 안 쓴다 — staff-calendar.css 끝의 「디자인 3」 이 --sans·--kserif 를 이것으로 바꾼다 -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="survey.css?v=f5e07ac5e3" />
   <link rel="stylesheet" href="guide.css?v=7fc45140a6" />
-  <link rel="stylesheet" href="staff-calendar.css?v=7927066952" />
+  <link rel="stylesheet" href="staff-calendar.css?v=c16e3d02d4" />
 </head>
 <body>
   <!-- 왼쪽 로고 · 오른쪽 사진과 이름 (대표 요청 2026-08-27
@@ -82,8 +83,8 @@
         <div class="sc-help">
           <section class="sc-help-s">
             <h3>처음 하실 일 <em>한 번만</em></h3>
-            <p>맨 아래 <b>[📱 홈 화면에 추가]</b>.</p>
-            <p>홈에 생긴 앱을 열고 <b>[🔔 알림 받기]</b>.</p>
+            <p>맨 아래 <b>[홈 화면에 추가]</b>.</p>
+            <p>홈에 생긴 앱을 열고 <b>[알림 받기]</b>.</p>
             <p>알림은 <b>한 기기에서만</b> 받습니다.<br />다른 폰에서 켜면 이전 기기는 꺼집니다.</p>
           </section>
 
@@ -109,7 +110,7 @@
           <section class="sc-help-s">
             <h3>그 밖에</h3>
             <p>신랑신부 <b>연락처는 예식 2주 전부터</b><br />예식 뒤 한 달까지 보입니다.</p>
-            <p><b>[📅 내 폰 캘린더에 넣기]</b>로 한 번 넣어 두시면<br />아이폰·구글·네이버 캘린더에서도 예식이 보입니다.</p>
+            <p><b>[내 폰 캘린더에 넣기]</b>로 한 번 넣어 두시면<br />아이폰·구글·네이버 캘린더에서도 예식이 보입니다.</p>
             <p><b>[내 기록]</b>에서 지금까지 하신 촬영과<br />받으신 후기를 보실 수 있습니다.</p>
             <p>궁금한 것은 대표에게 편하게 연락 주세요.</p>
           </section>
@@ -151,13 +152,13 @@
       <div id="dayPanel" hidden></div>
 
       <div class="sc-a2hs-wrap">
-        <button type="button" class="sc-a2hs" id="a2hs">📱 홈 화면에 추가</button>
+        <button type="button" class="sc-a2hs" id="a2hs">홈 화면에 추가</button>
         <!-- 예식 날짜·시간·장소가 바뀌거나 취소되면 폰으로 알린다 (대표 요청 2026-08-27) -->
-        <button type="button" class="sc-a2hs" id="scPush" hidden>🔔 알림 받기</button>
+        <button type="button" class="sc-a2hs" id="scPush" hidden>알림 받기</button>
         <p class="sc-push-note" id="scPushNote" hidden></p>
         <!-- 배정된 예식이 작가님이 쓰는 캘린더(아이폰·구글·네이버)에도 들어가게 (대표 2026-10-28 «1번 해볼까?»).
              한 방향이다 — 그쪽에서 지우거나 옮겨도 우리 배정은 그대로 -->
-        <button type="button" class="sc-a2hs sc-calsub" id="calSub">📅 내 폰 캘린더에 넣기</button>
+        <button type="button" class="sc-a2hs sc-calsub" id="calSub">내 폰 캘린더에 넣기</button>
       </div>
     </section>
 
@@ -181,6 +182,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="staff-calendar.js?v=01832f2f7b"></script>
+  <script src="staff-calendar.js?v=78bb552675"></script>
 </body>
 </html>

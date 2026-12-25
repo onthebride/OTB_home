@@ -467,7 +467,7 @@ function syncPush() {
     // 켜져 있으면 캘린더 첫 화면에서는 감춘다 (대표 «알림이 켜져있으면 캘린더 첫화면서 알림은꺼줘»).
     // 켜라고 권하는 단추라 이미 켠 사람에겐 거치적거린다. 끄는 건 「설정」 칸에서 한다
     btn.hidden = pushState !== 'off';
-    btn.textContent = '🔔 알림 받기';
+    btn.textContent = '알림 받기';   // 디자인 3 (2026-12-26) — 단추 글 앞 이모지 뺌
   }
   const note = $('scPushNote');
   if (note) { note.hidden = !pushMsg; note.textContent = pushMsg; }
@@ -755,7 +755,7 @@ function renderNotices() {
        </section>`
     /* ⚠ 월요일 체크·설문 확인은 여기 안 뜬다 (대표 2026-08-31 «확인에 띄우지 말고»).
          그것들은 알림톡이 데려가는 페이지에서 한다. 없는 것을 여기 적으면 안 된다 */
-    : '<p class="sc-nt-empty">확인하실 것이 없어요. 🙂<br />예식이 새로 배정되거나 바뀌거나 취소되면 여기에 모입니다.</p>';
+    : '<p class="sc-nt-empty">확인하실 것이 없어요.<br />예식이 새로 배정되거나 바뀌거나 취소되면 여기에 모입니다.</p>';
 
   if (!rows.length) { box.innerHTML = todoBox; bindTodo(); return; }
 

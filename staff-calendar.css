@@ -858,3 +858,194 @@ body.sc-pull-ease .sv-wrap { transition: transform .22s ease; }
 .cs-url input { flex: 1; min-width: 0; font-size: .72rem; padding: 8px; border: 1px solid var(--line); border-radius: 6px;
   color: var(--ink-soft); background: #faf8f5; font-family: var(--sans); }
 .cs-url .btn-sm { white-space: nowrap; }
+
+/* ===== 디자인 3 — 작가 캘린더 ===== (대표 2026-12-26 «작가 캘린더도 디자인 통일 하자»)
+   관리자·셀렉·내 예약 확인과 같은 결: 흰 바탕 · Pretendard · 베이지·금색·그림자·뜬 상자 없음 ·
+   칸 사이 진한 가는 선(--rule) · 칸 안은 옅은 줄(--line) · 줄마다 왼쪽 3px 세로줄 · 누르는 단추는 둥근 알약 · 입력 칸 10px.
+   ⚠ 모양만 — 글·단추·손잡이(class·id)·순서는 그대로 (이모지만 뺐다: 맨 아래 단추 셋 · 안내 글 · 알림 단추 글).
+   ⚠ 위의 옛 규칙은 그대로 두고 앞에 body 를 붙여 덮는다 — 같은 고르개를 두 번 쓰지 않는다 (시험 rule() 이 앞엣것만 본다).
+     폰 크기 규칙(@media)이 정한 칸 크기·글자 크기는 여기서 안 건드린다.
+   ⚠ 달력 딱지 색(배정·다른 촬영·개인 일정·촬영 불가)은 종류를 가르는 색이라 남기고 결만 맞췄다 */
+body {
+  --ink: #18181b; --ink-soft: #71717a; --cream: #fff; --paper: #fff;
+  --line: #ececec; --gold: #18181b; --gold-deep: #18181b;
+  --rule: #a1a1aa; --edge: #d4d4d8; --panel: #f4f4f5; --red: #d70015; --ok: #15803d;
+  --sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --kserif: var(--sans); --serif: var(--sans);
+  letter-spacing: -0.01em; -webkit-font-smoothing: antialiased;
+}
+
+/* 머리말 */
+body .sc-top { background: #fff; border-bottom: 1px solid var(--line); }
+body .sc-top-name { font-weight: 700; }
+body .sc-help-ic { border-color: var(--edge); color: var(--ink-soft); }
+
+/* 맨 위 「확인하실 것이 n개」 — 관리자 「오늘 할 일」 과 같은 회색 칸 */
+body .sc-tn, body .sc-tn.warn { background: var(--panel); border: 0; border-radius: 14px; box-shadow: none; padding: 14px 16px; }
+body .sc-tn-t { font-size: 1rem; letter-spacing: -0.02em; }
+body .sc-tn-l { gap: 0; margin: 8px 0 0; }
+body .sc-tn-l li { border-top: 1px solid #e4e4e7; padding: 10px 0; }
+body .sc-tn .sc-tn-ok { margin-top: 6px; background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* 칸 이름 — 고른 칸은 검정 밑줄 */
+body .sc-tabs { border-bottom-color: var(--line); }
+body .sc-tab { color: var(--ink-soft); }
+body .sc-tab.active { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+body .sc-tab-n { background: var(--red); }
+
+/* 다음 촬영 — 뜬 상자 대신 아래 진한 선으로 달력과 나눈다 */
+body .sc-next { background: none; border: 0; border-radius: 0; box-shadow: none; margin: 16px 0 0; padding: 0 0 18px; border-bottom: 1px solid var(--rule); }
+body .sc-next-l { font-size: .8rem; color: var(--ink-soft); }
+body .sc-next-l i { color: var(--red); font-weight: 600; }
+body .sc-next-m { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; border-bottom-color: var(--line); }
+body .sc-next-m em, body .sc-next-w { color: var(--ink-soft); font-weight: 500; }
+body .sc-next .sc-nx-row { position: relative; padding: 12px 0 2px 14px; }
+body .sc-next .sc-nx-row::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--ink); }
+body .sc-nx-row + .sc-nx-row { border-top-color: var(--line); }
+body .sc-nx-t { color: var(--ink); }
+body .sc-nx-t b, body .sc-title { font-weight: 600; }
+body .sc-map, body .sc-nx-sv { color: var(--ink-soft); text-underline-offset: 3px; }
+body .sc-nx-sv.none { color: #a1a1aa; opacity: 1; }
+body .sc-gal { color: var(--ink-soft); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
+body .sc-tel { text-decoration-color: var(--edge); text-underline-offset: 3px; }
+body .sc-post.ok { color: var(--ok); }
+body .sc-post.no { color: #a1a1aa; }
+body .sc-opt { background: var(--panel); border: 0; color: var(--ink-soft); }
+body .sc-opt.two { background: var(--ink); border: 0; color: #fff; }
+body .sc-pickme { background: var(--panel); border: 0; border-radius: 10px; color: var(--ink); }
+body .sc-nx-p.peer i { color: var(--ink); }
+
+/* 달력 — 판을 띄우지 않는다. 칸은 흰 바탕 옅은 테 */
+body .sc-board { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 16px 0 0; }
+body .sc-nav span i { color: var(--ink-soft); font-weight: 500; letter-spacing: .06em; }
+body .sc-nav span b { font-weight: 700; letter-spacing: -0.03em; }
+body .sc-nav span b em { color: var(--ink-soft); font-weight: 600; }
+body .btn-nav { color: var(--ink); }
+body .btn-nav:hover { background: var(--panel); border-color: transparent; color: var(--ink); }
+body .sc-today { color: var(--ink-soft); border-bottom-color: var(--edge); }
+body .sc-today:hover { color: var(--ink); border-bottom-color: var(--ink); }
+body .sc-dows span { color: var(--ink-soft); }
+body .sc-dows span:first-child { color: var(--red); }
+body .sc-dows span:last-child { color: var(--ink-soft); }
+body .sc-cell { border-color: var(--line); background: #fff; }
+body .sc-cell:hover:not(:disabled):not(.empty) { border-color: var(--ink); box-shadow: none; }
+/* 오늘 = 검은 테 (숫자 굵게는 옛 규칙 그대로 — 색은 --gold-deep 이 검정이 됐다) · 고른 날 = 검은 굵은 테 + 회색 바탕 */
+body .sc-cell.today { border-color: var(--ink); }
+body .sc-cell.past { background: #fafafa; border-color: #f1f1f1; color: #a1a1aa; }
+body .sc-cell.off { background: #fdf2f2; border-color: #f6d3d3; }
+body .sc-cell.sel { background: var(--panel); border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+body .sc-cell.picked { background: var(--ink); border-color: var(--ink); }
+body .sc-tag.bk { background: var(--ink); color: #fff; }
+body .sc-tag.busy { background: #e0ecf8; color: #1e4f80; }
+body .sc-tag.pers { background: #eceff3; color: #3f4f63; }
+body .sc-tag.off { background: #fbd5d5; color: #b42318; }
+body .sc-legend span { background: #fff; border-color: var(--edge); }
+body .lg-busy { background: #8db8e6; }
+body .lg-pers { background: #64748b; }
+body .lg-off { background: #f0a3a3; }
+body .sc-swipe { color: #a1a1aa; }
+body #pickBar { background: var(--panel); border: 0; border-radius: 12px; }
+
+/* 날짜 칸 — 위 진한 선 하나 · 일정은 상자 대신 옅은 줄 + 왼쪽 세로줄 (예식 검정 · 다른 촬영 파랑 · 개인 회청 · 불가 빨강) */
+body .sc-panel { margin-top: 22px; padding: 20px 0 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; }
+body .sc-panel h3 { font-size: 1.12rem; font-weight: 700; letter-spacing: -0.02em; padding-left: 0; }
+body .sc-item, body .sc-item.bk { position: relative; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; margin: 0; padding: 14px 0 14px 14px; }
+body .sc-item::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--ink); }
+body .sc-item.busy::before { background: #5b9bd5; }
+body .sc-item.pers::before { background: #64748b; }
+body .sc-item.off { background: none; }
+body .sc-item.off::before { background: var(--red); }
+body .sc-kind.busy { color: #1e4f80; background: #e0ecf8; border-radius: 999px; }
+body .sc-kind.personal { color: #3f4f63; background: #eceff3; border-radius: 999px; }
+body .sc-place, body .sc-memo { color: var(--ink-soft); }
+body .sc-span { color: var(--ink-soft); }
+body .sc-role.sub { background: var(--panel); color: var(--ink-soft); }
+body .sc-hint { color: var(--ink-soft); margin: 12px 0 10px; }
+
+/* 단추 — 알약. 하는 일이 하나뿐인 자리(저장·확인)는 검정 */
+body .btn-sm { border: 1px solid var(--edge); background: #fff; border-radius: 999px; padding: 8px 15px; font-size: .84rem; font-weight: 600; color: var(--ink); }
+body .btn-sm:hover { border-color: var(--ink); color: var(--ink); }
+body .btn-sm.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+body .btn-sm.primary:hover { background: #000; border-color: #000; color: #fff; }
+
+/* 다른 촬영·개인 일정 적는 칸 — 회색 칸 · 입력은 흰 바탕 10px */
+body .sc-busy-form { background: var(--panel); border: 0; border-radius: 12px; padding: 14px 16px; }
+body .sc-busy-form input[type="time"], body .sc-busy-form input[type="text"], body .sc-busy-form input[type="date"], body .sc-busy-form textarea, body .sc-time select { border: 1px solid var(--edge); border-radius: 10px; background: #fff; }
+body .sc-busy-form input:focus, body .sc-busy-form textarea:focus { outline: none; border-color: var(--ink); }
+body .sc-hint-row { color: var(--ink-soft); }
+body .sc-check input { accent-color: var(--ink); }
+body .sc-close:hover { background: #e4e4e7; }
+
+/* 맨 아래 단추 셋 */
+body .sc-a2hs-wrap { border-top: 1px solid var(--rule); }
+body .sc-a2hs { border: 1px solid var(--edge); background: #fff; color: var(--ink); font-weight: 600; }
+body .sc-a2hs:hover { border-color: var(--ink); color: var(--ink); }
+body .sc-a2hs.on { border-color: var(--edge); color: var(--ok); background: #fff; }
+body .sc-modal-box { border-radius: 16px; }
+body .sc-modal-box h3 { font-weight: 700; letter-spacing: -0.02em; }
+body .a2-ic { border-color: var(--edge); }
+body .cs-url input { background: var(--panel); border-color: var(--edge); border-radius: 10px; }
+
+/* 확인 칸 — 확인할 것은 왼쪽 빨간 세로줄 · 지난 소식(읽은 것만 온다)은 회색 세로줄 */
+body .sc-td-h { font-size: 1.05rem; letter-spacing: -0.02em; }
+body .sc-td-h i { background: none; color: var(--red); padding: 0; font-size: 1.05rem; vertical-align: 0; }
+body .sc-td-h.past i { color: var(--ink-soft); }
+body .sc-tdwrap { gap: 0; }
+body .sc-td { position: relative; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 16px 0 16px 14px; }
+body .sc-td::before { content: ''; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; border-radius: 2px; background: var(--red); }
+body .sc-td-role { background: none; border: 1px solid var(--ink); color: var(--ink); }
+body .sc-td-role.sub { border-color: var(--edge); color: var(--ink-soft); }
+body .sc-td-chk input { accent-color: var(--ink); }
+body .sc-td .sc-td-go { background: var(--ink); border-color: var(--ink); color: #fff; }
+body .sc-td-toast { color: var(--red); background: #fdecec; border: 0; border-radius: 10px; }
+body .sc-pastwrap { border-top: 1px solid var(--rule); padding-top: 22px; }
+body .sc-nt-list { gap: 0; }
+body .sc-nt-item { position: relative; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 0 14px 14px; }
+body .sc-nt-item::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--edge); }
+body .sc-pg-a, body .sc-pg-n { border-color: var(--edge); border-radius: 999px; }
+body .sc-pg-a:hover:not(:disabled), body .sc-pg-n:hover { border-color: var(--ink); color: var(--ink); }
+
+/* 내 기록 — 숫자 칸은 회색 칸 · 칸 사이 진한 선 · 순위 숫자는 검정 · 후기는 옅은 줄 + 세로줄 */
+body .me-cards { gap: 10px; }
+body .me-card { background: var(--panel); border: 0; border-radius: 12px; }
+body .me-h { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; margin: 26px 0 10px; padding-top: 22px; border-top: 1px solid var(--rule); }
+body .me-vn li::before { background: none; color: var(--ink); font-weight: 700; font-size: .9rem; }
+body .me-vn li b { color: var(--ink); }
+body .me-say { position: relative; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; padding: 14px 0 14px 14px; }
+body .me-say::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--rule); }
+body .me-say-h i { color: var(--ink); border-color: var(--edge); }
+body .me-pg-b { border-color: var(--edge); }
+body .me-pg-b:hover:not(:disabled) { border-color: var(--ink); }
+body .me-more { border-bottom-color: var(--edge); }
+body .me-more:hover { border-bottom-color: var(--ink); }
+body .me-more i { color: var(--ink-soft); }
+body .me-gth img { border: 0; border-radius: 8px; }
+body .me-gal-none { background: var(--panel); border: 0; border-radius: 12px; }
+
+/* 안내 — 묶음 사이 진한 선 · 꼭 알아야 할 것은 회색 칸 */
+body .sc-help-s { border-bottom-color: var(--rule); }
+body .sc-help-s h3 { font-size: 1.05rem; letter-spacing: -0.02em; }
+body .sc-help-warn { background: var(--panel); border: 0; border-radius: 12px; color: var(--ink); }
+body .sc-help-warn b { color: var(--ink); }
+
+/* 설정 — 줄 사이 진한 선 · 스위치는 검정 · 고르는 단추는 알약 */
+body .sc-set-row { border-bottom-color: var(--rule); }
+body .sc-set-row h3 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
+body .sc-sw-k { background: var(--edge); }
+body .sc-sw.on .sc-sw-k { background: var(--ink); }
+body .sc-swrow.on .sc-sw-lbl { color: var(--ink); }
+body .sc-rm-d { border-color: var(--edge); border-radius: 999px; }
+body .sc-rm-d.on { border-color: var(--ink); background: var(--ink); color: #fff; }
+body .sc-rm-at select { border-color: var(--edge); border-radius: 10px; }
+body .sc-fee input { border-color: var(--edge); border-radius: 10px; }
+body .sc-fee input:focus { border-color: var(--ink); }
+body .sc-set-soon { background: var(--panel); border: 0; border-radius: 12px; color: var(--ink); }
+body .sc-req, body .sc-cap { background: var(--panel); border: 0; border-radius: 12px; }
+body .sc-req.done { background: #f0fdf4; }
+body .sc-req.done .sc-req-t { color: var(--ok); }
+body .sc-req li.ok i, body .sc-cap-l li.ok i { color: var(--ok); }
+body .sc-req-how, body .sc-cap-l { border-top-color: #e4e4e7; }
+body .sc-set-msg { color: var(--red); }
+
+/* 당겨서 새로고침 */
+body .sc-pull i { border-top-color: var(--ink); }
