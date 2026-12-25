@@ -4998,10 +4998,11 @@ async function rtLoad(cached) {
   rows.filter((x) => rtOpen.has(x.id) && (x.copy_dest || (x.raw && x.key && ['wait', 'working', 'sent'].includes(x.status))))
     .forEach((x) => rtCountLoad(x.raw ? x.key : x.id));
 }
-/* 10줄씩 쪽 (대표 4110 «이거 페이지 네이션 해줘 10개씩») — 칸(key)마다 따로 · 다시 그려도 그 쪽 그대로(rtPages).
+/* 15줄씩 쪽 (대표 4110 «이거 페이지 네이션 해줘 10개씩» → 12/25 4179 «15개씩 해주고 제일 뒤로 가는 버튼 하나») — 칸(key)마다 따로 · 다시 그려도 그 쪽 그대로(rtPages).
+   「끝 »」 = 마지막 쪽 (새로 올라온 줄이 맨 뒤라 거기로 바로) · 마지막 쪽이면 막힘.
    홈에서 누른 줄(rtScrollTo)이 다른 쪽에 있으면 그 쪽으로. 첫 쪽이 아니면 맨 앞에 숨은 줄을 하나 두어
    「첫 줄 = 지금 차례」 검은 번호(.rt-row:first-of-type)가 그 쪽 첫 줄에 붙지 않게 한다 */
-const RT_PAGE = 10;
+const RT_PAGE = 15;
 const rtPages = {};
 let rtFinOpen = false;    // 「끝난 작업」 을 펴 둔 채 쪽을 넘기면 그대로 펴 둔다
 /* 보정 작업 찾기 (대표 12/24 4157 «저 보정 목록 검색할 수 있게 해줘») — 이름 · RAW 번호(0152 · 26-0152) · 예식일(12.25 · 1225 · 12/25)
@@ -5046,7 +5047,7 @@ function rtListHtml(rows) {
   const f = keep(fastQ), n = keep(normQ), c = keep(chk), e = keep(fin);
   const hits = f.length + n.length + c.length + e.length;
   if (q && !hits) return { hits, html: '<p class="dbx-msg">「' + esc(q) + '」 에 맞는 줄이 없어요 — 이름 · RAW 번호(0152) · 예식일(12.25)로 찾아요</p>' };
-  // 칸마다 10줄씩 쪽 (대표 4110) — 번호는 쪽을 넘어 이어진다 (11·12…)
+  // 칸마다 15줄씩 쪽 (대표 4110 · 4179) — 번호는 쪽을 넘어 이어진다 (16·17…)
   const qBox = (cls, key, title, list) => list.length
     ? '<h4 class="rt-q' + cls + '" data-rt-sec="' + key + '">' + title + ' <span>' + list.length + '</span></h4>' + rtPaged(key, list, nos)
     : '';
@@ -5071,6 +5072,7 @@ function rtPaged(key, list, numbered) {
     + '<button type="button" class="btn-sm" data-rt-pg="' + (p - 1) + '"' + (p === 0 ? ' disabled' : '') + '>‹ 이전</button>'
     + '<span class="rt-pg-n">' + (p + 1) + ' / ' + pages + ' <small>(' + list.length + '줄)</small></span>'
     + '<button type="button" class="btn-sm" data-rt-pg="' + (p + 1) + '"' + (p >= pages - 1 ? ' disabled' : '') + '>다음 ›</button>'
+    + '<button type="button" class="btn-sm rt-pg-end" data-rt-pg="' + (pages - 1) + '"' + (p >= pages - 1 ? ' disabled' : '') + ' aria-label="마지막 쪽으로">끝 »</button>'
     + '</div>';
 }
 function rtRow(x, no) {
