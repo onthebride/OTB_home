@@ -39,7 +39,7 @@
 ## 배포·검증
 
 - `main` 에 푸시하면 Vercel 이 올린다. **라이브는 onthebride.com** (`.co.kr` 아님).
-- 이 PC 는 브라우저·외부 DNS 가 막혀 있다. 확인은 이렇게 한다.
+- 2026-12-27 부터 맥에서 작업한다. 크롬·curl 다 된다. 확인은 이렇게 한다.
   - 배포 상태: `gh api repos/onthebride/OTB_home/commits/<sha>/status`
   - 내용: `curl` 로 라이브 파일을 받아 도장(`?v=`)이 로컬과 같은지, 바뀐 코드가 실려 있는지 본다
 - HTML 을 고쳤으면 `node tools/stamp.mjs` 로 도장을 다시 찍는다.
@@ -130,7 +130,7 @@ select * from private.booking_backup k where k.taken_on = date '2026-08-30'
   JS·CSS·HTML 주석은 사이트로 그대로 나간다. 시험 `pgrun/repopii.test.mjs` 가 막는다.
 
 - `heredoc`(`cat <<'EOF'`)은 **역슬래시를 먹는다.** 정규식이 든 패치 스크립트는 Write 도구로 만든다.
-- `admin.html` 은 줄끝이 CRLF 다. 잘라 붙일 때 `\r\r\n` 이 생기지 않게 한다.
+- 줄끝은 LF 다 (맥으로 옮기며 `admin.html` 도 LF). **`index.html` 만 CRLF** 다 — 잘라 붙일 때 줄끝이 섞이거나 `\r\r\n` 이 생기지 않게 한다.
 - 같은 고르개를 CSS 에 두 번 쓰지 않는다 — 시험의 `rule()` 이 앞엣것만 본다.
 - 화면 하나에 `.sub-tab` 같은 묶음이 여럿이면 `querySelector('.sub-tab')` 로 통째로 찾지 않는다.
   제 상자 안에서만 찾는다 (`#tab-settings .sub-tab`).
