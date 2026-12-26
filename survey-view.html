@@ -6,13 +6,14 @@
   <title>온더브라이드 · 예식 설문 (작가용)</title>
   <meta name="robots" content="noindex" />
   <link rel="icon" type="image/png" href="assets/favicon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="survey.css?v=b2c3383510" />
+  <!-- 글꼴 Pretendard (OFL) — 디자인 3 (대표 2026-12-26 «작가가 보는 설문도 수정해줘»). 예식 전 설문과 같은 것.
+       ⚠ survey.css 끝 「디자인 3」 은 <body class="sv3"> 인 화면만 입는다 -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="survey.css?v=5a83e9eb51" />
   <link rel="stylesheet" href="guide.css?v=7fc45140a6" />
 </head>
-<body>
+<body class="sv3">
   <header class="sv-header">
     <img src="assets/logo-black.png" alt="온더브라이드" class="sv-logo" />
   </header>
@@ -46,6 +47,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="survey-view.js?v=5d41490e80"></script>
+  <script src="survey-view.js?v=2828b9d6b1"></script>
 </body>
 </html>

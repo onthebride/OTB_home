@@ -388,3 +388,26 @@ body.sv3 .sv-btn.ghost { background: #fff; color: var(--ink); border-color: var(
 body.sv3 .sv-btn.ghost:hover { background: var(--panel); color: var(--ink); }
 body.sv3 .sv-status.error { color: var(--red); }
 body.sv3 .sv-footer { max-width: 560px; margin: 0 auto; padding: 8px 20px 40px; text-align: left; font-size: .72rem; letter-spacing: .12em; }
+
+/* 작가용 설문 보기 (survey-view.html, 대표 2026-12-26 «작가가 보는 설문도 수정해줘») — 같은 sv3 를 입고, 이 화면만 쓰는 칸(guide.css 의 것)도 맞춘다 */
+body.sv3 .g-summary { background: var(--panel); border: 0; border-radius: 14px; padding: 18px; margin: 0 0 6px; }
+body.sv3 .g-summary h2 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 10px; }
+body.sv3 .g-summary ul { gap: 0; }
+body.sv3 .g-summary li { padding: 9px 0 9px 0; border-top: 1px solid #e4e4e7; word-break: keep-all; }
+body.sv3 .g-summary li:first-child { border-top: 0; padding-top: 0; }
+body.sv3 .g-summary li::before { content: none; }
+body.sv3 .g-summary b { display: inline-block; min-width: 76px; color: var(--ink-soft); font-weight: 500; }
+body.sv3 .ss-opt { background: #fff; border: 0; border-radius: 999px; color: var(--ink); }
+body.sv3 .ss-opt.two { background: var(--ink); border: 0; color: #fff; }
+body.sv3 .sv-vrow { border-top: 1px solid var(--line); word-break: keep-all; }
+body.sv3 .sv-vrefs img { border: 0; border-radius: 10px; }
+/* 레퍼런스 줄은 세로로 쌓이는데 이름 칸의 flex-basis(116px · 폰 92px)가 「높이」 가 되어 사진 위에 빈칸이 생겼다 — 세로 줄에서만 풀어 준다 */
+body.sv3 .sv-vrow.col .sv-vl { flex-basis: auto; }
+body.sv3 .sv-ack { border-top: 1px solid var(--rule); }
+body.sv3 .sv-ack-btn, body.sv3 .sv-memo-save { border-radius: 999px; }
+body.sv3 .sv-ack-btn:hover { background: #000; border-color: #000; }
+body.sv3 .sv-ack-done { color: var(--ok); }
+body.sv3 .sv-memo-in { border-color: var(--edge); border-radius: 10px; }
+body.sv3 .sv-memo-in:focus { border-color: var(--ink); }
+body.sv3 .sv-memo-box { background: var(--panel); border: 0; border-radius: 12px; }
+body.sv3 .sv-memo-link { color: var(--ink); }

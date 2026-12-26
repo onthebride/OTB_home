@@ -56,7 +56,7 @@ function renderWeddingInfo(d) {
     : '<span class="sv-none">없음</span>';
 
   $('weddingInfo').innerHTML = `
-    <h2>📷 촬영 정보</h2>
+    <h2>촬영 정보</h2>
     <ul>
       <li><b>예식 날짜</b> ${esc(fmtDate(d.wedding_date))}${d.wedding_time ? ' ' + esc(kTime(d.wedding_time)) : ''}</li>
       <li><b>예식 장소</b> ${esc(d.wedding_venue || '-')}</li>
@@ -83,7 +83,7 @@ function renderSurvey(d) {
     : '';
   $('surveyBody').innerHTML = `
     <section class="sv-sec" style="border-bottom:none">
-      <h2 class="sv-h">📝 설문 답변</h2>
+      <h2 class="sv-h">설문 답변</h2>
       <div class="sv-vlist">
         ${row('촬영 우선순위', d.priority)}
         ${row('반지·청첩장 소품', yn(d.prop_ring))}
