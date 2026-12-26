@@ -176,7 +176,7 @@ async function prefillExisting() {
   const note = $('reNote');
   if (note) {
     const w = whenText(s.updated_at);
-    note.innerHTML = `✏️ <b>전에 보내주신 설문을 그대로 불러왔어요.</b>${w ? ` <span class="sv-when">(${w} 기준)</span>` : ''}`
+    note.innerHTML = `<b>전에 보내주신 설문을 그대로 불러왔어요.</b>${w ? ` <span class="sv-when">(${w} 기준)</span>` : ''}`
       + '<br />고치실 곳만 바꾸시고 맨 아래 <b>설문 수정하기</b>를 눌러주세요. 새로 쓰지 않으셔도 됩니다.';
     note.hidden = false;
   }

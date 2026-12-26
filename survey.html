@@ -6,12 +6,13 @@
   <title>온더브라이드 · 예식 전 설문</title>
   <meta name="robots" content="noindex" />
   <link rel="icon" type="image/png" href="assets/favicon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="survey.css?v=f5e07ac5e3" />
+  <!-- 글꼴 Pretendard (OFL) — 디자인 3 (대표 2026-12-26 «예식전 설문 스타일도 변경»). 내 예약 확인·셀렉과 같은 것.
+       ⚠ survey.css 는 여러 화면이 같이 쓴다 — 아래 <body class="sv3"> 인 이 화면만 survey.css 끝 「디자인 3」 을 입는다 -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="survey.css?v=b2c3383510" />
 </head>
-<body>
+<body class="sv3">
   <header class="sv-header">
     <a class="sv-back" id="svBack" href="#" hidden>← 내 예약 확인</a>
     <img src="assets/logo-black.png" alt="온더브라이드" class="sv-logo" />
@@ -21,7 +22,7 @@
     <!-- 잘못된 접근 -->
     <section class="sv-card sv-msg" id="errCard" hidden>
       <h1>설문 링크를 확인해 주세요</h1>
-      <p>카카오톡으로 보내드린 <b>설문 링크</b>를 통해 접속해 주세요.<br>문제가 계속되면 채팅으로 문의 부탁드립니다 🤍</p>
+      <p>카카오톡으로 보내드린 <b>설문 링크</b>를 통해 접속해 주세요.<br>문제가 계속되면 채팅으로 문의 부탁드립니다</p>
     </section>
 
     <!-- 로딩 -->
@@ -31,7 +32,7 @@
 
     <!-- 완료 -->
     <section class="sv-card sv-msg" id="doneCard" hidden>
-      <h1>설문이 제출되었습니다! 🤍</h1>
+      <h1>설문이 제출되었습니다!</h1>
       <p>소중한 답변 감사합니다.<br>행복한 결혼식이 되시도록 정성껏 준비하겠습니다.</p>
       <button class="sv-btn ghost" id="reopenBtn" type="button">다시 수정하기</button>
     </section>
@@ -50,7 +51,7 @@
 
       <!-- 안내사항 확인 -->
       <section class="sv-sec sv-confirm">
-        <h2 class="sv-h">📌 촬영 안내사항</h2>
+        <h2 class="sv-h">촬영 안내사항</h2>
         <ul class="sv-notice">
           <li>촬영 작가는 예식 시작 <b>1시간 30분 전</b>까지 도착합니다.</li>
           <li>더 일찍 촬영을 시작하고 싶으시면(얼리스타트) <b>30분당 5만 원</b>이 추가됩니다.</li>
@@ -58,12 +59,12 @@
           <li>촬영 시간 내에서는 어디서 촬영하든 요청하시면 됩니다~ (홀 연출이나 하차씬 등)</li>
           <li>예식장 환경과 작가님 촬영 스타일에 따라 갤러리의 사진과 차이가 있을 수 있어요.</li>
         </ul>
-        <p class="sv-notice-p">특별히 원하는 촬영 장면이 있다면 미리 말씀해 주시거나, 참고할 사진(레퍼런스)을 아래 <b>‘레퍼런스 사진’</b> 항목에 올려주세요! 😊<br>요청사항은 설문에 작성해 주시고, 추가 문의는 카카오톡 채널로 부탁드립니다.</p>
+        <p class="sv-notice-p">특별히 원하는 촬영 장면이 있다면 미리 말씀해 주시거나, 참고할 사진(레퍼런스)을 아래 <b>‘레퍼런스 사진’</b> 항목에 올려주세요!<br>요청사항은 설문에 작성해 주시고, 추가 문의는 카카오톡 채널로 부탁드립니다.</p>
         <!-- ⚠ 대표가 주신 글이다 (2026-09-18 «요청사항은 모두 설문을통해 전달 부탁드립니다 /
              다른 통로의 촬영중에 확인이 어려워 누락될 수 있어요 / 안내문 넣어줘»).
              한 군데만 고쳐 읽히게 다듬었다 — 「다른 통로로 주신 요청은」. 뜻은 그대로다.
              ⚠ 바로 위 줄과 겹치는 말이라 **눈에 띄게** 따로 뺐다. 같은 모양으로 두면 못 보고 지나친다 -->
-        <p class="sv-warn">📝 <b>요청사항은 모두 설문을 통해 전달 부탁드립니다.</b><br>다른 통로로 주신 요청은 촬영 중에 확인이 어려워 누락될 수 있어요.</p>
+        <p class="sv-warn"><b>요청사항은 모두 설문을 통해 전달 부탁드립니다.</b><br>다른 통로로 주신 요청은 촬영 중에 확인이 어려워 누락될 수 있어요.</p>
         <p class="sv-notice-p">너무 많은 레퍼런스는 다 촬영하기 어렵고 오히려 전반적인 촬영에 방해가 될 수 있어요.<br>원하는 이미지를 <b>3~5장 내외</b>로 올려주세요!</p>
         <label class="sv-check req">
           <input type="checkbox" id="s_agree" />
@@ -80,7 +81,7 @@
           <div class="sv-field full">
             <label>예식 장소</label>
             <input type="text" id="s_venue" />
-            <p class="sv-hint">📌 예식장이 아닌 특별한 장소(교회, 레스토랑 등)에서 진행될 경우, 정확한 주소를 기입해 주세요.</p>
+            <p class="sv-hint">예식장이 아닌 특별한 장소(교회, 레스토랑 등)에서 진행될 경우, 정확한 주소를 기입해 주세요.</p>
           </div>
           <div class="sv-field full">
             <label>E-mail 주소</label>
@@ -92,7 +93,7 @@
       <!-- 촬영 우선순위 -->
       <section class="sv-sec">
         <h2 class="sv-h">촬영 우선순위</h2>
-        <p class="sv-sub">📌 촬영에 중요하게 생각하시는 부분을 하나만 선택해 주세요!</p>
+        <p class="sv-sub">촬영에 중요하게 생각하시는 부분을 하나만 선택해 주세요!</p>
         <p class="sv-desc">일부 항목은 동시에 발생하는 일정으로 인해, 1인 촬영으로는 물리적으로 커버하기 어려운 경우가 있습니다.<br>예를 들면 친구들과의 기념촬영을 중요하게 생각하신 분들은 하객 맞는 쪽 촬영이 충분히 안 될 수 있습니다.</p>
         <div class="sv-choices" id="priorityWrap">
           <label class="sv-pill"><input type="radio" name="priority" value="많은 연출촬영" /><span>많은 연출촬영</span></label>
@@ -106,14 +107,14 @@
       <!-- 웨딩소품 -->
       <section class="sv-sec">
         <h2 class="sv-h">웨딩소품 촬영</h2>
-        <p class="sv-sub">📌 반지나 청첩장 등 웨딩소품 촬영을 원하시면 체크해 주세요! 💍✨</p>
+        <p class="sv-sub">반지나 청첩장 등 웨딩소품 촬영을 원하시면 체크해 주세요!</p>
         <label class="sv-check"><input type="checkbox" id="s_prop_ring" /><span>반지 · 청첩장 소품촬영 요청</span></label>
       </section>
 
       <!-- 2. 신부대기실 -->
       <section class="sv-sec">
         <h2 class="sv-h">2. 신부대기실 촬영</h2>
-        <p class="sv-sub">📌 신부 대기실에서 꼭 남기고 싶은 장면이 있으면 알려주세요!</p>
+        <p class="sv-sub">신부 대기실에서 꼭 남기고 싶은 장면이 있으면 알려주세요!</p>
         <ul class="sv-bullets">
           <li>예식 전 연출 촬영을 먼저 진행합니다.</li>
           <li>이후 지인분들의 기념촬영과 자연스러운 스냅 사진을 촬영합니다.</li>
@@ -127,7 +128,7 @@
       <!-- 3. 본식촬영 -->
       <section class="sv-sec">
         <h2 class="sv-h">3. 본식촬영</h2>
-        <p class="sv-sub">📌 본식에서 아래 해당하는 사항이 있으면 체크 부탁드립니다~</p>
+        <p class="sv-sub">본식에서 아래 해당하는 사항이 있으면 체크 부탁드립니다~</p>
         <div class="sv-choices">
           <label class="sv-pill"><input type="checkbox" name="prog" value="신랑신부 동시 입장" /><span>신랑신부 동시 입장</span></label>
           <label class="sv-pill"><input type="checkbox" name="prog" value="예물교환" /><span>예물교환</span></label>
@@ -136,7 +137,7 @@
           <label class="sv-pill"><input type="checkbox" name="prog" value="축가" /><span>축가</span></label>
           <label class="sv-pill"><input type="checkbox" name="prog" value="예배식" /><span>예배식</span></label>
         </div>
-        <p class="sv-sub" style="margin-top:20px">📌 본식 중 특히 신경 써서 촬영했으면 하는 부분이 있다면 적어주세요.</p>
+        <p class="sv-sub" style="margin-top:20px">본식 중 특히 신경 써서 촬영했으면 하는 부분이 있다면 적어주세요.</p>
         <ul class="sv-bullets">
           <li>본식은 흐름대로 촬영이 진행됩니다.</li>
           <li>본식에선 적극적인 디렉팅이 힘들기 때문에 어느 정도는 표정 관리나 자세를 알아서 해주시는 게 좋습니다.</li>
@@ -152,14 +153,14 @@
       <!-- 4. 원판촬영 -->
       <section class="sv-sec">
         <h2 class="sv-h">4. 원판촬영 (기념촬영)</h2>
-        <p class="sv-sub">📌 원판 촬영을 예식 전에 먼저 진행할지 선택해 주세요.</p>
+        <p class="sv-sub">원판 촬영을 예식 전에 먼저 진행할지 선택해 주세요.</p>
         <ul class="sv-bullets">
           <li>첫 예식이거나, 앞 타임 예식이 없는 경우, 예식 간 텀이 충분할 때 가능합니다.</li>
           <li>직계 가족분들은 예식 1시간 30분 전까지 모든 준비를 마치셔야 합니다.</li>
         </ul>
         <label class="sv-check"><input type="checkbox" id="s_wonpan_first" /><span>원판 선진행 요청</span></label>
 
-        <p class="sv-sub" style="margin-top:22px">📌 원판촬영 시 플래시(조명)를 사용합니다. 원하지 않으시면 체크해 주세요!</p>
+        <p class="sv-sub" style="margin-top:22px">원판촬영 시 플래시(조명)를 사용합니다. 원하지 않으시면 체크해 주세요!</p>
         <div class="sv-explain">
           <p><b>· 미사용 시</b><br>실내조명에 의지하기 때문에 부분적으로 빛이 부족해 어둡거나 그림자가 생길 수 있습니다. 장소에 따라 매우 고감도로 촬영되어 화질이 저하될 수 있습니다.</p>
           <p><b>· 사용 시</b><br>조명의 방향이 달라 다른 스냅사진과 느낌 차이가 있으며, 이는 동일하게 만들 수 없습니다. 안경에 빛 반사가 생길 수 있고 일부 수정이 어려울 수 있습니다.</p>
@@ -170,11 +171,11 @@
       <!-- 5. 이후 촬영 안내 -->
       <section class="sv-sec">
         <h2 class="sv-h">5. 이후 촬영 (연회장 및 폐백)</h2>
-        <p class="sv-sub">📌 연회장 및 폐백 촬영은 추가 선택하신 분들만 진행됩니다.</p>
+        <p class="sv-sub">연회장 및 폐백 촬영은 추가 선택하신 분들만 진행됩니다.</p>
         <div class="sv-info">
-          <p class="sv-info-t">✅ 연회장 촬영 안내</p>
+          <p class="sv-info-t">연회장 촬영 안내</p>
           <ul class="sv-bullets"><li>대략 모든 하객분들과 인사를 마칠 때까지 촬영하며, 최대 30분간 진행됩니다.</li></ul>
-          <p class="sv-info-t" style="margin-top:12px">✅ 폐백 촬영 안내</p>
+          <p class="sv-info-t" style="margin-top:12px">폐백 촬영 안내</p>
           <ul class="sv-bullets"><li>환복 후 기념사진, 폐백 진행 장면, 간단한 연출 촬영까지 진행됩니다.</li></ul>
         </div>
       </section>
@@ -182,7 +183,7 @@
       <!-- 6. 기타 요청사항 -->
       <section class="sv-sec">
         <h2 class="sv-h">6. 기타 요청사항</h2>
-        <p class="sv-sub">📌 기타 요청사항이 있으면 적어주세요!</p>
+        <p class="sv-sub">기타 요청사항이 있으면 적어주세요!</p>
         <textarea id="s_etc" rows="3" placeholder="예) 특정 연출 사진 제외, 특정 가족 구성원과의 촬영 요청 등"></textarea>
       </section>
 
@@ -199,7 +200,7 @@
       <!-- 7. 다운로드 안내 -->
       <section class="sv-sec">
         <h2 class="sv-h">7. 촬영파일 제공 및 다운로드 안내</h2>
-        <p class="sv-sub">📌 촬영 후 일주일 이내에 다운로드 링크를 카카오톡으로 보내드려요~</p>
+        <p class="sv-sub">촬영 후 일주일 이내에 다운로드 링크를 카카오톡으로 보내드려요~</p>
         <div class="sv-info">
           <ul class="sv-notice">
             <li>링크에 들어가면 JPG 파일을 모바일에서도 바로 확인할 수 있어요!</li>
@@ -208,7 +209,7 @@
             <li>다운로드가 어려우시면 USB 구매(10만원)를 통해 데이터를 받으실 수 있습니다.</li>
           </ul>
         </div>
-        <p class="sv-desc" style="margin-top:14px">💍 소중한 날을 더욱 특별하게 기록할 수 있도록 최선을 다하겠습니다.<br>궁금한 점이 있으면 언제든지 문의 주세요! 😊</p>
+        <p class="sv-desc" style="margin-top:14px">소중한 날을 더욱 특별하게 기록할 수 있도록 최선을 다하겠습니다.<br>궁금한 점이 있으면 언제든지 문의 주세요!</p>
       </section>
 
       <div class="sv-submit">
@@ -222,6 +223,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="survey.js?v=9d97f27990"></script>
+  <script src="survey.js?v=128800297d"></script>
 </body>
 </html>

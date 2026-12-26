@@ -308,3 +308,83 @@ html.no-pull, html.no-pull body { overscroll-behavior: none; }
 
 /* 위 문항이 메인 작가에 대한 것이라는 안내 (대표 요청 2026-08-24) */
 .fb-mainonly { background: #f4f1ec; border-color: #e0d8cc; color: #6b635c; }
+
+/* ===== 디자인 3 — 예식 전 설문 ===== (대표 2026-12-26 «예식전 설문 스타일도 변경»)
+   내 예약 확인(portal.css)·셀렉·관리자·작가 캘린더와 같은 결: 흰 바탕 · Pretendard · 베이지·금색·그림자·뜬 상자 없음 ·
+   칸 사이 진한 가는 선(--rule) · 묶어 볼 것은 회색 칸(12px) · 입력 칸 10px · 누르는 단추는 알약 · 이모지 없음(survey.html·js 에서 뺐다).
+   ⚠ 이 파일은 작가 캘린더·작가용 설문 보기·촬영 후 설문 등 여러 화면이 같이 쓴다 — 그래서 <body class="sv3"> 인 화면(survey.html)만 바뀐다.
+     다른 화면도 같은 모양으로 바꿀 때는 그 html 의 body 에 sv3 를 붙이면 된다.
+   ⚠ 옛 규칙은 그대로 두고 body.sv3 를 붙여 덮는다 — 같은 고르개를 두 번 쓰지 않는다 (시험 rule() 이 앞엣것만 본다) */
+body.sv3 {
+  --ink: #18181b; --ink-soft: #71717a; --cream: #fff; --paper: #fff;
+  --line: #ececec; --gold: #18181b; --gold-deep: #18181b;
+  --rule: #a1a1aa; --edge: #d4d4d8; --panel: #f4f4f5; --red: #d70015; --ok: #15803d; --radius: 10px;
+  --sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --kserif: var(--sans);
+  background: #fff; line-height: 1.6; letter-spacing: -0.01em;
+}
+
+/* 머리 — 로고는 왼쪽 작게 (내 예약 확인과 같다) · 돌아가기는 흰 알약 */
+body.sv3 .sv-header { max-width: 560px; margin: 0 auto; padding: 18px 20px 0; text-align: left; display: flex; align-items: center; gap: 12px; }
+body.sv3 .sv-logo { height: 20px; margin: 0; opacity: .85; order: -1; }
+body.sv3 .sv-back { position: static; margin: 0 0 0 auto; display: inline-block; font-size: .82rem; font-weight: 600; color: var(--ink); background: #fff; border: 1px solid var(--edge); border-radius: 999px; padding: 6px 14px; }
+body.sv3 .sv-back:active { background: var(--panel); }
+body.sv3 .sv-wrap { max-width: 560px; padding: 0 20px 24px; }
+
+/* 겉 상자를 벗긴다 — 바탕 위에 바로 */
+body.sv3 .sv-card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+body.sv3 .sv-msg { padding: 64px 8px; }
+body.sv3 .sv-msg h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.02em; }
+body.sv3 .sv-msg p { word-break: keep-all; }
+
+/* 머리말 — 왼쪽 큰 제목 (영문 작은 글은 뺀다) */
+body.sv3 .sv-intro { text-align: left; border-bottom: 0; padding: 22px 0; margin: 0; }
+body.sv3 .sv-eyebrow { display: none; }
+body.sv3 .sv-title { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.3; margin: 0 0 6px; }
+body.sv3 .sv-greet { font-size: .95rem; word-break: keep-all; }
+body.sv3 .sv-note { color: var(--ink); background: var(--panel); border: 0; border-radius: 12px; padding: 12px 14px; word-break: keep-all; }
+
+/* 칸 — 위쪽 진한 가는 선 하나 */
+body.sv3 .sv-sec, body.sv3 .sv-sec:last-of-type { padding: 26px 0; border-bottom: 0; border-top: 1px solid var(--rule); }
+body.sv3 .sv-h { font-size: 1.08rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px; }
+body.sv3 .sv-sub, body.sv3 .sv-desc, body.sv3 .sv-hint, body.sv3 .sv-notice-p { word-break: keep-all; }
+body.sv3 .sv-bullets li { word-break: keep-all; }
+body.sv3 .sv-bullets li::before { content: '·'; left: 3px; font-weight: 700; }
+body.sv3 .sv-info { background: var(--panel); border: 0; border-radius: 12px; }
+body.sv3 .sv-explain p { word-break: keep-all; }
+
+/* 촬영 안내사항 — 회색 칸 하나 (꼭 읽고 체크하는 자리) */
+body.sv3 .sv-confirm { background: var(--panel); border: 0; border-radius: 14px; padding: 20px 18px; margin: 0 0 6px; }
+body.sv3 .sv-confirm.flash { animation: sv3flash .8s ease; }
+@keyframes sv3flash { 0%, 100% { background: #f4f4f5; } 40% { background: #fde2e2; } }
+body.sv3 .sv-notice li { padding-left: 14px; word-break: keep-all; }
+body.sv3 .sv-notice li::before { content: '·'; left: 3px; top: 0; font-size: 1em; font-weight: 700; color: var(--ink-soft); }
+/* 「요청사항은 모두 설문으로」 — 흰 칸 + 왼쪽 빨간 세로줄 (놓치면 촬영이 어긋나는 말) */
+body.sv3 .sv-warn { position: relative; background: #fff; border: 0; border-radius: 10px; padding: 12px 14px 12px 17px; word-break: keep-all; }
+body.sv3 .sv-warn::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--red); }
+body.sv3 .sv-warn b { color: var(--ink); }
+body.sv3 .sv-confirm .sv-check { border-top: 1px solid #e4e4e7; }
+
+/* 입력 칸 · 체크 · 알약 */
+body.sv3 .sv-field input, body.sv3 textarea { border: 1px solid var(--edge); border-radius: 10px; background: #fff; }
+body.sv3 .sv-field input:focus, body.sv3 textarea:focus { border-color: var(--ink); }
+body.sv3 .sv-check input { accent-color: var(--ink); }
+body.sv3 .sv-check.req em { color: var(--red); }
+body.sv3 .sv-pill span { border-color: var(--edge); border-radius: 999px; color: var(--ink); word-break: keep-all; }
+body.sv3 .sv-pill:hover span { border-color: var(--ink); }
+/* 고른 알약 — 위 글자색(검정)이 옛 「고른 것」 규칙과 셈이 같아 뒤에서 이기므로 여기서 다시 흰 글자로 */
+body.sv3 .sv-pill input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* 레퍼런스 사진 */
+body.sv3 .sv-drop { border: 1.5px dashed var(--edge); border-radius: 12px; }
+body.sv3 .sv-drop.drag { border-color: var(--ink); background: var(--panel); }
+body.sv3 .sv-ref { border: 0; border-radius: 10px; }
+
+/* 제출 — 검은 알약 하나 (폰에서 손가락이 닿기 쉽게 넓게) */
+body.sv3 .sv-submit { padding-top: 26px; border-top: 1px solid var(--rule); }
+body.sv3 .sv-btn { width: 100%; max-width: 360px; border-radius: 999px; padding: 15px 24px; font-weight: 600; letter-spacing: 0; }
+body.sv3 .sv-btn:hover { background: #000; border-color: #000; }
+body.sv3 .sv-btn.ghost { background: #fff; color: var(--ink); border-color: var(--edge); }
+body.sv3 .sv-btn.ghost:hover { background: var(--panel); color: var(--ink); }
+body.sv3 .sv-status.error { color: var(--red); }
+body.sv3 .sv-footer { max-width: 560px; margin: 0 auto; padding: 8px 20px 40px; text-align: left; font-size: .72rem; letter-spacing: .12em; }
