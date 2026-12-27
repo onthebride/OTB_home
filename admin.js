@@ -4096,6 +4096,9 @@ function pathLabel(p) {
   if (p.startsWith('/gallery/')) { let v = p.slice(9); try { v = decodeURIComponent(v); } catch (_) {} return '예식장 사진 · ' + v; }
   // 이벤트 페이지 (2026-12-14 부터)
   if (p === '/event') return '이벤트 페이지';
+  // 자주 묻는 질문 (2026-12-28 부터). 그 안의 카톡 누름은 '/faq#kakao-chat' 로 온다
+  if (p === '/faq') return '자주 묻는 질문';
+  if (p.startsWith('/faq#')) { const k = p.slice(5); return '자주 묻는 질문 · ' + (HOME_SECTIONS[k] || k); }
   if (p === '/blog') return '블로그 목록';
   if (p.startsWith('/blog/posts/')) return '블로그 글 · ' + p.replace('/blog/posts/', '');
   if (p === '/rules') return '규정 안내';

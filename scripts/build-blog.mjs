@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FAQ, FAQ_UPDATED } from './faq-data.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -225,7 +226,7 @@ function siteFooter() {
     <div class="blog-footer-inner">
       <p class="bf-brand">${esc(SITE.brand)} · ${esc(SITE.brandEn)}</p>
       <p class="bf-links">
-        <a href="/">홈</a> · <a href="/blog">블로그</a> · <a href="/reviews">후기</a> · <a href="/price">가격</a> ·
+        <a href="/">홈</a> · <a href="/blog">블로그</a> · <a href="/reviews">후기</a> · <a href="/price">가격</a> · <a href="/faq">자주 묻는 질문</a> ·
         <a href="/booking">예약</a> · <a href="${SITE.instagram}" target="_blank" rel="noopener">인스타그램</a>
       </p>
       <p class="bf-copy">© 2014 ${esc(SITE.brandEn)}. All rights reserved.</p>
@@ -489,6 +490,43 @@ ${siteFooter()}
 </html>`;
 }
 
+// ---- 자주 묻는 질문 (/faq) -------------------------------------
+// 원고는 scripts/faq-data.mjs 하나. 화면 · 검색용 정보 · llms.txt 가 같은 글에서 나온다 (2026-12-28).
+const isLinkOnly = (s) => /^\[[^\]]+\]\([^)]+\)$/.test(s);
+// 링크만 있는 문단(「가격 전체 보기」)은 답이 아니라 길 안내라 검색용 정보에서는 뺀다
+const faqPlain = (item) => item.a.filter((s) => !isLinkOnly(s)).map(stripMd).join(' ');
+const faqAbsLinks = (s) => s.replace(/\]\(\//g, `](${SITE.origin}/`);
+function renderFaq(html) {
+  const jsonld = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    '@id': `${SITE.origin}/faq#faq`,
+    url: `${SITE.origin}/faq`,
+    name: '본식스냅 자주 묻는 질문',
+    inLanguage: 'ko-KR',
+    dateModified: FAQ_UPDATED,
+    publisher: { '@id': `${SITE.origin}/#business` },
+    mainEntity: FAQ.flatMap((g) => g.items).map((it) => ({
+      '@type': 'Question', name: it.q, url: `${SITE.origin}/faq#q-${it.id}`,
+      acceptedAnswer: { '@type': 'Answer', text: faqPlain(it) },
+    })),
+  };
+  const nav = `      <nav class="faq-nav" aria-label="질문 묶음">${FAQ.map((g) => `<a href="#g-${g.id}">${esc(g.title)}</a>`).join('')}</nav>`;
+  const groups = FAQ.map((g) => `      <h2 class="faq-group" id="g-${g.id}">${esc(g.title)}</h2>
+${g.items.map((it) => `      <details class="fq" id="q-${it.id}">
+        <summary><h3>${esc(it.q)}</h3><i aria-hidden="true"></i></summary>
+        <div class="fq-a">${it.a.map((s) => `<p>${inline(s)}</p>`).join('')}</div>
+      </details>`).join('\n')}`).join('\n');
+  const asof = `      <p class="faq-asof">${fmtDateK(FAQ_UPDATED).replace(/ \(.*$/, '')} 기준</p>`;
+  const put = (src, name, body) => {
+    const a = `<!-- faq:${name} -->`, z = `<!-- /faq:${name} -->`;
+    const i = src.indexOf(a), j = src.indexOf(z);
+    if (i < 0 || j < i) throw new Error(`faq.html 에 ${a} 표시가 없습니다`);
+    return src.slice(0, i + a.length) + '\n' + body + '\n' + ' '.repeat(name === 'ld' ? 2 : 6) + src.slice(j);
+  };
+  return put(put(html, 'ld', `  <script type="application/ld+json">${ld(jsonld)}</script>`), 'body', [nav, groups, asof].join('\n'));
+}
+
 // ---- llms.txt (AI에게 사이트 안내) -----------------------------
 // https://llmstxt.org 제안 표준. 핵심 페이지 지도를 사람/LLM이 읽기 쉽게 정리.
 function renderLlms(posts) {
@@ -506,9 +544,15 @@ ${SITE.brand}는 결혼식 본식 사진을 촬영하는 본식스냅 스튜디�
 - [본식스냅 가격](${SITE.origin}/price): 상품 가격·옵션·추가 비용 안내
 - [본식스냅 갤러리](${SITE.origin}/gallery): 예식장별 본식스냅 사진 — 예식장마다 따로 보는 페이지는 ${SITE.origin}/gallery/<예식장 이름> (목록: [예식장 페이지 지도](${SITE.origin}/sitemap-gallery.xml))
 - [본식스냅 이벤트](${SITE.origin}/event): 짝궁·후기 이벤트 — 이벤트마다 10,000원 할인 또는 앨범 1권 추가
+- [자주 묻는 질문](${SITE.origin}/faq): 부가세·추가 비용·앨범 사양·보정 기간·작가 지정·원본 보관 기간
 - [${SITE.blogName}](${SITE.origin}/blog): ${SITE.tagline}
 - [예약 신청](${SITE.origin}/booking): 본식스냅 예약 신청
 - [카카오톡 상담](${SITE.kakao}): 예약 가능 여부·상담
+
+## 자주 묻는 질문
+아래 답은 ${FAQ_UPDATED} 기준이며 최신 내용은 ${SITE.origin}/faq 에 있습니다.
+
+${FAQ.map((g) => `### ${g.title}\n${g.items.map((it) => `- **${it.q}** ${it.a.map(faqAbsLinks).join(' ')}`).join('\n')}`).join('\n\n')}
 
 ## 블로그 글
 ${postLines}
@@ -586,6 +630,8 @@ function build() {
     { loc: SITE.origin + '/gallery', pri: '0.8', lastmod: '2026-12-14' },
     // 이벤트 제 페이지 (2026-12-14). ⚠ 이벤트 내용을 바꾸면 lastmod 도 그날로
     { loc: SITE.origin + '/event', pri: '0.6', lastmod: '2026-12-14' },
+    // 자주 묻는 질문 (2026-12-28). 고친 날은 원고(faq-data.mjs)에 적는다
+    { loc: SITE.origin + '/faq', pri: '0.8', lastmod: FAQ_UPDATED },
     { loc: SITE.origin + '/blog', pri: '0.8', lastmod: posts[0] && (posts[0].updated || posts[0].date) },
     ...posts.map((p) => ({ loc: `${SITE.origin}/blog/posts/${p.slug}`, pri: '0.7', lastmod: p.updated || p.date })),
   ];
@@ -622,6 +668,11 @@ ${posts.map((p) => `  <item>
 `;
   fs.writeFileSync(path.join(ROOT, 'blog', 'rss.xml'), rss);
   console.log('  ✓ blog/rss.xml');
+
+  // faq.html — 표시(faq:ld · faq:body) 사이만 새로 쓴다
+  const faqFile = path.join(ROOT, 'faq.html');
+  fs.writeFileSync(faqFile, renderFaq(fs.readFileSync(faqFile, 'utf8')));
+  console.log('  ✓ faq.html');
 
   // robots.txt
   const aiBots = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'ClaudeBot', 'Claude-Web', 'anthropic-ai', 'Applebot-Extended', 'CCBot', 'Amazonbot', 'Bytespider', 'Meta-ExternalAgent'];

@@ -421,6 +421,28 @@ html.no-pull, html.no-pull body { overscroll-behavior: none; }
 .faq-item li::before { content: "·"; position: absolute; left: 4px; color: var(--gold); font-weight: 700; }
 .faq-item b { color: var(--ink); font-weight: 600; }
 .faq-item a { color: var(--gold-deep); text-decoration: underline; text-underline-offset: 3px; }
+.faq-more { text-align: center; margin-top: 24px; font-size: .94rem; }
+.faq-more a { color: var(--gold-deep); text-decoration: underline; text-underline-offset: 3px; }
+/* 자주 묻는 질문 (/faq, 2026-12-28) — 질문만 줄지어 보이고 누르면 답이 펴진다. 화살표는 누르면 벌어질 일(접힘 ∨ · 펴짐 ∧) */
+.section.faq-page { padding-top: clamp(124px, 16vw, 164px); }
+.faq-page .section-head { margin-bottom: 34px; }
+.faq-wrap { max-width: 760px; }
+.faq-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.faq-nav a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: .86rem; color: var(--ink-soft); white-space: nowrap; }
+.faq-nav a:hover { border-color: var(--gold); color: var(--gold-deep); }
+.faq-group { margin: 48px 0 12px; font-family: var(--kserif); font-size: 1.2rem; font-weight: 600; color: var(--gold-deep); }
+.fq { border-top: 1px solid var(--line); }
+.fq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 4px; cursor: pointer; list-style: none; }
+.fq summary::-webkit-details-marker { display: none; }
+.fq summary h3 { font-size: 1rem; font-weight: 500; line-height: 1.6; color: var(--ink); word-break: keep-all; text-wrap: balance; }
+.fq summary i { flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 1.5px solid var(--ink-soft); border-bottom: 1.5px solid var(--ink-soft); transform: translateY(-2px) rotate(45deg); }
+.fq[open] summary i { transform: translateY(2px) rotate(-135deg); }
+.fq-a { padding: 0 28px 22px 4px; }
+.fq-a p { color: var(--ink-soft); font-size: .94rem; line-height: 1.8; word-break: keep-all; }
+.fq-a p + p { margin-top: 8px; }
+.fq-a strong { color: var(--ink); font-weight: 600; }
+.fq-a a { color: var(--gold-deep); text-decoration: underline; text-underline-offset: 3px; }
+.faq-asof { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); font-size: .84rem; color: var(--ink-soft); }
 .price-cta { margin-top: 46px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
 /* 홈 맛보기 — 카드 한 장. 내려오다 지나가는 분께 「얼마인지」만 보여주고 /price 로 넘긴다 */
 .peek-wrap { max-width: 460px; margin: 0 auto; }
