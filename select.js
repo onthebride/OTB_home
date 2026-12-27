@@ -127,7 +127,7 @@
     if (info.state === 'wait') { msg('원본 사진이 준비되면 여기서 바로 고르실 수 있어요.'); return; }
     if (info.state === 'nofolder') { msg('이 예약은 웹 셀렉이 아직 준비되어 있지 않아요.<br>채팅으로 말씀해 주시면 바로 열어 드릴게요.'); return; }
     if (info.state === 'closed') {
-      msg(`셀렉 기한(<b>${ymdDot(info.deadline)}</b>)이 지났어요.<br>기한이 지난 뒤에는 <b>${esc(info.fee)}만원</b> 입금이 확인되면 접수할 수 있어요.<br>받아 두신 JPG 로 고르신 뒤 채팅으로 말씀해 주세요.`);
+      msg(`셀렉 기한(<b>${ymdDot(info.deadline)}</b>)이 지났어요.<br>기한이 지난 뒤에는 <b>${esc(info.fee)}만원</b> 입금이 확인되면 접수할 수 있어요.<br>받아 두신 JPG 로 고르신 뒤 채팅으로 말씀해 주세요.${info.new_rule ? '<br><b>원본 링크를 보내 드린 날부터 7개월이 지나면 모든 데이터가 삭제돼요.</b>' : ''}`);
       return;
     }
     if (info.rt && info.rt.status === 'deleted') { msg('작업이 모두 끝나 원본·보정본이 삭제됐어요.<br>함께해 주셔서 감사합니다.'); return; }
@@ -784,6 +784,7 @@
       + row('보정 기간', '접수일부터 약 130일 · 세부 요청은 보정본을 보고 사진마다 말씀해 주세요')
       + row('계좌', esc(BANK))
       + '</ul>'
+      + (info.new_rule && info.deadline && info.state !== 'done' ? '<p class="sl-guide-warn">원본 링크를 보내 드린 날부터 <b>셀렉 접수 없이 7개월이 지나면 모든 데이터가 삭제돼요.</b></p>' : '')
       + '<p class="sl-guide-warn"><b>최종 승인 2주 뒤 원본·보정본이 삭제돼요.</b> 그 전에 꼭 받아 두세요. 삭제된 뒤에는 다시 받을 수 없어요.</p>'
       + guideMore(unit);
   }
