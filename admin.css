@@ -2565,6 +2565,13 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-select .rt-pg-n small { font-weight: 400; color: var(--ink-soft); }
 #tab-select .rt-pager .btn-sm[disabled] { opacity: .35; }
 #tab-select .rtr-alb .rt-info { margin: 0 4px 0 0; }
+/* 예약 없는 신부님 번호 (대표 4330) — 글자칸 16px (아이폰이 누를 때 화면을 키우지 않게) · 360px 에서도 「저장」 까지 한 줄 */
+#tab-select .rtr-tel { align-items: center; }
+#tab-select .rtr-tel .rt-info { margin: 0 4px 0 0; }
+#tab-select .rtr-tel .rt-info b { color: var(--ink); font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#tab-select .rtr-tel input { flex: 1 1 130px; min-width: 0; max-width: 200px; border: 1px solid var(--edge); border-radius: 10px; padding: 9px 12px; font-size: 16px; background: #fff; color: var(--ink); outline: none; font-variant-numeric: tabular-nums; }
+#tab-select .rtr-tel input:focus { border-color: var(--ink); }
+#tab-select [data-rt-send] { white-space: normal; max-width: 100%; }
 /* 보정 작업 찾기 (대표 12/24 4157) — 알약 글자칸 · 16px (아이폰이 글자칸을 누를 때 화면을 키우지 않게) · 찾은 줄 수는 오른쪽 */
 #tab-select .rt-find { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; }
 #tab-select .rt-find input { flex: 1 1 auto; min-width: 0; max-width: 360px; border: 1px solid var(--edge); border-radius: 999px; padding: 10px 16px; font-size: 1rem; background: #fff; color: var(--ink); outline: none; }

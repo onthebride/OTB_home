@@ -89,6 +89,7 @@ async function load() {
   if (isDemo) { info = DEMO_INFO; render(); show(portalMain); return; }
   if (!sb || !bookingId || !uuidRe.test(bookingId)) { show(errCard); return; }
   const { data, error } = await sb.rpc('portal_booking_info', { p_booking_id: bookingId });
+  if (!error && !data && await rawKeyToRetouch()) return;
   if (error || !data) { show(errCard); return; }
   info = data;
   render();
@@ -238,6 +239,17 @@ async function pickToRetouch() {
       p.innerHTML = '지금 <b>보정 작업 중</b>이에요. 끝나면 알려 드릴게요.';
     }
   } catch { /* 그대로 둔다 */ }
+}
+
+/* 예약이 우리 쪽에 없는 예전 신부님 (2026-12-27 대표 4330 «예약이 없으면 번호를 입력하면 알림톡 가게») —
+   알림톡 단추 주소는 /portal?b=… 하나뿐이라 그 자리에 보정본 열쇠가 온다. 예약이 아니고 열쇠가 맞으면 보정본 화면으로 넘긴다 */
+async function rawKeyToRetouch() {
+  try {
+    const { data } = await sb.rpc('raw_rt_info', { p_token: bookingId });
+    if (!data || !data.raw) return false;
+    location.replace('retouch?r=' + encodeURIComponent(bookingId));
+    return true;
+  } catch { return false; }
 }
 
 /* 예전 방식(메일 셀렉 → RAW 찾기) 신부님 — 보정본이 오면 「보정본 확인하기」 (2026-12-23 대표 4083, DB 20261223d portal_raw_rt).

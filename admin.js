@@ -2043,7 +2043,7 @@ function copySurveyShare(id) {
      줄에 적히는 이름은 늘 계약자라 「작가」를 안 붙이면 손님에게 간 줄로 읽힌다.
    ⚠ 이름은 대표가 보시는 말로 적는다 — 서버(private.atk_name)와 글자가 조금 다르다.
      C·D·E 가 서버에선 「잔금안내·최종안내·링크안내」다. 뜻은 같고, 화면 쪽이 더 자세하다 */
-const ATK_FAIL_NAME = { A: '계약안내', B: '한달전', C: '일주일전·잔금', D: '전날', E: '촬영본 안내', F: '입금확인', G: '촬영 설문',
+const ATK_FAIL_NAME = { A: '계약안내', B: '한달전', C: '일주일전·잔금', D: '전날', E: '촬영본 안내', F: '입금확인', G: '촬영 설문', H: '보정완료', I: '수정완료',
   S: '작가 스케줄확인', T: '작가 설문안내' };
 // 모르는 글자여도 「알림톡 X」로 읽히게 한다 — 글자 하나만 덩그러니 있으면 무엇인지 알 수가 없다
 const atkName = (t) => ATK_FAIL_NAME[t] || ('알림톡 ' + (t || '?'));
@@ -4881,7 +4881,7 @@ function renderHomeRt() {
     // 고치는 중이면 오른쪽에 「고치는 중」 이 서므로 딱지는 안 단다
     const badges = (x.fast ? '<i class="rtw-b fast">빠른 작업</i>' : '')
       // 예약 없는 RAW 찾기 셀렉 — 알림톡이 못 가서 대표가 링크를 직접 (대표 4048)
-      + (x.raw && !x.booking_id ? '<i class="rtw-b manual">직접 링크</i>' : '')
+      + (x.raw && !x.booking_id && !x.phone ? '<i class="rtw-b manual">직접 링크</i>' : '')
       + (x.demo ? '<i class="rtw-b">시험</i>' : '');
     // 접수 날 — 고쳐서 다시 접수했으면 「다시 접수」, 고치는 중이면 처음 접수한 날
     // RAW 찾기로 올린 날 (대표 4036 «올라간 날짜 기준») · 기록이 없어 앞 번호로 친 날이면 「쯤」 (대표 4068)
@@ -4935,6 +4935,8 @@ function rtRawRows(res) {
       // 보정본 보내기 · 수정 요청 · 최종 승인 (대표 4083, DB 20261223d) — key = 신부 열쇠(rt_key). 보정본 올리기·세기·보내기는 웹 셀렉 손잡이에 key 를 넘긴다
       key: r.key || null, sent_n: r.sent_n || 0, sent_at: r.sent_at || null, approved_at: r.approved_at || null,
       files_n: r.files_n || 0, rounds_open: r.rounds_open || 0, ship: r.ship || null,
+      // 예약 없는 분 번호 (대표 4330) — 있으면 알림톡이 간다 · talk = 그 번호로 나간 마지막 알림톡 {at,status,tpl} · talk_due = 보내면 이번에 보정완료가 가는지
+      phone: r.phone || null, talk: r.talk || null, talk_due: !!r.talk_due,
       // 앨범 있음·없음 (대표 4099) — album 은 대표가 고른 것(null = 안 고름), album_auto 는 예약의 앨범 권수(예약 없으면 null)
       album: r.album == null ? null : !!r.album, album_auto: r.album_auto == null ? null : Number(r.album_auto),
       done: r.status === 'done' || r.status === 'approved', end_at: r.approved_at || r.done_at, fast: false };
@@ -5113,7 +5115,7 @@ function rtHay(x) {
   const days = m ? [m[1] + '.' + m[2] + '.' + m[3], m[1].slice(2) + '.' + m[2] + '.' + m[3], m[2] + '.' + m[3], (+m[2]) + '.' + (+m[3]),
     m[1] + m[2] + m[3], m[1].slice(2) + m[2] + m[3], m[2] + m[3], (+m[2]) + '월' + (+m[3]) + '일'] : [];
   return [x.name, x.folder ? String(x.folder).split('/').pop() : '', x.no, x.yy && x.no ? x.yy + '-' + x.no : '',
-    x.raw ? 'raw' : '', x.raw && !x.booking_id ? '직접 링크' : '', x.fast ? '빠른 작업' : ''].concat(days).filter(Boolean).join(' ').toLowerCase();
+    x.raw ? 'raw' : '', x.raw && !x.booking_id && !x.phone ? '직접 링크' : '', x.phone, x.fast ? '빠른 작업' : ''].concat(days).filter(Boolean).join(' ').toLowerCase();
 }
 function rtHit(x, q) {
   const hay = rtHay(x);
@@ -5235,7 +5237,7 @@ function rtRawRow(x, no) {
     + (no ? '<span class="rt-no">' + no + '</span>' : '')
     // 딱지에 드롭박스 폴더 앞 번호 — 목록 차례 번호와 갈려 보이게 (대표 4069 «149번 ○○○도» — 드롭박스 번호로 찾으신다)
     + '<span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span><i class="rt-b">RAW' + (x.no ? ' ' + (x.yy ? esc(x.yy) + '-' : '') + esc(x.no) : ' 찾기') + '</i>'
-    + (x.booking_id ? '' : '<i class="rt-b manual">직접 링크</i>') + '</span>'
+    + (x.booking_id || x.phone ? '' : '<i class="rt-b manual">직접 링크</i>') + '</span>'
     + '<span class="rt-st rt-st-' + esc(x.status === 'done' ? 'approved' : x.status) + '">' + esc(x.status === 'done' ? '작업 끝' : (RT_ST[x.status] || x.status)) + '</span>'
     + '</summary>';
   if (!open) return '<details class="rt-row rt-raw" data-rt="' + esc(x.id) + '">' + sum + '</details>';
@@ -5253,7 +5255,7 @@ function rtRawRow(x, no) {
       + (x.rounds_open > 0 ? ' · <b class="rt-red">열린 수정 요청 ' + x.rounds_open + '</b>' : '') + '</p>' : '')
     + (x.approved_at ? '<p class="rt-info">✓ 최종 승인 ' + esc(fmtDateTime(x.approved_at)) + ' · 예전 신부님이라 삭제 알림은 없어요</p>' : '')
     + (x.ship ? '<p class="rt-memo">앨범 받는 곳 · ' + esc(x.ship.name) + ' · ' + esc(x.ship.phone) + '<br />' + esc(x.ship.addr) + '</p>' : '')
-    + (x.booking_id ? '' : '<p class="rt-info"><b>예약이 없는 신부님</b>이라 알림톡이 못 가요 — 보정본을 보낸 뒤 「신부 링크 복사」로 직접 보내 주세요</p>')
+    + rtRawPhoneHtml(x)
     + rtRawAlbumHtml(x)
     + '<div class="rt-btns">'
     + '<button type="button" class="btn-sm btn-primary-sm" data-rtr-dl="' + esc(x.id) + '">셀렉 파일 받기</button>'
@@ -5278,6 +5280,29 @@ function rtRawRow(x, no) {
       : '')
     + '</div>';
   return '<details class="rt-row rt-raw" open data-rt="' + esc(x.id) + '">' + sum + body + '</details>';
+}
+/* 예약 없는 신부님 번호 (대표 4330 «예약이 없으면 번호를 입력하면 알림톡 가게») — DB 20261227d
+   적어 두면 「신부에게 보내기」 때 보정완료 · 「수정 완료」 때 수정완료 알림톡이 간다. 안 적으면 예전처럼 링크를 직접.
+   번호가 틀리면 모르는 분께 사진이 가므로 저장한 번호를 크게 보이고, 보내기 단추에서도 한 번 더 보여 준다 (rtSend) */
+const telDash = (p) => String(p || '').replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+const rtTelEdit = new Set();   // 「바꾸기」 를 누른 줄
+function rtRawPhoneHtml(x) {
+  if (x.booking_id || !x.key) return '';
+  const end = x.status === 'approved' || x.status === 'done';
+  if (x.phone && !rtTelEdit.has(x.id)) {
+    const tk = x.talk, bad = tk && (tk.status === 'failed' || tk.status === 'gaveup');
+    const note = bad ? '<span class="rt-red">⚠ 알림톡이 못 갔어요 — 번호를 확인해 주세요</span>'
+      : tk ? '<span>' + (tk.tpl === 'I' ? '수정완료' : '보정완료') + ' 알림톡 보냄 · ' + esc(fmtDateTime(tk.at)) + '</span>'
+      : x.sent_n > 0 && x.talk_due && !end ? '<span class="rt-red">아직 안 갔어요 — 「보정본 다시 보내기」 를 누르면 가요</span>' : '';
+    return '<div class="rt-btns rtr-tel"><span class="rt-info">알림톡 받는 번호 <b>' + esc(telDash(x.phone)) + '</b></span>'
+      + (end ? '' : '<button type="button" class="btn-sm" data-rtr-teledit="' + esc(x.id) + '">바꾸기</button>') + '</div>'
+      + (note ? '<p class="rt-info">' + note + '</p>' : '');
+  }
+  if (end) return '';
+  return '<div class="rt-btns rtr-tel"><label class="rt-info" for="tel-' + esc(x.id) + '">신부님 번호</label>'
+    + '<input type="tel" inputmode="tel" autocomplete="off" id="tel-' + esc(x.id) + '" placeholder="010-0000-0000" maxlength="20" value="' + esc(telDash(x.phone)) + '" data-rtr-tel="' + esc(x.id) + '" />'
+    + '<button type="button" class="btn-sm btn-primary-sm" data-rtr-telsave="' + esc(x.id) + '">저장</button></div>'
+    + '<p class="rt-info">' + (x.phone ? '비우고 저장하면 번호를 지워요' : '<b>예약이 없는 신부님</b>이에요. 번호를 저장하면 알림톡이 가고, 안 적으면 「신부 링크 복사」로 직접 보내 주세요') + '</p>';
 }
 /* 앨범 있음 · 없음 (대표 4099 «당분간 보정파일 올릴때 앨범이 있는지 없는지를 내가 적을께 / 앨범이 있으면 주소 나오게 해주고 아니면 빼주고»)
    있음 → 신부님 최종 승인 때 받는 분·연락처·주소 필수 · 없음 → 그 칸이 안 나온다. 안 골랐고 예약으로도 모르면 「신부에게 보내기」 가 막힌다(album_unset).
@@ -5379,6 +5404,22 @@ function rtBind(el) {
       : st === 'working' ? '작업 중으로 바꿨어요' : st === 'done' ? '작업 끝 — 「끝난 작업」 으로 옮겼어요' : '기다림으로 돌렸어요');
     rtLoad();
   }));
+  // 예약 없는 신부님 번호 (대표 4330) — 저장만으로는 아무것도 안 나간다
+  el.querySelectorAll('[data-rtr-teledit]').forEach((b) => b.addEventListener('click', () => { rtTelEdit.add(b.dataset.rtrTeledit); rtLoad(true); }));
+  const telSave = async (id) => {
+    const inp = el.querySelector('[data-rtr-tel="' + id + '"]'), b = el.querySelector('[data-rtr-telsave="' + id + '"]');
+    if (!inp || !b || b.disabled) return;
+    const v = inp.value.replace(/[^0-9]/g, '').replace(/^8210/, '010');
+    if (v && !/^(010\d{8}|01[16789]\d{7,8})$/.test(v)) { toast('휴대폰 번호를 확인해 주세요'); inp.focus(); return; }
+    b.disabled = true;
+    const r = await sb.rpc('admin_retouch_raw_phone', { p_id: rtRawFolder.get(id), p_phone: v });
+    if (r.error) { b.disabled = false; toast('번호를 저장하지 못했어요: ' + r.error.message); return; }
+    rtTelEdit.delete(id);
+    toast(v ? telDash(v) + ' 저장했어요 — 보정본을 보낼 때 알림톡이 가요' : '번호를 지웠어요 — 링크를 직접 보내 주세요');
+    rtLoad();
+  };
+  el.querySelectorAll('[data-rtr-telsave]').forEach((b) => b.addEventListener('click', () => telSave(b.dataset.rtrTelsave)));
+  el.querySelectorAll('[data-rtr-tel]').forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); telSave(i.dataset.rtrTel); } }));
   // 앨범 있음 · 없음 (대표 4099)
   el.querySelectorAll('[data-rtr-alb]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
@@ -5456,6 +5497,9 @@ function rtCopyLink(id) {
 // 📨 신부에게 보내기 — 두 번 눌러야 (몇 장인지 보고)
 async function rtSend(b) {
   const id = b.dataset.rtSend;
+  // 번호를 적기만 하고 저장을 안 눌렀으면 — 그대로 보내면 알림톡이 안 간다 (대표 4330)
+  const typed = b.closest('.rt-row') && b.closest('.rt-row').querySelector('[data-rtr-tel]');
+  if (typed && typed.value.trim() !== typed.defaultValue.trim()) { toast('신부님 번호 「저장」 을 먼저 눌러 주세요'); typed.focus(); return; }
   if (b.dataset.sure !== '1') {
     b.disabled = true;
     const old = b.textContent;
@@ -5466,7 +5510,10 @@ async function rtSend(b) {
     if (!names.length) { toast('보정본 폴더에 사진이 없어요. 먼저 올려 주세요'); b.textContent = old; return; }
     b.dataset.sure = '1';
     b.dataset.names = JSON.stringify(names);
-    b.textContent = names.length + '장 보내요 — 한 번 더 누르세요';
+    // 적어 둔 번호로 이번에 알림톡이 가면 그 번호를 한 번 더 보여 준다 (대표 4330 — 틀린 번호면 모르는 분께 사진이 간다)
+    const row = rtRowsNow.find((x) => x.raw && x.key === id && x.phone && x.talk_due);
+    const tel = row ? telDash(row.phone) : '';
+    b.textContent = tel ? names.length + '장 · 알림톡 ' + tel + ' — 한 번 더' : names.length + '장 보내요 — 한 번 더 누르세요';   // 360px 에 한 줄로 들어가게 짧게
     return;
   }
   b.disabled = true;
