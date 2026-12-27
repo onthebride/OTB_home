@@ -2558,14 +2558,15 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-select .rt-b.warn { background: #fdecec; color: var(--red); }
 /* 직접 링크 (대표 4048) — 예약 없는 RAW 찾기 셀렉. 칠하지 않고 검은 테두리 (빠른 작업 검은 알약과 갈림) */
 #tab-select .rt-b.manual { background: none; border: 1px solid var(--ink); color: var(--ink); padding: 1px 7px; }
-/* 앨범 있음·없음 (대표 4099) — 고른 쪽이 검은 알약 */
+/* 앨범 없음·몇 권 (대표 4099 · 4383) — 고른 쪽이 검은 알약. 이름·안내는 윗줄, 알약은 아랫줄 (360px 에서도 「없음 ~ 더」 한 줄) */
 #tab-select .rtr-alb { align-items: center; }
 /* 쪽 넘기기 (대표 4110 · 4179 15줄씩) — 칸 아래 가운데. 「‹ 이전 · 1 / 11 · 다음 › · 끝 »」 (360px 에서도 한 줄) */
 #tab-select .rt-pager { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px 0 6px; }
 #tab-select .rt-pg-n { font-size: .9rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #tab-select .rt-pg-n small { font-weight: 400; color: var(--ink-soft); }
 #tab-select .rt-pager .btn-sm[disabled] { opacity: .35; }
-#tab-select .rtr-alb .rt-info { margin: 0 4px 0 0; }
+#tab-select .rtr-alb .rt-info { flex: 0 0 100%; margin: 0; }
+#tab-select .rtr-alb .btn-sm { padding-left: 11px; padding-right: 11px; }
 /* 예약 없는 신부님 번호 (대표 4330) — 글자칸 16px (아이폰이 누를 때 화면을 키우지 않게) · 360px 에서도 「저장」 까지 한 줄 */
 #tab-select .rtr-tel { align-items: center; }
 #tab-select .rtr-tel .rt-info { margin: 0 4px 0 0; }

@@ -4941,7 +4941,8 @@ function rtRawRows(res) {
       // 예약 없는 분 번호 (대표 4330) — 있으면 알림톡이 간다 · talk = 그 번호로 나간 마지막 알림톡 {at,status,tpl} · talk_due = 보내면 이번에 보정완료가 가는지
       phone: r.phone || null, talk: r.talk || null, talk_due: !!r.talk_due,
       // 앨범 있음·없음 (대표 4099) — album 은 대표가 고른 것(null = 안 고름), album_auto 는 예약의 앨범 권수(예약 없으면 null)
-      album: r.album == null ? null : !!r.album, album_auto: r.album_auto == null ? null : Number(r.album_auto),
+      // album_n = 대표가 적은 권수 (대표 4383, 없으면 null)
+      album: r.album == null ? null : !!r.album, album_n: r.album_n == null ? null : Number(r.album_n), album_auto: r.album_auto == null ? null : Number(r.album_auto),
       done: r.status === 'done' || r.status === 'approved', end_at: r.approved_at || r.done_at, fast: false };
   });
 }
@@ -5180,7 +5181,8 @@ function rtRow(x, no) {
   const copyNote = x.copy_status === 'done' ? '' : (copyBad ? '⚠ 복사 안 됨' : (x.copy_status === 'running' || x.copy_status === 'queued' ? '폴더로 복사하는 중' : ''));
   const badges = (x.demo ? '<i class="rt-b demo">시험</i>' : '')
     + (x.fast ? '<i class="rt-b fast">빠른 작업' + (x.fast_paid_at ? ' · 입금됨' : ' · 입금 전') + '</i>' : '')
-    + (x.albums_add > 0 ? '<i class="rt-b">앨범 +' + x.albums_add + '</i>' : '')
+    // 앨범 몇 권 (대표 4383 «앨범 있으면 앨범 몇권인지도 좀 적어줘») — 괄호는 신부가 셀렉 때 추가한 권수
+    + (rtpAlbums(x) > 0 ? '<i class="rt-b">앨범 ' + rtpAlbums(x) + '권' + (x.albums_add > 0 ? ' (추가 ' + x.albums_add + ')' : '') + '</i>' : '')
     + (x.editing ? '<i class="rt-b warn">신부가 고치는 중</i>' : '');
   const sum = '<summary>'
     + (no ? '<span class="rt-no">' + no + '</span>' : '')
@@ -5235,11 +5237,12 @@ function rtRow(x, no) {
    12/23 대표 4083 «수정 요청 최종승인까지» — 신부에게 보내기 · 사진마다 수정 요청 · 최종 승인도 (열쇠 key 로 웹 셀렉 손잡이를 쓴다). 사진 추가·교체만 없다 */
 function rtRawRow(x, no) {
   const open = rtOpen.has(x.id);
-  const done = x.status === 'done';
+  const done = x.status === 'done', alb = rtRawAlb(x);
   const sum = '<summary>'
     + (no ? '<span class="rt-no">' + no + '</span>' : '')
     // 딱지에 드롭박스 폴더 앞 번호 — 목록 차례 번호와 갈려 보이게 (대표 4069 «149번 ○○○도» — 드롭박스 번호로 찾으신다)
     + '<span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span><i class="rt-b">RAW' + (x.no ? ' ' + (x.yy ? esc(x.yy) + '-' : '') + esc(x.no) : ' 찾기') + '</i>'
+    + (alb.has ? '<i class="rt-b">앨범 ' + (alb.n ? alb.n + '권' : '있음') + '</i>' : '')
     + (x.booking_id || x.phone ? '' : '<i class="rt-b manual">직접 링크</i>') + '</span>'
     + '<span class="rt-st rt-st-' + esc(x.status === 'done' ? 'approved' : x.status) + '">' + esc(x.status === 'done' ? '작업 끝' : (RT_ST[x.status] || x.status)) + '</span>'
     + '</summary>';
@@ -5307,18 +5310,29 @@ function rtRawPhoneHtml(x) {
     + '<button type="button" class="btn-sm btn-primary-sm" data-rtr-telsave="' + esc(x.id) + '">저장</button></div>'
     + '<p class="rt-info">' + (x.phone ? '비우고 저장하면 번호를 지워요' : '<b>예약이 없는 신부님</b>이에요. 번호를 저장하면 알림톡이 가고, 안 적으면 「신부 링크 복사」로 직접 보내 주세요') + '</p>';
 }
+// 앨범 — has: 있나(null = 모름) · n: 몇 권(null = 있음만 고르고 권수는 안 적음) · auto: 예약에서 가져온 것
+const rtAlbMore = new Set();   // 「더 ∨」 를 누른 줄
+function rtRawAlb(x) {
+  if (x.album === false) return { has: false, n: 0, auto: false };
+  if (x.album) return { has: true, n: x.album_n || (x.album_auto > 0 ? x.album_auto : null), auto: false };
+  return x.album_auto == null ? { has: null, n: null, auto: false } : { has: x.album_auto > 0, n: x.album_auto, auto: true };
+}
 /* 앨범 있음 · 없음 (대표 4099 «당분간 보정파일 올릴때 앨범이 있는지 없는지를 내가 적을께 / 앨범이 있으면 주소 나오게 해주고 아니면 빼주고»)
-   있음 → 신부님 최종 승인 때 받는 분·연락처·주소 필수 · 없음 → 그 칸이 안 나온다. 안 골랐고 예약으로도 모르면 「신부에게 보내기」 가 막힌다(album_unset).
-   예약이 있으면 그 예약의 앨범으로 미리 골라져 있다(예약 기준) — 눌러서 바꿀 수 있다. 승인 뒤엔 글자만 */
+   + 몇 권 (대표 4383 «직접링크는 앨범 몇권인지 기재할 수 있게», DB 20261227g) — 「없음 · 1권 · 2권 …」 한 번에 고른다. 더 많으면 「더 ∨」
+   권수가 있으면 → 신부님 최종 승인 때 받는 분·연락처·주소 필수 · 없음 → 그 칸이 안 나온다. 안 골랐고 예약으로도 모르면 「신부에게 보내기」 가 막힌다(album_unset).
+   예약이 있으면 그 예약의 권수로 미리 골라져 있다(예약 기준) — 눌러서 바꿀 수 있다. 승인 뒤엔 글자만 (권수를 안 적은 옛 줄은 그때도 권수만 고를 수 있다) */
 function rtRawAlbumHtml(x) {
   if (!x.key) return '';
-  const eff = x.album != null ? x.album : (x.album_auto != null ? x.album_auto > 0 : null);
-  const why = x.album == null && x.album_auto != null ? ' <small>(예약 기준)</small>' : '';
-  if (x.status === 'approved' || x.status === 'done') return eff == null ? '' : '<p class="rt-info">앨범 <b>' + (eff ? '있음' : '없음') + '</b></p>';
-  const b = (v, label) => '<button type="button" class="btn-sm' + (eff === v ? ' btn-primary-sm' : '') + '" data-rtr-alb="' + (v ? '1' : '0') + '" data-rtr="' + esc(x.id) + '"'
-    + (eff === v ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + label + '</button>';
-  return '<div class="rt-btns rtr-alb"><span class="rt-info">앨범</span>' + b(true, '있음') + b(false, '없음') + why
-    + (eff == null ? '<span class="rt-red">— 보내기 전에 골라 주세요</span>' : '') + '</div>';
+  const a = rtRawAlb(x), end = x.status === 'approved' || x.status === 'done';
+  if (end && !(a.has && !a.n)) return a.has == null ? '' : '<p class="rt-info">앨범 <b>' + (a.has ? a.n + '권' : '없음') + '</b></p>';
+  const more = rtAlbMore.has(x.id) || a.n > 4;
+  const b = (v) => { const on = a.has != null && (v ? a.n === v : !a.has);
+    return '<button type="button" class="btn-sm' + (on ? ' btn-primary-sm' : '') + '" data-rtr-alb="' + v + '" data-rtr="' + esc(x.id) + '" aria-pressed="' + on + '">' + (v ? v + '권' : '없음') + '</button>'; };
+  const nums = Array.from({ length: more ? Math.max(10, a.n || 0) : 4 }, (_, i) => i + 1);
+  return '<div class="rt-btns rtr-alb"><span class="rt-info">앨범' + (a.auto ? ' <small>(예약 기준)</small>' : '')
+    + (a.has == null ? ' <span class="rt-red">— 보내기 전에 골라 주세요</span>' : a.has && !a.n ? ' <span class="rt-red">— 있음 · 몇 권인지 골라 주세요</span>' : '') + '</span>'
+    + (end ? '' : b(0)) + nums.map(b).join('')
+    + (more ? '' : '<button type="button" class="btn-sm" data-rtr-albmore="' + esc(x.id) + '" aria-label="5권부터 더 보기">더 ∨</button>') + '</div>';
 }
 // up = 막 올린 이름들 (rtUpload 가 넘긴다)
 async function rtCountLoad(id, up) {
@@ -5538,11 +5552,12 @@ function rtBind(el) {
   // 앨범 있음 · 없음 (대표 4099)
   el.querySelectorAll('[data-rtr-alb]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
-    const on = b.dataset.rtrAlb === '1';
-    const r = await sb.rpc('admin_retouch_raw_album', { p_id: rtRawFolder.get(b.dataset.rtr), p_album: on });
-    toast(r.error ? '못 바꿨어요: ' + r.error.message : (on ? '앨범 있음 — 신부님 승인 때 받는 곳을 받아요' : '앨범 없음 — 받는 곳 칸이 안 나와요'));
+    const n = Number(b.dataset.rtrAlb);
+    const r = await sb.rpc('admin_retouch_raw_album', { p_id: rtRawFolder.get(b.dataset.rtr), p_album: n > 0, p_n: n || null });
+    toast(r.error ? '못 바꿨어요: ' + r.error.message : (n ? '앨범 ' + n + '권 — 신부님 승인 때 받는 곳을 받아요' : '앨범 없음 — 받는 곳 칸이 안 나와요'));
     rtLoad();
   }));
+  el.querySelectorAll('[data-rtr-albmore]').forEach((b) => b.addEventListener('click', () => { rtAlbMore.add(b.dataset.rtrAlbmore); rtLoad(true); }));
   el.querySelectorAll('[data-rtr-dl]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
     const old = b.textContent;
