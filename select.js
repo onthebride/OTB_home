@@ -130,6 +130,7 @@
       msg(`셀렉 기한(<b>${ymdDot(info.deadline)}</b>)이 지났어요.<br>기한이 지난 뒤에는 <b>${esc(info.fee)}만원</b> 입금이 확인되면 접수할 수 있어요.<br>받아 두신 JPG 로 고르신 뒤 채팅으로 말씀해 주세요.`);
       return;
     }
+    if (info.rt && info.rt.status === 'deleted') { msg('작업이 모두 끝나 원본·보정본이 삭제됐어요.<br>함께해 주셔서 감사합니다.'); return; }
     renderIntro();
     msg('사진 목록을 불러오는 중이에요…<br><small>처음 한 번은 10초쯤 걸려요</small>');
     let L = null;
@@ -205,7 +206,7 @@
       done.className = 'sl-done editing';
       done.innerHTML = '<div class="sl-st fix"><p><b>접수를 고치는 중이에요.</b></p><small>다 고치시면 「접수」를 다시 눌러 주세요.</small></div>';
     }
-    if (info.state !== 'done') rows.push(`셀렉 기한 <b>${ymdDot(info.deadline)}</b> 까지`);
+    if (info.state !== 'done' && info.deadline) rows.push(`셀렉 기한 <b>${ymdDot(info.deadline)}</b> 까지`);
     rows.push(`40장 넘으면 장당 <b>${unit}</b>`);
     $('rulesList').innerHTML = rows.map((r) => `<li>${r}</li>`).join('');
     $('rulesList').hidden = info.state === 'done';   // 접수 뒤엔 금액 상자에 다 있다
@@ -760,7 +761,7 @@
     const unit = won(info.unit || 5000);
     const row = (t, x) => `<li><b>${t}</b> ${x}</li>`;
     return '<ul class="sl-guide-list">'
-      + row('기한', `${ymdDot(info.deadline)}까지 · 지나면 ${esc(info.fee || 10)}만원 입금 뒤 접수`)
+      + (info.deadline ? row('기한', `${ymdDot(info.deadline)}까지 · 지나면 ${esc(info.fee || 10)}만원 입금 뒤 접수`) : '')
       + row('추가 보정', `40장 넘으면 장당 ${unit} (앨범에도 넣으면 페이지 장당 ${unit} × 권수)`)
       + row('앨범 추가', `1권 ${won(info.album_fee || 50000)}`)
       + row('빠른 작업', `${won(info.fast_fee || 100000)} · 보정본 약 1주`)

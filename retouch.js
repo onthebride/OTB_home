@@ -92,6 +92,7 @@
     if ((!RAW && !uuidRe.test(bid)) || !cfg.SUPABASE_URL) { msg('예약 링크를 확인해 주세요.<br>카카오톡으로 보내드린 <b>내 예약 확인</b> 링크로 들어와 주세요.'); return; }
     try { info = RAW ? await rpc('raw_rt_info', { p_token: rkey }) : await rpc('select_info', { p_booking_id: bid }); } catch { msg('잠시 문제가 생겼어요. 조금 뒤 다시 열어 주세요.'); return; }
     rt = info && info.rt;
+    if (rt && rt.status === 'deleted') { msg('작업이 모두 끝나 원본·보정본이 삭제됐어요.<br>함께해 주셔서 감사합니다.'); return; }
     if (!rt || !['sent', 'approved', 'shipped'].includes(rt.status)) {
       msg(rt && rt.status === 'working' ? '지금 보정 작업 중이에요.<br>보정본이 준비되면 알려 드릴게요.' : '보정본이 아직 준비되지 않았어요.<br>준비되면 알려 드릴게요.');
       return;
@@ -135,7 +136,8 @@
     }
     // 상태 — 승인 뒤엔 삭제일을 크게
     $('statusBox').innerHTML = (rt.status === 'approved' || rt.status === 'shipped') && del   // RAW(예전 신부님)는 삭제일이 없다
-      ? `<p class="rt-del"><b>${del}</b>에 원본·보정본이 삭제돼요.</p><p class="rt-del-s">그 전에 꼭 받아 두세요. 삭제된 뒤에는 다시 받을 수 없어요.</p>`
+      ? (new Date(rt.delete_at) > new Date() ? `<p class="rt-del"><b>${del}</b>에 원본·보정본이 삭제돼요.</p><p class="rt-del-s">그 전에 꼭 받아 두세요. 삭제된 뒤에는 다시 받을 수 없어요.</p>`
+        : '<p class="rt-del">원본·보정본이 <b>곧 삭제돼요.</b></p><p class="rt-del-s">아직 안 받으셨다면 지금 받아 두세요. 삭제된 뒤에는 다시 받을 수 없어요.</p>')
       : '';
     const open = openRounds();
     $('actsBox').innerHTML =
@@ -355,6 +357,7 @@
     }
     $('agreeBox').checked = false;
     $('approveBtn').disabled = true;
+    showSure(false);
     $('sheet').hidden = false;
     if (window.otbLockScroll) window.otbLockScroll();
     if (!(history.state && history.state.rts)) history.pushState({ rts: 1 }, '');
@@ -365,19 +368,32 @@
     if (window.otbUnlockScroll) window.otbUnlockScroll();
     if (!fromPop && history.state && history.state.rts) history.back();
   }
-  async function approve() {
-    const b = $('approveBtn');
+  /* 「최종 승인하기」 다음에 한 번 더 — «2주 뒤 삭제되고 되돌릴 수 없다» (2026-12-27 대표). 예전 신부님(RAW)은 삭제가 없어 바로 승인 */
+  function showSure(on) {
+    if (!$('sureBox')) return;
+    $('sheetForm').hidden = on;
+    $('sureBox').hidden = !on;
+    $('sheetTitle').textContent = on ? '한 번만 더 확인해 주세요' : '최종 승인';
+    if (!on) return;
+    $('sureDate').textContent = ymdDot(new Date(Date.now() + 14 * 86400000).toISOString());
+    // 빠르게 두 번 누른 손가락이 같은 자리의 「네, 승인할게요」 까지 누르지 않게
+    $('sureBtn').disabled = true;
+    setTimeout(() => { $('sureBtn').disabled = false; }, 800);
+  }
+  async function approve(sure) {
+    const b = sure === true ? $('sureBtn') : $('approveBtn');
     const album = Number(rt.albums) > 0;
     const name = $('shipName').value.trim(), phoneNo = $('shipPhone').value.trim(), addr = $('shipAddr').value.trim();
     if (album && (!name || phoneNo.replace(/\D/g, '').length < 9 || addr.length < 5)) { toast('앨범 받으실 분 · 연락처 · 주소를 적어 주세요.'); return; }
     // RAW — 앨범 권수를 모를 때: 하나라도 적었으면 셋 다 (서버도 같은 검사)
     if (RAW && rt.albums == null && (name || phoneNo || addr) && (!name || phoneNo.replace(/\D/g, '').length < 9 || addr.length < 5)) { toast('앨범 받으실 분 · 연락처 · 주소를 다 적어 주세요 (앨범이 없으면 모두 비워 주세요).'); return; }
+    if (sure !== true && !RAW && $('sureBox')) { showSure(true); return; }
     b.disabled = true;
     b.textContent = '승인하는 중…';
     try {
       await rpc(fnName('select_rt_approve'), { ...keyArg(), p_name: name, p_phone: phoneNo, p_addr: addr });
       location.replace(location.pathname + location.search);
-    } catch (e) { b.disabled = false; b.textContent = '최종 승인하기'; toast(whyText(e)); }
+    } catch (e) { b.disabled = false; b.textContent = sure === true ? '네, 승인할게요' : '최종 승인하기'; showSure(false); toast(whyText(e)); }
   }
 
   async function zip() {
@@ -427,7 +443,8 @@
     $('sheetClose').addEventListener('click', () => closeSheet(false));
     $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) closeSheet(false); });
     $('agreeBox').addEventListener('change', () => { $('approveBtn').disabled = !$('agreeBox').checked; });
-    $('approveBtn').addEventListener('click', approve);
+    $('approveBtn').addEventListener('click', () => approve());
+    if ($('sureBox')) { $('sureBtn').addEventListener('click', () => approve(true)); $('sureNo').addEventListener('click', () => showSure(false)); }
     window.addEventListener('popstate', () => { closeViewer(true); closeSheet(true); });
     document.addEventListener('keydown', (e) => {
       if ($('viewer').hidden || e.target === $('vNote')) return;

@@ -226,6 +226,10 @@ async function pickToRetouch() {
     const rt = data && data.rt;
     const a = $('pickBtn'), p = $('pickNote');
     if (!rt || !a) return;
+    if (rt.status === 'deleted') {   // 최종 승인 뒤 원본·보정본을 지운 분 — 받기 단추가 빈 링크를 가리킨다
+      $('downloadBox').innerHTML = '<p class="pt-sub">작업이 모두 끝나 원본·보정본이 삭제됐어요.<br />함께해 주셔서 감사합니다.</p>';
+      return;
+    }
     if (['sent', 'approved', 'shipped'].includes(rt.status)) {
       a.href = 'retouch?b=' + encodeURIComponent(bookingId || '');
       a.textContent = '보정본 확인하기';

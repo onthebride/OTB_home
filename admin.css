@@ -2183,6 +2183,22 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-dashboard .rtw-due b { display: block; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #tab-dashboard .rtw-due em { display: block; font-style: normal; font-size: .76rem; color: var(--ink-soft); margin-top: 2px; white-space: nowrap; }
 #tab-dashboard .rtw-item.hot .rtw-due b { color: var(--red); }
+/* 원본·보정본 삭제 (대표 4275) — 줄 모양은 .rtw-item 과 같게, 단추는 그 아래 줄. 「지우기」 만 빨강.
+   보정 탭 「끝난 작업」 줄에도 같은 단추(.rtp-acts)가 들어간다 */
+#tab-dashboard .rtp-item { position: relative; padding: 14px 0 14px 14px; border-bottom: 1px solid var(--line); }
+#tab-dashboard .rtp-item:last-child { border-bottom: 0; }
+#tab-dashboard .rtp-item::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--rule); }
+#tab-dashboard #listRtPurge { max-height: none; overflow: visible; }   /* 지울 폴더 이름과 「지우기」 가 칸 안쪽 스크롤에 가리지 않게 */
+#tab-dashboard .rtp-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0; border: 0; background: none; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.rtp-acts { margin-top: 10px; }
+.rtp-acts p, .rtp-acts ul { margin: 0 0 8px; padding: 0; font-size: .84rem; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; list-style: none; }
+.rtp-ask { background: var(--panel); border-radius: 12px; padding: 12px 14px; }
+.rtp-ask .rtp-t { font-size: .92rem; font-weight: 600; }
+.rtp-ask li b { display: inline-block; font-weight: 600; margin-right: 4px; }
+.rtp-acts .rtp-msg { color: var(--ink-soft); }
+.rtp-acts .rtp-msg.warn { color: var(--red); }
+.rtp-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+#tab-dashboard .btn-sm.rtp-go, #tab-select .btn-sm.rtp-go { background: var(--red); border-color: var(--red); color: #fff; }
 
 /* 안의 탭(다가오는 예식 / 다운로드 링크 · 배정 확인 / 월요일 체크 / 설문 확인) */
 #tab-dashboard .sched-tabs { border-bottom: 1px solid var(--line); margin: -4px 0 4px; gap: 16px; }
