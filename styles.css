@@ -444,6 +444,8 @@ html.no-pull, html.no-pull body { overscroll-behavior: none; }
 .fq-a a { color: var(--gold-deep); text-decoration: underline; text-underline-offset: 3px; }
 .faq-asof { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); font-size: .84rem; color: var(--ink-soft); }
 .price-cta { margin-top: 46px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+/* 카톡 단추는 가격 칸에서 쓰려고 위에 틈을 달고 있다 — 단추 줄에서는 빼야 셋의 높이가 맞는다 (대표 2026-12-28 «칸 높이 맞춰줘») */
+.price-cta > .btn { margin-top: 0; }
 /* 홈 맛보기 — 카드 한 장. 내려오다 지나가는 분께 「얼마인지」만 보여주고 /price 로 넘긴다 */
 .peek-wrap { max-width: 460px; margin: 0 auto; }
 .peek-opts { font-size: .88rem; color: var(--ink-soft); line-height: 1.7; margin: -14px 0 22px; word-break: keep-all; }
