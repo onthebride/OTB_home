@@ -1,7 +1,7 @@
 /* ===== 사진 셀렉 (2026-12-17, 대표 3535·3538·3540·3561) =====
    내 예약 확인 → 「사진 셀렉하기」 → /select?b=<예약 id>
 
-   · 체크 = 장바구니. 다시 누르면 빠진다. 40장 이상 담고 「접수」 하면 장바구니 그대로 접수된다
+   · 체크 = 장바구니. 다시 누르면 빠진다. 40장 이상 담고 「셀렉 확인」 → 「접수」 하면 장바구니 그대로 접수된다
      (12/18 대표 3656 «그냥 체크 박스로 가자» — 3588 🛒 → 3634 ♡ → 체크 박스)
      (12/17 대표 3598 «장바구니에 최종을 따로 고를 필요없겠다». 그 전엔 장바구니 → 최종(♡/✓)을 따로 골랐다 — 3561·3588)
    · 받아서 고른 분은 고른 파일을 끌어다 놓으면 이름만 읽어 목록에서 찾아 장바구니에 담는다 — 파일은 안 올린다
@@ -151,11 +151,12 @@
     $('msgCard').hidden = true;
     $('introCard').hidden = false;
     $('bar').hidden = false;
-    // 아래 줄(몇 장 · 접수)은 고칠 수 있을 때만 — 접수된 것·관리자 보기에선 안 보인다
+    // 아래 줄(몇 장 · 셀렉 확인)은 고칠 수 있을 때만 — 접수된 것·관리자 보기에선 안 보인다
     $('foot').hidden = !canEdit();
     document.body.classList.toggle('has-foot', canEdit());
     if (canEdit() && !addMode) $('upBox').hidden = false;
-    if (addMode) { $('goBtn').textContent = '추가 접수'; $('tabCart').firstChild.textContent = '추가'; }
+    if (addMode) $('tabCart').firstChild.textContent = '추가';
+    paintFoot();
     buildGrid();
     updateCount();
     bind();
@@ -204,7 +205,7 @@
     } else if (Number(info.submit_n) > 0) {
       done.hidden = false;
       done.className = 'sl-done editing';
-      done.innerHTML = '<div class="sl-st fix"><p><b>접수를 고치는 중이에요.</b></p><small>다 고치시면 「접수」를 다시 눌러 주세요.</small></div>';
+      done.innerHTML = '<div class="sl-st fix"><p><b>접수를 고치는 중이에요.</b></p><small>다 고치시면 아래 「셀렉 확인」에서 다시 접수해 주세요.</small></div>';
     }
     if (info.state !== 'done' && info.deadline) rows.push(`셀렉 기한 <b>${ymdDot(info.deadline)}</b> 까지`);
     rows.push(`40장 넘으면 장당 <b>${unit}</b>`);
@@ -475,6 +476,20 @@
   }
 
   let allPos = 0;
+  /* 아래 줄 단추 — 전체를 볼 때는 「셀렉 확인」(고른 사진만 보기), 고른 사진을 볼 때는 「접수」 (12/27 대표 «셀렉 확인 화면에 들어가면 아래에 접수 보이게») */
+  function paintFoot() {
+    $('goBtn').textContent = view === 'all' ? '셀렉 확인' : (addMode ? '추가 접수' : '접수');
+  }
+  function goNext() {
+    if (view === 'all') setView('cart');
+    else if (addMode) openAddSheet();
+    else openSheet();
+  }
+  // 「전체 사진 다시 보기」 — 고른 사진에서는 전체로(보던 자리), 이미 전체면 첫 사진부터
+  function seeAll() {
+    if (view !== 'all') setView('all');
+    else window.scrollTo(0, $('introCard').offsetTop + $('introCard').offsetHeight);
+  }
   function setView(v, stay) {   // stay — 처음 열 때: 칸만 바꾸고 화면 높이는 그대로(맨 위)
     if (view === v) return;
     if (view === 'all') allPos = window.scrollY;
@@ -488,6 +503,7 @@
     $('pickGrid').hidden = v === 'all';
     $('pickEmpty').hidden = true;
     $('cartHint').hidden = true;
+    paintFoot();
     if (v !== 'all') {
       renderPicks();
       if (!stay) window.scrollTo(0, $('introCard').offsetTop + $('introCard').offsetHeight);
@@ -506,9 +522,9 @@
     const tc = $('tabCart');
     tc.classList.toggle('full', n === BASE);
     tc.classList.toggle('over', n > BASE);
-    // 아래 줄 — 몇 장 · 진행 막대 (디자인 3번). 추가·교체 때는 장수만
+    // 아래 줄 — 몇 장(넘으면 아래에 추가 몇 장) · 진행 막대 (디자인 3번). 추가·교체 때는 장수만
     $('footN').innerHTML = addMode ? `${num(n)}장<small>추가</small>`
-      : `${num(n)}<small>/ ${BASE}장${n > BASE ? ` (+${num(n - BASE)})` : ''}</small>`;
+      : `${num(n)}<small>/ ${BASE}장</small>${n > BASE ? `<em>추가 ${num(n - BASE)}장</em>` : ''}`;
     $('footP').hidden = addMode;
     $('footBar').style.width = Math.min(100, (n / BASE) * 100) + '%';
     $('foot').classList.toggle('full', n >= BASE);
@@ -543,7 +559,7 @@
     }
     try {
       await rpc('select_toggle', { p_booking_id: bid, p_key: k, p_on: on });
-      if (on && cart.size === BASE) toast(`${BASE}장을 다 고르셨어요! 아래 「접수」를 눌러 주세요`);
+      if (on && cart.size === BASE) toast(`${BASE}장을 다 고르셨어요! 아래 「${view === 'all' ? '셀렉 확인' : '접수'}」${view === 'all' ? '을' : '를'} 눌러 주세요`);
     } catch (e) {
       if (on) cart.delete(k); else cart.add(k);
       paintCells(i);
@@ -1005,7 +1021,8 @@
     $('grid').addEventListener('click', onGrid);
     $('pickGrid').addEventListener('click', onGrid);
     document.querySelectorAll('.sl-tab').forEach((t) => t.addEventListener('click', () => setView(t.dataset.v)));
-    $('goBtn').addEventListener('click', () => (addMode ? openAddSheet() : openSheet()));
+    $('goBtn').addEventListener('click', goNext);
+    $('allBtn').addEventListener('click', seeAll);
     $('vClose').addEventListener('click', () => closeViewer(false));
     $('vPrev').addEventListener('click', () => step(-1));
     $('vNext').addEventListener('click', () => step(1));
