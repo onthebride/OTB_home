@@ -39,10 +39,10 @@ body.has-foot { --foot: 68px; }
 .sl-back::before { content: '‹'; font-size: 1.35rem; line-height: 1; margin-top: -2px; }
 .sl-wrap { max-width: 640px; margin: 0 auto; padding: 0 18px 4px; }
 
-/* 셀렉 화면(body.sl-page)은 넓은 화면에서도 위 문구·안내가 왼쪽부터 — 아래 탭·사진과 같은 줄에서 시작한다 (12/27 대표 «상단 문구랑 안내 왼쪽정렬»).
-   가운데 640 기둥은 보정본 확인(retouch.html)만 쓴다. 글줄은 읽기 좋게 640 까지만 */
+/* 셀렉 화면·보정본 확인(body.sl-page)은 넓은 화면에서도 위 문구·안내가 왼쪽부터 — 아래 탭·사진과 같은 줄에서 시작한다
+   (12/27 대표 «상단 문구랑 안내 왼쪽정렬» · 4342 «보정본확인도 왼쪽정렬 사진셀렉이랑 디자인 맞춰줘»). 글줄은 읽기 좋게 640 까지만 */
 .sl-page .sl-header, .sl-page .sl-wrap { max-width: none; }
-.sl-page .sl-intro { max-width: 640px; }
+.sl-page .sl-intro, .sl-page .rt-intro { max-width: 640px; }
 .sl-page .sl-msg { text-align: left; padding: 48px 0; }
 
 .sl-card { padding: 22px 0; margin: 14px 0; }
@@ -233,11 +233,16 @@ body.has-foot { --foot: 68px; }
 .sl-cell.done img { opacity: .35; }
 .sl-cell.done .sl-chk { display: none; }
 .sl-cell.done::after { content: '보정됨'; position: absolute; left: 6px; top: 6px; font-size: .7rem; font-weight: 700; color: #fff; background: rgba(9,9,11,.6); padding: 3px 7px; border-radius: 999px; }
-.sl-swap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin: 6px 0 12px; max-height: 260px; overflow-y: auto; border-radius: 12px; }
-.sl-swap-c { position: relative; aspect-ratio: 1; border: 0; padding: 0; background: #f1f1f2; overflow: hidden; cursor: pointer; }
-.sl-swap-c img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.sl-swap-c.on { outline: 3px solid var(--accent); outline-offset: -3px; }
-.sl-swap-c.on::after { content: '빼기'; position: absolute; right: 4px; bottom: 4px; font-size: .68rem; font-weight: 700; color: #fff; background: var(--accent); padding: 2px 6px; border-radius: 999px; }
+/* 앨범에서 뺄 보정본 — 바둑판과 같은 방식(원래 비율 · 줄 맞춤)으로 안 잘리게 (12/27 대표 4342 «앨범 사진과 바꾸기에 썸네일 제대로 안나옴»)
+   ⚠ grid + button + aspect-ratio 였을 때 아이폰(사파리)에서 줄 높이가 86px → 23px 로 접혀 사진이 서로 겹쳤다. 크롬은 멀쩡하다.
+     스크롤 상자(.sl-swap)와 줄 맞춤(.sl-swap-g)을 나누고 그림은 absolute 로 둔다 */
+.sl-swap { margin: 6px 0 12px; max-height: 320px; overflow-y: auto; border-radius: 12px; }
+.sl-swap-g { display: flex; flex-wrap: wrap; gap: 2px; }
+.sl-swap-g::after { content: ''; flex-grow: 999999; }
+.sl-swap-c { --r: 1.33; position: relative; flex: var(--r) 1 calc(var(--r) * 84px); aspect-ratio: var(--r); min-width: 0; background: #f1f1f2; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sl-swap-c img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.sl-swap-c.on::before { content: ''; position: absolute; inset: 0; z-index: 1; border: 3px solid var(--accent); pointer-events: none; }
+.sl-swap-c.on::after { content: '빼기'; position: absolute; z-index: 2; right: 6px; bottom: 6px; font-size: .68rem; font-weight: 700; color: #fff; background: var(--accent); padding: 2px 6px; border-radius: 999px; }
 /* 셀렉 안내 아래 — 예전 안내의 원본·보정 예시 · 보정의 범위 · 수정 · 앨범 (대표 3663) */
 .sl-gsec { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
 .sl-gsec h4 { font-size: .9rem; font-weight: 700; color: var(--ink); margin: 0 0 8px; }

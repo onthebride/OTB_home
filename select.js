@@ -829,6 +829,8 @@
   const swapSet = new Set();         // 교체: 앨범에서 뺄 보정본 이름
   let rtFiles = null;                // 보정본 이름 (교체 고를 때 받는다)
   const rtThumb = new Map();
+  const rtRatio = new Map();         // 보정본 번호 → 가로÷세로
+  let swapLoading = false, swapFail = false;
   function addSheet() {
     if (addSheetEl) return addSheetEl;
     addSheetEl = document.createElement('div');
@@ -850,12 +852,14 @@
         else if (swapSet.size < cart.size) swapSet.add(k);
         else toast(`${num(cart.size)}장까지 고를 수 있어요`);
         sw.classList.toggle('on', swapSet.has(k));
+        sw.setAttribute('aria-pressed', String(swapSet.has(k)));
         paintAddGo();   // 다시 그리면 고르던 칸의 스크롤이 맨 위로 튄다 — 그 자리만 고친다
       }
     });
     addSheetEl.addEventListener('change', (e) => {
       if (e.target.name === 'addMode') { addModeSel = e.target.value; paintAdd(); if (addModeSel === 'swap') loadSwap(); }
     });
+    addSheetEl.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.swap) { e.preventDefault(); e.target.click(); } });
     addSheetEl.querySelector('#addGo').addEventListener('click', submitAdd);
     return addSheetEl;
   }
@@ -880,8 +884,8 @@
         + '</div>';
       if (addModeSel === 'swap') {
         h += `<h3 class="sl-sheet-h">앨범에서 뺄 보정본 <small id="swapN"></small></h3>`
-          + (rtFiles ? '<div class="sl-swap">' + rtFiles.map((k, i) => `<button type="button" class="sl-swap-c${swapSet.has(k) ? ' on' : ''}" data-swap="${esc(k)}" data-i="${i}" aria-label="${esc(k)}">${rtThumb.has(i) ? `<img alt="" src="data:image/jpeg;base64,${rtThumb.get(i)}" />` : ''}</button>`).join('') + '</div>'
-            : '<p class="sl-sheet-note">보정본을 불러오는 중…</p>');
+          + (rtFiles ? '<div class="sl-swap"><div class="sl-swap-g">' + rtFiles.map((k, i) => `<div role="button" tabindex="0" class="sl-swap-c${swapSet.has(k) ? ' on' : ''}" data-swap="${esc(k)}" data-si="${i}" aria-pressed="${swapSet.has(k)}" aria-label="${esc(k)}"${rtRatio.has(i) ? ` style="--r:${rtRatio.get(i)}"` : ''}>${rtThumb.has(i) ? `<img alt="" src="${src(rtThumb.get(i))}" />` : ''}</div>`).join('') + '</div></div>'
+            : `<p class="sl-sheet-note">${swapFail ? '보정본을 불러오지 못했어요. 이 창을 닫고 다시 열어 주세요.' : '보정본을 불러오는 중…'}</p>`);
       }
     }
     h += payHtml(c, true) + '<p class="sl-sheet-note">입금이 확인되면 작업을 시작해요 · 보통 1~2주</p>';
@@ -898,34 +902,78 @@
     go.disabled = !ready;
     go.textContent = c.n === 0 ? '사진을 체크해 주세요' : (ready ? `${won(c.total)} · 추가 접수하기` : (c.A > 0 && !addModeSel ? '앨범에 넣는 방법을 골라 주세요' : '뺄 보정본을 골라 주세요'));
   }
+  /* 뺄 보정본 썸네일 — 창을 열 때 미리 받기 시작한다. 6장씩 넷을 같이 (하나씩 받으면 44장에 19초 — 12/27 잰 것).
+     바쁘면(503)·끊기면 다시, 그사이 보정본이 바뀌었으면(409) 목록부터 다시 */
   async function loadSwap() {
-    if (rtFiles) return;
+    if (swapLoading || (rtFiles && rtThumb.size >= rtFiles.length)) return;
+    swapLoading = true;
+    swapFail = false;
     try {
-      const r = await fetch(`${FN}?b=${encodeURIComponent(bid)}&rt=list`);
-      const L = r.ok ? await r.json() : null;
-      if (!L || !Array.isArray(L.files)) return;
-      rtFiles = L.files;
-      paintAdd();
-      for (let k = 0; k < rtFiles.length; k += 6) {
-        const idx = Array.from({ length: Math.min(6, rtFiles.length - k) }, (_, m) => k + m);
-        const t = await fetch(`${FN}?b=${encodeURIComponent(bid)}&rt=1&i=${idx.join(',')}&v=${L.v}`);
-        if (!t.ok) continue;
-        const j = await t.json();
-        idx.forEach((i, m) => {
-          if (!(j.items && j.items[m])) return;
-          rtThumb.set(i, j.items[m]);
-          const b = addSheetEl && addSheetEl.querySelector(`.sl-swap-c[data-i="${i}"]`);
-          if (b && !b.querySelector('img')) b.insertAdjacentHTML('afterbegin', `<img alt="" src="data:image/jpeg;base64,${j.items[m]}" />`);
-        });
+      for (let round = 0; round < 2; round++) {
+        let L = null;
+        for (let tries = 0; tries < 3 && !L; tries++) {
+          try {
+            const r = await fetch(`${FN}?b=${encodeURIComponent(bid)}&rt=list`);
+            if (r.ok) L = await r.json();
+            else if (r.status === 503) await sleep(2000);
+            else break;
+          } catch { await sleep(1000); }
+        }
+        if (!L || !Array.isArray(L.files)) { swapFail = true; break; }
+        if (!rtFiles || rtFiles.join('\n') !== L.files.join('\n') || round) {
+          rtFiles = L.files;
+          rtThumb.clear();
+          rtRatio.clear();
+          for (const k of [...swapSet]) if (!rtFiles.includes(k)) swapSet.delete(k);
+        }
+        repaintSwap();
+        const need = rtFiles.map((_, i) => i).filter((i) => !rtThumb.has(i));
+        const parts = [];
+        for (let k = 0; k < need.length; k += 6) parts.push(need.slice(k, k + 6));
+        let next = 0, changed = false;
+        const worker = async () => {
+          while (next < parts.length && !changed) {
+            const idx = parts[next++];
+            for (let tries = 0; tries < 3 && !changed; tries++) {
+              try {
+                const t = await fetch(`${FN}?b=${encodeURIComponent(bid)}&rt=1&i=${idx.join(',')}&v=${L.v}`);
+                if (t.status === 409) { changed = true; return; }
+                if (t.status === 503) { await sleep(1500); continue; }
+                if (!t.ok) break;
+                const j = await t.json();
+                idx.forEach((i, m) => fillSwap(i, j.items && j.items[m]));
+                break;
+              } catch { await sleep(1000); }
+            }
+          }
+        };
+        await Promise.all([worker(), worker(), worker(), worker()]);
+        if (!changed) break;
       }
-    } catch { /* 다음에 */ }
+    } finally { swapLoading = false; }
+    if (swapFail) repaintSwap();
+  }
+  function repaintSwap() { if (addSheetEl && !addSheetEl.hidden && addModeSel === 'swap') paintAdd(); }
+  function fillSwap(i, b64) {
+    if (!b64) return;
+    rtThumb.set(i, b64);
+    const r = jpegRatio(b64);
+    if (r > 0.2 && r < 5) rtRatio.set(i, r.toFixed(4));
+    const b = addSheetEl && addSheetEl.querySelector(`.sl-swap-c[data-si="${i}"]`);
+    if (!b || b.querySelector('img')) return;
+    if (rtRatio.has(i)) b.style.setProperty('--r', rtRatio.get(i));
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = src(b64);
+    b.insertBefore(img, b.firstChild);
   }
   function openAddSheet() {
     if (!cart.size) { toast('추가할 사진을 먼저 체크해 주세요'); return; }
     $('toast').hidden = true;
     for (const k of [...swapSet]) if (rtFiles && !rtFiles.includes(k)) swapSet.delete(k);
+    addSheet().hidden = false;
     paintAdd();
-    addSheetEl.hidden = false;
+    if (addCost().A > 0) loadSwap();   // 앨범이 있으면 미리 — 「바꾸기」 를 눌렀을 때 바로 보이게
     if (window.otbLockScroll) window.otbLockScroll();
     if (!(history.state && history.state.sla)) history.pushState({ sla: 1 }, '');
   }

@@ -87,8 +87,11 @@
 
   /* ===== 시작 ===== */
   async function start() {
-    $('backLink').href = 'portal?b=' + encodeURIComponent(bid);
-    if (RAW) $('backLink').hidden = true;   // 열쇠 링크로 온 분 — 내 예약 확인 주소를 모른다
+    // 관리자 보기(adm)는 표시를 달고 넘어간다 — 셀렉 화면에서도 아무것도 안 바뀌게
+    const adm = readOnly ? '&adm=1' : '';
+    $('backLink').href = 'portal?b=' + encodeURIComponent(bid) + adm;
+    if ($('selLink')) $('selLink').href = 'select?b=' + encodeURIComponent(bid) + adm;   // 옛 retouch.html 이 남아 있어도 멈추지 않게
+    if (RAW) { $('backLink').hidden = true; if ($('selLink')) $('selLink').hidden = true; }   // 열쇠 링크로 온 분 — 내 예약 주소를 모르고 웹 셀렉도 없다
     if ((!RAW && !uuidRe.test(bid)) || !cfg.SUPABASE_URL) { msg('예약 링크를 확인해 주세요.<br>카카오톡으로 보내드린 <b>내 예약 확인</b> 링크로 들어와 주세요.'); return; }
     try { info = RAW ? await rpc('raw_rt_info', { p_token: rkey }) : await rpc('select_info', { p_booking_id: bid }); } catch { msg('잠시 문제가 생겼어요. 조금 뒤 다시 열어 주세요.'); return; }
     rt = info && info.rt;

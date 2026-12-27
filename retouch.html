@@ -9,14 +9,18 @@
   <!-- 글꼴 Pretendard (OFL) — 디자인 3번 (대표 3692). 쓰는 글자만 조각으로 받는다 -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="select.css?v=01272af70a" />
-  <link rel="stylesheet" href="retouch.css?v=b32afcf8f0" />
+  <link rel="stylesheet" href="select.css?v=54ee9e826c" />
+  <link rel="stylesheet" href="retouch.css?v=63918c88cd" />
 </head>
-<body>
+<body class="sl-page">
   <!-- 보정본 확인 (2026-12-18, 대표 3616·3669) — 관리자가 「신부에게 보내기」를 누르면 열린다. /retouch?b=<예약 id>
        사진마다 수정 요청을 적어 보내고, 사진 추가·교체를 하고, 끝나면 「최종 승인」. 사진은 엣지 함수 select-photos 가 드롭박스에서 그때 받아 준다 -->
   <header class="sl-header">
-    <a class="sl-back" id="backLink" href="portal">내 예약</a>
+    <!-- 뒤로 — 바로 앞은 사진 셀렉(접수한 사진), 그 옆에 내 예약 (2026-12-27 대표 4342 «뒤로가기 해서 사진셀렉부분 다시 갈 수 있게») -->
+    <nav class="rt-nav">
+      <a class="sl-back" id="selLink" href="select">사진 셀렉</a>
+      <a class="rt-home" id="backLink" href="portal">내 예약</a>
+    </nav>
     <img src="assets/logo-black.png" alt="온더브라이드" class="sl-logo" />
   </header>
 
@@ -99,6 +103,6 @@
   <div class="sl-toast" id="toast" hidden></div>
 
   <script src="config.js"></script>
-  <script src="retouch.js?v=c1bf2cf448"></script>
+  <script src="retouch.js?v=bc0d4d3f1a"></script>
 </body>
 </html>
