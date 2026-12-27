@@ -71,14 +71,14 @@
   }
   const whyText = (e) => {
     const m = String((e && e.message) || '');
-    if (m.includes('rt_open_rounds')) return '수정·추가가 끝난 뒤에 승인할 수 있어요.';
+    if (m.includes('rt_open_rounds')) return '수정·추가가 끝난 뒤에 승인할 수 있습니다.';
     if (m.includes('rt_unsent_notes')) return '적어 두신 수정 요청을 먼저 보내 주세요.';
     if (m.includes('rt_need_ship')) return '앨범 받으실 분 · 연락처 · 주소를 적어 주세요.';
-    if (m.includes('rt_not_sent')) return '지금은 바꿀 수 없어요. 페이지를 새로 열어 주세요.';
-    if (m.includes('rt_too_long')) return '500자까지 적을 수 있어요.';
+    if (m.includes('rt_not_sent')) return '지금은 바꿀 수 없습니다. 페이지를 새로 열어 주세요.';
+    if (m.includes('rt_too_long')) return '500자까지 적을 수 있습니다.';
     if (m.includes('rt_no_notes')) return '수정 요청을 먼저 적어 주세요.';
-    if (m.includes('rt_closed')) return '지금은 열 수 없어요. 받으신 링크를 다시 확인해 주세요.';
-    return '저장이 안 됐어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+    if (m.includes('rt_closed')) return '지금은 열 수 없습니다. 받으신 링크를 다시 확인해 주세요.';
+    return '저장이 안 됐습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.';
   };
   function msg(html) {
     $('msgCard').hidden = false;
@@ -93,11 +93,11 @@
     if ($('selLink')) $('selLink').href = 'select?b=' + encodeURIComponent(bid) + adm;   // 옛 retouch.html 이 남아 있어도 멈추지 않게
     if (RAW) { $('backLink').hidden = true; if ($('selLink')) $('selLink').hidden = true; }   // 열쇠 링크로 온 분 — 내 예약 주소를 모르고 웹 셀렉도 없다
     if ((!RAW && !uuidRe.test(bid)) || !cfg.SUPABASE_URL) { msg('예약 링크를 확인해 주세요.<br>카카오톡으로 보내드린 <b>내 예약 확인</b> 링크로 들어와 주세요.'); return; }
-    try { info = RAW ? await rpc('raw_rt_info', { p_token: rkey }) : await rpc('select_info', { p_booking_id: bid }); } catch { msg('잠시 문제가 생겼어요. 조금 뒤 다시 열어 주세요.'); return; }
+    try { info = RAW ? await rpc('raw_rt_info', { p_token: rkey }) : await rpc('select_info', { p_booking_id: bid }); } catch { msg('잠시 문제가 생겼습니다. 조금 뒤 다시 열어 주세요.'); return; }
     rt = info && info.rt;
-    if (rt && rt.status === 'deleted') { msg('작업이 모두 끝나 원본·보정본이 삭제됐어요.<br>함께해 주셔서 감사합니다.'); return; }
+    if (rt && rt.status === 'deleted') { msg('작업이 모두 끝나 원본·보정본이 삭제됐습니다.<br>함께해 주셔서 감사합니다.'); return; }
     if (!rt || !['sent', 'approved', 'shipped'].includes(rt.status)) {
-      msg(rt && rt.status === 'working' ? '지금 보정 작업 중이에요.<br>보정본이 준비되면 알려 드릴게요.' : '보정본이 아직 준비되지 않았어요.<br>준비되면 알려 드릴게요.');
+      msg(rt && rt.status === 'working' ? '지금 보정 작업 중입니다.<br>보정본이 준비되면 알려 드리겠습니다.' : '보정본이 아직 준비되지 않았습니다.<br>준비되면 알려 드리겠습니다.');
       return;
     }
     Object.entries(rt.drafts || {}).forEach(([k, v]) => drafts.set(k, v));
@@ -105,7 +105,7 @@
       if (!past.has(n.file)) past.set(n.file, []);
       past.get(n.file).push({ seq: r.seq, body: n.body, status: r.status });
     }));
-    msg('보정본을 불러오는 중이에요…');
+    msg('보정본을 불러오는 중입니다…');
     let L = null;
     for (let tries = 0; tries < 4 && !L; tries++) {
       try {
@@ -115,7 +115,7 @@
         else break;
       } catch { await sleep(2000); }
     }
-    if (!L || !Array.isArray(L.files)) { msg('보정본을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'); return; }
+    if (!L || !Array.isArray(L.files)) { msg('보정본을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'); return; }
     files = L.files;
     ver = String(L.v || '');
     $('msgCard').hidden = true;
@@ -133,14 +133,14 @@
   function renderIntro() {
     const del = rt.delete_at ? ymdDot(rt.delete_at) : null;
     if (sent()) {
-      $('leadText').innerHTML = `보정본 <b>${num(files.length)}장</b>이 도착했어요.<br>사진을 눌러 크게 보시고, 고칠 곳이 있으면 그 사진에 적어 주세요.`;
+      $('leadText').innerHTML = `보정본 <b>${num(files.length)}장</b>이 도착했습니다.<br>사진을 눌러 크게 보시고, 고칠 곳이 있으면 그 사진에 적어 주세요.`;
     } else {
-      $('leadText').innerHTML = `보정본 <b>${num(files.length)}장</b> · 최종 승인을 마쳤어요.`;
+      $('leadText').innerHTML = `보정본 <b>${num(files.length)}장</b> · 최종 승인을 마쳤습니다.`;
     }
     // 상태 — 승인 뒤엔 삭제일을 크게
     $('statusBox').innerHTML = (rt.status === 'approved' || rt.status === 'shipped') && del   // RAW(예전 신부님)는 삭제일이 없다
-      ? (new Date(rt.delete_at) > new Date() ? `<p class="rt-del"><b>${del}</b>에 원본·보정본이 삭제돼요.</p><p class="rt-del-s">그 전에 꼭 받아 두세요. 삭제된 뒤에는 다시 받을 수 없어요.</p>`
-        : '<p class="rt-del">원본·보정본이 <b>곧 삭제돼요.</b></p><p class="rt-del-s">아직 안 받으셨다면 지금 받아 두세요. 삭제된 뒤에는 다시 받을 수 없어요.</p>')
+      ? (new Date(rt.delete_at) > new Date() ? `<p class="rt-del"><b>${del}</b>에 원본·보정본이 삭제됩니다.</p><p class="rt-del-s">그 전에 꼭 받아 두세요.<br>삭제된 뒤에는 다시 받을 수 없습니다.</p>`
+        : '<p class="rt-del">원본·보정본이 <b>곧 삭제됩니다.</b></p><p class="rt-del-s">아직 안 받으셨다면 지금 받아 두세요.<br>삭제된 뒤에는 다시 받을 수 없습니다.</p>')
       : '';
     const open = openRounds();
     $('actsBox').innerHTML =
@@ -318,7 +318,7 @@
   function paintApprove() {
     const b = $('approveOpen');
     if (!b) return;
-    const why = openRounds().length ? '수정·추가가 끝나면 최종 승인을 누를 수 있어요.'
+    const why = openRounds().length ? '수정·추가가 끝나면 최종 승인을 누를 수 있습니다.'
       : (drafts.size ? '적어 두신 수정 요청을 먼저 보내 주세요 (아래 「수정 요청 보내기」).' : '');
     b.disabled = !!why;
     $('approveNote').hidden = !why;
@@ -334,7 +334,7 @@
   async function sendRevise() {
     flushNote();
     const b = $('reviseBtn');
-    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `${num(drafts.size)}장 보낼게요 · 한 번 더`; return; }
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `${num(drafts.size)}장 보냅니다 · 한 번 더`; return; }
     b.disabled = true;
     try {
       await rpc(fnName('select_rt_revise'), keyArg());
@@ -346,17 +346,17 @@
   function openSheet() {
     const until = new Date(Date.now() + 14 * 86400000);
     $('agreeDate').textContent = ymdDot(until.toISOString()) + ' 무렵';
-    $('delWarn').innerHTML = '<b>승인 2주 뒤 원본·보정본이 삭제돼요.</b> 그 전에 꼭 받아 두세요. 삭제된 뒤에는 다시 받을 수 없어요.';
+    $('delWarn').innerHTML = '<b>승인 2주 뒤 원본·보정본이 삭제됩니다.</b><br>그 전에 꼭 받아 두세요.<br>삭제된 뒤에는 다시 받을 수 없습니다.';
     $('shipBox').hidden = !(Number(rt.albums) > 0);
     if (RAW) {
       // 예전 신부님 — 승인 뒤 삭제 없음 · 앨범 권수를 모르면(예약 없음) 받는 곳은 적고 싶을 때만
-      $('delWarn').innerHTML = '<b>승인하시면 더는 수정할 수 없어요.</b> 보정본은 「보정본 모두 받기」로 받아 두세요.';
+      $('delWarn').innerHTML = '<b>승인하시면 더는 수정할 수 없습니다.</b><br>보정본은 「보정본 모두 받기」로 받아 두세요.';
       const unknown = rt.albums == null;
       $('shipBox').hidden = !(unknown || Number(rt.albums) > 0);
       const h = $('shipBox').querySelector('.sl-sheet-h small');
       if (h) h.textContent = unknown ? '(앨범을 하셨으면 적어 주세요 · 없으면 비워 두세요)' : '(꼭 적어 주세요)';
       const ag = $('agreeBox').parentElement && $('agreeBox').parentElement.querySelector('span');
-      if (ag) ag.textContent = '승인하면 더는 수정할 수 없는 것을 확인했어요.';
+      if (ag) ag.textContent = '승인하면 더는 수정할 수 없는 것을 확인했습니다.';
     }
     $('agreeBox').checked = false;
     $('approveBtn').disabled = true;
@@ -396,7 +396,7 @@
     try {
       await rpc(fnName('select_rt_approve'), { ...keyArg(), p_name: name, p_phone: phoneNo, p_addr: addr });
       location.replace(location.pathname + location.search);
-    } catch (e) { b.disabled = false; b.textContent = sure === true ? '네, 승인할게요' : '최종 승인하기'; showSure(false); toast(whyText(e)); }
+    } catch (e) { b.disabled = false; b.textContent = sure === true ? '네, 승인합니다' : '최종 승인하기'; showSure(false); toast(whyText(e)); }
   }
 
   async function zip() {
@@ -408,9 +408,9 @@
       const r = await fetch(`${FN}?${KQ}&rtzip=1`);
       const j = r.ok ? await r.json() : null;
       if (!j || !j.url) throw new Error('link');
-      toast('보정본을 받기 시작해요 (zip 하나로)');
+      toast('보정본을 받기 시작합니다 (zip 하나로)');
       location.href = j.url;
-    } catch { toast('지금은 받을 수 없어요. 조금 뒤 다시 눌러 주세요.'); }
+    } catch { toast('지금은 받을 수 없습니다. 조금 뒤 다시 눌러 주세요.'); }
     b.disabled = false;
     b.textContent = old;
   }
@@ -426,7 +426,7 @@
       if (t.id === 'zipBtn') zip();
       else if (t.id === 'approveOpen') openSheet();
       else if (t.dataset.copy) {
-        try { await navigator.clipboard.writeText(t.dataset.copy); toast('계좌번호를 복사했어요'); } catch { toast(t.dataset.copy); }
+        try { await navigator.clipboard.writeText(t.dataset.copy); toast('계좌번호를 복사했습니다'); } catch { toast(t.dataset.copy); }
       } else if (t.dataset.cancel) {
         if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = '한 번 더 누르면 취소'; return; }
         try { await rpc('select_rt_add_cancel', { p_booking_id: bid, p_seq: Number(t.dataset.cancel) }); location.reload(); }
