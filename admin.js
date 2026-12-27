@@ -1416,7 +1416,8 @@ function bindRefLightbox(root, sel) {
   });
 }
 
-function openRefLightbox(list, start) {
+// big(i) 를 주면 작은 그림을 먼저 보이고, 큰 그림이 오면 바꿔 끼운다 (올린 보정본 썸네일 — 대표 4353)
+function openRefLightbox(list, start, big) {
   if (!list.length) return;
   let i = Math.max(0, start);
   const lb = document.createElement('div');
@@ -1428,8 +1429,10 @@ function openRefLightbox(list, start) {
     + '<button type="button" class="sv-lb-x" aria-label="닫기">&times;</button>';
   const img = lb.querySelector('img');
   const cnt = lb.querySelector('.sv-lb-n');
+  if (big) lb.className += ' big';
   const draw = () => {
     img.src = list[i];
+    if (big) { const at = i; big(at).then((s) => { if (s && at === i) img.src = s; }); }
     if (cnt) cnt.textContent = `${i + 1} / ${list.length}`;
   };
   const go = (step) => { i = (i + step + list.length) % list.length; draw(); };
@@ -5222,7 +5225,7 @@ function rtRow(x, no) {
         + '<p class="rt-up-t">보정본 올리기 <span class="rt-cnt">' + (cnt == null ? '' : '— 지금 <b>' + cnt + '장</b> / ' + (x.n || 0) + '장') + '</span></p>'
         + '<p class="rt-up-s">보정한 JPG 를 여기에 끌어다 놓거나 고르세요. 셀렉 폴더 안 「보정본」 으로 들어가요. 같은 이름이면 새 것으로 바뀌어요.</p>'
         + '<label class="btn-sm">파일 고르기<input type="file" multiple accept=".jpg,.jpeg,image/jpeg" hidden data-rt-files="' + esc(x.id) + '" /></label>'
-        + '<p class="rt-up-msg" data-rt-msg="' + esc(x.id) + '"></p>'
+        + '<p class="rt-up-msg" data-rt-msg="' + esc(x.id) + '"></p>' + rtThHtml(x.id)
         + '</div>'
       : '')
     + '</div>';
@@ -5275,7 +5278,7 @@ function rtRawRow(x, no) {
         + '<p class="rt-up-t">보정본 올리기 <span class="rt-cnt">' + (rtCount[x.key] == null ? '' : '— 지금 <b>' + rtCount[x.key] + '장</b>') + '</span></p>'
         + '<p class="rt-up-s">보정한 JPG 를 여기에 끌어다 놓거나 고르세요. 그 셀렉 폴더 안 「보정본」 으로 들어가요. 같은 이름이면 새 것으로 바뀌어요.</p>'
         + '<label class="btn-sm">파일 고르기<input type="file" multiple accept=".jpg,.jpeg,image/jpeg" hidden data-rt-files="' + esc(x.key) + '" /></label>'
-        + '<p class="rt-up-msg" data-rt-msg="' + esc(x.key) + '"></p>'
+        + '<p class="rt-up-msg" data-rt-msg="' + esc(x.key) + '"></p>' + rtThHtml(x.key)
         + '</div>'
       : '')
     + '</div>';
@@ -5317,15 +5320,127 @@ function rtRawAlbumHtml(x) {
   return '<div class="rt-btns rtr-alb"><span class="rt-info">앨범</span>' + b(true, '있음') + b(false, '없음') + why
     + (eff == null ? '<span class="rt-red">— 보내기 전에 골라 주세요</span>' : '') + '</div>';
 }
-async function rtCountLoad(id) {
+// up = 막 올린 이름들 (rtUpload 가 넘긴다)
+async function rtCountLoad(id, up) {
   const r = await sb.rpc('admin_retouch_ls_req', { p_booking_id: id });
   if (r.error || !r.data || !r.data.req) return;
   const res = await dbxWait('admin_dbx_ls_res', { p_req: r.data.req });
-  const n = res && res.missing ? 0 : (res && res.entries ? res.entries.filter((e) => !e.dir && /\.jpe?g$/i.test(e.name)).length : null);
-  if (n == null) return;
-  rtCount[id] = n;
-  const box = document.querySelector('[data-rt-up="' + CSS.escape(id) + '"] .rt-cnt');
-  if (box) box.innerHTML = '— 지금 <b>' + n + '장</b>';
+  if (!res || !(res.missing || res.entries)) return;
+  const files = rtPics(res.entries);
+  rtCount[id] = files.length;
+  document.querySelectorAll('[data-rt-up="' + CSS.escape(id) + '"] .rt-cnt').forEach((box) => { box.innerHTML = '— 지금 <b>' + files.length + '장</b>'; });
+  rtThFiles(id, files, up);
+}
+/* ===== 올린 보정본 썸네일 (2026-12-27 대표 4353 «이거 보정파일 올린거 썸네일 보여줄 수 있나?», DB 20261227e) =====
+   「보정본 올리기」(보정 작업) · 「고친 사진 올리기」(수정 요청) 칸 안. 폴더에 있는 사진 그대로 — 신부에게 보내기 전에도 보인다.
+   「올린 사진 44장 보기 ∨」 를 눌러 펴고, 막 올렸으면 저절로 펴진다 · 막 올린(바뀐) 사진이 맨 앞 + 「방금」 딱지 · 누르면 크게.
+   그림은 이름+판(rev)으로 들고 있어서 다시 그려도 또 안 받고, 같은 이름으로 다시 올리면 새로 받는다 */
+const rtTh = {};   // 예약(또는 폴더 열쇠) → { files:[{name,rev}], img:Map, big:Map, ratio:Map, fresh:Set, open, busy, bad }
+const rtThKey = (f) => f.name + '|' + (f.rev || '');
+const rtThNm = (s) => String(s || '').normalize('NFC').toLowerCase();
+const rtThOrder = (t) => t.files.filter((f) => t.fresh.has(f.name)).concat(t.files.filter((f) => !t.fresh.has(f.name)));
+function rtThHtml(id) { return '<div class="rt-th" data-rt-th="' + esc(id) + '">' + rtThIn(id) + '</div>'; }
+function rtThIn(id) {
+  const t = rtTh[id];
+  if (!t || !t.files.length) return '';
+  const n = t.files.length;
+  const btn = '<button type="button" class="btn-sm" data-rt-th-t aria-expanded="' + !!t.open + '">' + (t.open ? '올린 사진 접기 ∧' : '올린 사진 ' + n + '장 보기 ∨') + '</button>';
+  if (!t.open) return btn;
+  const got = t.files.filter((f) => t.img.has(rtThKey(f))).length;
+  return btn
+    + (t.busy && got < n ? '<span class="rt-th-m">불러오는 중… ' + got + ' / ' + n + '</span>' : '')
+    + (!t.busy && t.bad ? '<span class="rt-th-m rt-red">' + t.bad + '장을 못 불러왔어요 — 접었다 펴면 다시 받아요</span>' : '')
+    + '<div class="rt-th-g">' + rtThOrder(t).map((f) => {
+      const k = rtThKey(f), im = t.img.get(k), r = t.ratio.get(k);
+      return '<div class="rt-th-c" role="button" tabindex="0" data-n="' + esc(f.name) + '" title="' + esc(f.name) + '"' + (r ? ' style="--r:' + r + '"' : '') + '>'
+        + (im ? '<img alt="" src="data:image/jpeg;base64,' + im + '" />' : '')
+        + (t.fresh.has(f.name) ? '<i>방금</i>' : '') + '<span>' + esc(f.name.replace(/\.[^.]+$/, '')) + '</span></div>';
+    }).join('') + '</div>';
+}
+function rtThPaint(id) { document.querySelectorAll('[data-rt-th="' + CSS.escape(id) + '"]').forEach((b) => { b.innerHTML = rtThIn(id); }); }
+// 폴더 목록을 새로 읽었다 — up 이 있으면 막 올린 이름들. 판이 바뀐 것만 「방금」
+function rtThFiles(id, files, up) {
+  const t = rtTh[id] || (rtTh[id] = { files: [], img: new Map(), big: new Map(), ratio: new Map(), fresh: new Set(), open: false, busy: false, bad: 0 });
+  const old = new Map(t.files.map((f) => [f.name, f.rev]));
+  t.files = files;
+  t.again = t.busy;   // 받는 중에 목록이 바뀌었으면 끝나고 한 번 더
+  if (up) {
+    const names = new Set(up.map(rtThNm));
+    t.fresh = new Set(files.filter((f) => names.has(rtThNm(f.name)) && (!old.has(f.name) || old.get(f.name) !== f.rev)).map((f) => f.name));
+    if (up.length) t.open = true;
+  }
+  rtThPaint(id);
+  if (t.open) rtThLoad(id);
+}
+async function rtThGet(id, names, big) {
+  const r = await sb.rpc('admin_retouch_thumb_req', { p_booking_id: id, p_names: names, p_big: !!big });
+  if (r.error || !r.data || !r.data.req) return null;
+  const res = await dbxWait('admin_retouch_thumb_res', { p_req: r.data.req }, 40000);
+  return res && Array.isArray(res.items) ? res.items : null;
+}
+// 25장씩 둘을 같이 받는다. 막 올린 사진은 드롭박스가 그림을 아직 못 만들었을 수 있어 못 받은 것만 두 번 더
+async function rtThLoad(id) {
+  const t = rtTh[id];
+  if (!t || t.busy) return;
+  t.busy = true;
+  t.bad = 0;
+  rtThPaint(id);
+  const miss = () => rtThOrder(t).filter((f) => !t.img.has(rtThKey(f)));
+  try {
+    for (let round = 0; round < 3 && miss().length; round++) {
+      if (round) await new Promise((r) => setTimeout(r, 2500));
+      const need = miss(), parts = [];
+      for (let i = 0; i < need.length; i += 25) parts.push(need.slice(i, i + 25));
+      let next = 0;
+      const worker = async () => {
+        while (next < parts.length) {
+          const part = parts[next++];
+          const items = await rtThGet(id, part.map((f) => f.name));
+          await Promise.all(part.map(async (f, m) => {
+            const b = items && items[m];
+            if (!b) return;
+            const im = new Image();
+            im.src = 'data:image/jpeg;base64,' + b;
+            try { await im.decode(); t.ratio.set(rtThKey(f), (im.naturalWidth / im.naturalHeight).toFixed(4)); } catch { /* 크기를 몰라도 그림은 보인다 */ }
+            t.img.set(rtThKey(f), b);
+          }));
+          rtThPaint(id);
+        }
+      };
+      await Promise.all([worker(), worker()]);
+    }
+  } finally { t.busy = false; }
+  if (t.again) { t.again = false; return rtThLoad(id); }
+  t.bad = miss().length;
+  rtThPaint(id);
+}
+function rtThBind(el) {
+  el.querySelectorAll('[data-rt-th]').forEach((box) => {
+    const id = box.dataset.rtTh;
+    const hit = (e) => {
+      const t = rtTh[id];
+      if (!t) return;
+      if (e.target.closest('[data-rt-th-t]')) {
+        t.open = !t.open;
+        rtThPaint(id);
+        if (t.open) rtThLoad(id);
+        return;
+      }
+      const c = e.target.closest('.rt-th-c');
+      if (!c) return;
+      // 크게 — 작은 그림을 먼저 띄우고 큰 그림(1024)이 오면 바꾼다
+      const list = rtThOrder(t).filter((f) => t.img.has(rtThKey(f)));
+      const at = list.findIndex((f) => f.name === c.dataset.n);
+      if (at < 0) return;
+      openRefLightbox(list.map((f) => 'data:image/jpeg;base64,' + t.img.get(rtThKey(f))), at, async (i) => {
+        const k = rtThKey(list[i]);
+        if (!t.big.has(k)) { const g = await rtThGet(id, [list[i].name], true); if (g && g[0]) t.big.set(k, 'data:image/jpeg;base64,' + g[0]); }
+        return t.big.get(k);
+      });
+    };
+    box.addEventListener('click', hit);
+    box.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('rt-th-c')) { e.preventDefault(); hit(e); } });
+  });
 }
 function rtBind(el) {
   // 찾기 (대표 4157) — 칠 때마다 목록만 · 첫 쪽부터 · 폰 「검색」 키는 자판을 내린다
@@ -5448,6 +5563,7 @@ function rtBind(el) {
     const u = location.origin + '/retouch?r=' + encodeURIComponent(b.dataset.rtrCopylink);
     try { navigator.clipboard.writeText(u); toast('신부 링크를 복사했어요 — 카톡으로 보내 주세요'); } catch { toast(u); }
   }));
+  rtThBind(el);
   // 보정본 올리기
   el.querySelectorAll('[data-rt-up]').forEach((zone) => {
     const id = zone.dataset.rtUp;
@@ -5456,11 +5572,11 @@ function rtBind(el) {
     zone.addEventListener('drop', async (e) => {
       e.preventDefault();
       const got = await selFromDrop(e.dataTransfer);
-      rtUpload(id, got.items);
+      rtUpload(id, got.items, zone);
     });
   });
   el.querySelectorAll('[data-rt-files]').forEach((inp) => inp.addEventListener('change', () => {
-    rtUpload(inp.dataset.rtFiles, Array.from(inp.files || []).map((f2) => ({ name: f2.name, file: f2 })));
+    rtUpload(inp.dataset.rtFiles, Array.from(inp.files || []).map((f2) => ({ name: f2.name, file: f2 })), inp.closest('[data-rt-up]'));
     inp.value = '';
   }));
   // 다시 복사 · 접수 되돌리기 — 웹 셀렉 목록에 있던 손잡이를 그대로 쓴다
@@ -5478,6 +5594,12 @@ function rtBind(el) {
     rtLoad();
   }));
 }
+// 폴더 목록에서 사진만 (맥 찌꺼기 ._ 빼고) 번호 순 — 세기·썸네일·보내기가 같은 것을 본다
+function rtPics(entries) {
+  const col = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+  return (entries || []).filter((e) => !e.dir && /\.(jpe?g|png)$/i.test(e.name) && !String(e.name).startsWith('._'))
+    .map((e) => ({ name: e.name, rev: e.rev || '' })).sort((a, b) => col.compare(a.name, b.name));
+}
 /* 보정본 폴더 목록 — JPG·PNG 이름만, 번호 순 (신부 화면 차례) */
 async function rtListNames(id) {
   const r = await sb.rpc('admin_retouch_ls_req', { p_booking_id: id });
@@ -5486,8 +5608,7 @@ async function rtListNames(id) {
   const res = await dbxWait('admin_dbx_ls_res', { p_req: r.data.req });
   if (!res || res.missing) return [];
   if (res.error) throw new Error(res.error);
-  const col = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
-  return (res.entries || []).filter((e) => !e.dir && /\.(jpe?g|png)$/i.test(e.name) && !String(e.name).startsWith('._')).map((e) => e.name).sort(col.compare);
+  return rtPics(res.entries).map((f) => f.name);
 }
 // 신부 링크 — 내 예약 확인을 거치지 않고 바로 보정본 화면 (adm 없이 — 관리자 표시가 붙으면 안 된다)
 function rtCopyLink(id) {
@@ -5548,6 +5669,8 @@ async function rvLoad() {
     + (open.length ? open.map(rtRvRow).join('') : '<p class="dbx-msg">들어온 수정 요청이 없어요.</p>')
     + (fin.length ? '<details class="rt-fin"><summary>끝난 것 ' + fin.length + '</summary>' + fin.map(rtRvRow).join('') + '</details>' : '');
   rvBind(el);
+  // 고치는 중인 줄은 보정본 폴더에 지금 있는 사진도 (썸네일 — 대표 4353)
+  [...new Set(open.filter((x) => x.status === 'working').map((x) => x.booking_id))].forEach((id) => rtCountLoad(id));
 }
 /* ⚠ 이름이 rvRow 였을 때 통계 「이벤트 후기」 의 rvRow(r) 에 덮여 수정 요청 칸이 후기 줄로 나왔다 (12/19 찾음) — 이름을 갈라 둔다 */
 function rtRvRow(x) {
@@ -5582,7 +5705,7 @@ function rtRvRow(x) {
       + '<p class="rt-up-t">고친 사진 올리기</p>'
       + '<p class="rt-up-s">보정본 폴더로 들어가요. 같은 이름이면 새 것으로 바뀌어요. 다 올리면 「수정 완료」를 눌러 주세요.</p>'
       + '<label class="btn-sm">파일 고르기<input type="file" multiple accept=".jpg,.jpeg,image/jpeg" hidden data-rt-files="' + esc(x.booking_id) + '" /></label>'
-      + '<p class="rt-up-msg" data-rt-msg="' + esc(x.booking_id) + '"></p></div>';
+      + '<p class="rt-up-msg" data-rt-msg="' + esc(x.booking_id) + '"></p>' + rtThHtml(x.booking_id) + '</div>';
   }
   body += '</div>';
   return '<div class="rt-row rv-row' + (x.closed ? ' closed' : '') + '">'
@@ -5639,28 +5762,31 @@ function rvBind(el) {
     toast('추가 사진을 받기 시작해요 (zip)');
     window.location.href = u;
   }));
+  rtThBind(el);
   // 고친 사진 올리기 — 보정 작업 줄과 같은 손잡이
   el.querySelectorAll('[data-rt-up]').forEach((zone) => {
     const id = zone.dataset.rtUp;
     ['dragenter', 'dragover'].forEach((n) => zone.addEventListener(n, (e) => { e.preventDefault(); zone.classList.add('over'); }));
     ['dragleave', 'drop'].forEach((n) => zone.addEventListener(n, () => zone.classList.remove('over')));
-    zone.addEventListener('drop', async (e) => { e.preventDefault(); const got = await selFromDrop(e.dataTransfer); rtUpload(id, got.items); });
+    zone.addEventListener('drop', async (e) => { e.preventDefault(); const got = await selFromDrop(e.dataTransfer); rtUpload(id, got.items, zone); });
   });
   el.querySelectorAll('[data-rt-files]').forEach((inp) => inp.addEventListener('change', () => {
-    rtUpload(inp.dataset.rtFiles, Array.from(inp.files || []).map((f2) => ({ name: f2.name, file: f2 })));
+    rtUpload(inp.dataset.rtFiles, Array.from(inp.files || []).map((f2) => ({ name: f2.name, file: f2 })), inp.closest('[data-rt-up]'));
     inp.value = '';
   }));
 }
 
-async function rtUpload(id, items) {
-  const msg = document.querySelector('[data-rt-msg="' + CSS.escape(id) + '"]');
+// zone = 누른 칸. 같은 분이 「보정 작업」 과 「수정 요청」 두 탭에 다 있으면 id 로만 찾을 때 안 보이는 탭 쪽에 글이 적혔다
+async function rtUpload(id, items, zone) {
+  const msg = (zone && zone.querySelector('[data-rt-msg]')) || document.querySelector('[data-rt-msg="' + CSS.escape(id) + '"]');
   const jpg = (items || []).filter((it) => /\.jpe?g$/i.test(it.name) && !String(it.name).startsWith('._'));
   if (!jpg.length) { if (msg) msg.textContent = 'JPG 파일이 없어요.'; return; }
   if (msg) msg.textContent = '올리는 중… 0 / ' + jpg.length;
   const out = await selUpload(null, jpg, (d, bad) => { if (msg) msg.textContent = '올리는 중… ' + d + ' / ' + jpg.length + (bad ? ' (못 올린 것 ' + bad + ')' : ''); },
     (names) => sb.rpc('admin_retouch_up_req', { p_booking_id: id, p_names: names }));
   if (msg) msg.textContent = out.done + '장 올렸어요' + (out.failed.length ? ' · 못 올린 것 ' + out.failed.length + '장: ' + out.failed.slice(0, 5).map((x) => x.name).join(', ') : '') + (out.stopped ? ' · ' + out.stopped : '');
-  rtCountLoad(id);
+  const miss = new Set(out.failed.map((x) => x.name));
+  rtCountLoad(id, jpg.map((x) => x.name).filter((n) => !miss.has(n)));
 }
 
 // 끌어다 놓은 것에서 폴더 이름과 파일들을 꺼낸다
