@@ -5205,7 +5205,7 @@ function rtRow(x, no) {
       : x.purge_due && !x.purge_ask && x.purge && x.purge.snooze ? ' · <b>' + esc(ymdDot(x.purge.snooze)) + '</b> 에 지울지 다시 알림'
       : x.purge_due ? ' · 2주 지남' : ' · 2주 되는 <b>' + esc(ymdDot(x.delete_at)) + '</b> 에 지울지 알림') + '</p>' : '')
     + (x.purge_due ? rtpHtml(x) : '')
-    + (x.ship ? '<p class="rt-memo">앨범 받는 곳 · ' + esc(x.ship.name) + ' · ' + esc(x.ship.phone) + '<br />' + esc(x.ship.addr) + '</p>' : '')
+    + (x.ship ? '<p class="rt-memo">주소 : ' + esc(x.ship.addr) + '<br />연락처 : ' + esc(x.ship.phone) + '<br />성함 : ' + esc(x.ship.name) + '</p>' : '')
     + (x.fast ? '<label class="rt-paid"><input type="checkbox" data-rt-paid="' + esc(x.id) + '"' + (x.fast_paid_at ? ' checked' : '') + ' /> 빠른 작업 입금 확인</label>' : '')
     + (gone ? '' : '<div class="rt-btns">'
     + (x.copy_dest ? '<button type="button" class="btn-sm btn-primary-sm" data-rt-dl="' + esc(x.id) + '">셀렉 파일 받기</button>'
@@ -5257,7 +5257,7 @@ function rtRawRow(x, no) {
     + (x.sent_n > 0 ? '<p class="rt-info">신부에게 보낸 보정본 <b>' + (x.files_n || 0) + '장</b> · ' + esc(fmtDateTime(x.sent_at)) + (x.sent_n > 1 ? ' (' + x.sent_n + '번째)' : '')
       + (x.rounds_open > 0 ? ' · <b class="rt-red">열린 수정 요청 ' + x.rounds_open + '</b>' : '') + '</p>' : '')
     + (x.approved_at ? '<p class="rt-info">✓ 최종 승인 ' + esc(fmtDateTime(x.approved_at)) + ' · 예전 신부님이라 삭제 알림은 없어요</p>' : '')
-    + (x.ship ? '<p class="rt-memo">앨범 받는 곳 · ' + esc(x.ship.name) + ' · ' + esc(x.ship.phone) + '<br />' + esc(x.ship.addr) + '</p>' : '')
+    + (x.ship ? '<p class="rt-memo">주소 : ' + esc(x.ship.addr) + '<br />연락처 : ' + esc(x.ship.phone) + '<br />성함 : ' + esc(x.ship.name) + '</p>' : '')
     + rtRawPhoneHtml(x)
     + rtRawAlbumHtml(x)
     + '<div class="rt-btns">'
