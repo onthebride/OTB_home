@@ -139,7 +139,7 @@
     }
     // 상태 — 보내 드린 동안엔 수정 요청 하는 법을 크게 (2026-12-28 대표 4443 «좀 강조를 해줘») · 승인 뒤엔 삭제일을 크게
     $('statusBox').innerHTML = sent()
-      ? '<div class="rt-how"><p class="rt-how-t">수정사항이 있으면 사진을 눌러 크게 보시고 아래에 적어 주세요!</p><p class="rt-how-s">수정사항은 모아서 <b>한 번에</b> 보내셔야 합니다.<br>따로 보내시면 <b>순서가 밀립니다.</b></p></div>'
+      ? '<div class="rt-how"><p class="rt-how-t">수정사항이 있으면 사진을 눌러 크게 보시고 아래에 적어 주세요!</p><p class="rt-how-s">수정사항은 모아서 <b>한 번에</b> 보내셔야 합니다.<br>따로 보내시면 <b>순서가 밀립니다.</b></p><p class="rt-how-s rt-how-ok">더 이상 수정사항이 없으면 <b>최종 승인</b>을 눌러 주세요.</p></div>'
       : (rt.status === 'approved' || rt.status === 'shipped') && del   // RAW(예전 신부님)는 삭제일이 없다
       ? (new Date(rt.delete_at) > new Date() ? `<p class="rt-del"><b>${del}</b>에 원본·보정본이 삭제됩니다.</p><p class="rt-del-s">그 전에 꼭 받아 두세요.<br>삭제된 뒤에는 다시 받을 수 없습니다.</p>`
         : '<p class="rt-del">원본·보정본이 <b>곧 삭제됩니다.</b></p><p class="rt-del-s">아직 안 받으셨다면 지금 받아 두세요.<br>삭제된 뒤에는 다시 받을 수 없습니다.</p>')
@@ -427,6 +427,24 @@
     b.textContent = old;
   }
 
+  /* 보고 있는 사진 한 장만 — 원본 크기 (2026-12-28 대표 4460 «각 사진별로 다운로드도 할 수 있게 해줘»)
+     카톡 안에서는 파일 저장이 안 되니(계약사항 받기와 같다) 그 주소를 휴대폰 브라우저로 연다 */
+  async function saveOne() {
+    const b = $('vOne'), i = vPos;
+    b.disabled = true;
+    b.textContent = '준비하는 중…';
+    try {
+      const r = await fetch(`${FN}?${KQ}&rtone=${i}&v=${ver}`);
+      if (r.status === 409) { toast('사진이 새로 바뀌었습니다. 새로고침한 뒤 받아 주세요.'); return; }
+      const j = r.ok ? await r.json() : null;
+      if (!j || !j.url) throw new Error('link');
+      const talk = /KAKAOTALK/i.test(navigator.userAgent);
+      toast(talk ? '휴대폰 브라우저에서 받습니다' : `${files[i]} 받기를 시작합니다`);
+      location.href = talk ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(j.url) : j.url;
+    } catch { toast('지금은 받을 수 없습니다. 조금 뒤 다시 눌러 주세요.'); }
+    finally { b.disabled = false; b.textContent = '이 사진 받기'; }
+  }
+
   /* ===== 손잡이 ===== */
   function bind() {
     $('grid').addEventListener('click', (e) => {
@@ -446,6 +464,7 @@
       }
     });
     $('vClose').addEventListener('click', () => closeViewer(false));
+    if ($('vOne')) $('vOne').addEventListener('click', saveOne);
     $('vPrev').addEventListener('click', () => step(-1));
     $('vNext').addEventListener('click', () => step(1));
     $('vNote').addEventListener('input', () => {

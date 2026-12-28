@@ -402,14 +402,14 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
     if (req.method !== 'GET') return json({ error: 'method' }, 405, NOSTORE);
     const u = new URL(req.url);
     const b = u.searchParams.get('b') || '';
-    // RAW 찾기 셀렉 보정본 (2026-12-23 대표 4083, DB 20261223d) — 예약 id 대신 폴더 열쇠 r. 열쇠로는 보정본 길(rt·rtbig·rtzip)만 열린다
+    // RAW 찾기 셀렉 보정본 (2026-12-23 대표 4083, DB 20261223d) — 예약 id 대신 폴더 열쇠 r. 열쇠로는 보정본 길(rt·rtbig·rtone·rtzip)만 열린다
     const rk = u.searchParams.get('r') || '';
     const isRaw = !b && UUID.test(rk);
     if (!UUID.test(b) && !isRaw) return json({ error: 'bad' }, 400, NOSTORE);
     const ctxFn = isRaw ? 'svc_rr_ctx' : 'svc_rt_ctx';
     const keyArg = isRaw ? { p_token: rk } : { p_booking_id: b };
     // 열쇠로는 보정본 길만 — 원본 셀렉 목록(list)·썸네일(c·i)·크게(big)는 DB 를 부르기 전에 막는다
-    if (isRaw && u.searchParams.get('rt') == null && u.searchParams.get('rtbig') == null && !u.searchParams.has('rtzip')) return json({ error: 'bad' }, 400, NOSTORE);
+    if (isRaw && u.searchParams.get('rt') == null && u.searchParams.get('rtbig') == null && u.searchParams.get('rtone') == null && !u.searchParams.has('rtzip')) return json({ error: 'bad' }, 400, NOSTORE);
     try {
       // ① 목록 — 처음 한 번은 드롭박스에서 읽어(8초쯤) 적어 두고, 그다음부터는 적어 둔 것
       if (u.searchParams.has('list')) {
@@ -432,10 +432,11 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
         return json({ v: x.ver || String(Date.parse(x.listed_at)), n: x.n, chunk: CHUNK, files: x.paths || [] }, 200, NOSTORE);
       }
 
-      // ⓪ 보정본 (관리자가 「신부에게 보내기」를 누른 뒤에만) — rt=list 목록 · rt=1&i= 썸네일 · rtbig= 크게 · rtzip=1 모두 받기 링크
+      // ⓪ 보정본 (관리자가 「신부에게 보내기」를 누른 뒤에만) — rt=list 목록 · rt=1&i= 썸네일 · rtbig= 크게 · rtone= 한 장 받기 주소(원본 크기) · rtzip=1 모두 받기 링크
       const rtq = u.searchParams.get('rt');
       const rtbig = u.searchParams.get('rtbig');
-      if (rtq != null || rtbig != null || u.searchParams.has('rtzip')) {
+      const rtone = u.searchParams.get('rtone');
+      if (rtq != null || rtbig != null || rtone != null || u.searchParams.has('rtzip')) {
         if (rtq === 'list' || u.searchParams.has('rtzip')) {
           const x = await rpc(ctxFn, { ...keyArg, p_from: 0, p_n: 2000 });
           if (!x || !x.ok) return json({ state: (x && x.state) || 'none' }, 403, NOSTORE);
@@ -445,8 +446,8 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
           return link ? json({ url: link, direct: await directZip(link) }, 200, NOSTORE) : json({ error: 'link' }, 502, NOSTORE);
         }
         let args;
-        if (rtbig != null) {
-          const n = Number(rtbig);
+        if (rtbig != null || rtone != null) {
+          const n = Number(rtbig != null ? rtbig : rtone || NaN);
           if (!Number.isInteger(n) || n < 0) return json({ error: 'bad' }, 400, NOSTORE);
           args = { ...keyArg, p_idx: [n] };
         } else {
@@ -461,6 +462,12 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
         if (v && v !== String(x.ver)) return json({ error: 'list_changed' }, 409, NOSTORE);
         const paths = (x.paths || []).filter(Boolean);
         if (!paths.length) return json({ error: 'none' }, 404, NOSTORE);
+        // 사진 한 장 받기 (2026-12-28 대표 4460 «보정한건 그것만 받으면 되는데 다 받는 방법밖에 없네») — 몇 시간만 열리는 그 한 장 주소. 첨부로 내려와 화면이 안 넘어간다
+        if (rtone != null) {
+          const o = await dbx(x.token, 'files/get_temporary_link', { path: x.dir + '/' + paths[0] });
+          if (o.ok && o.j && o.j.link) return json({ url: o.j.link }, 200, NOSTORE);
+          return o.status === 429 ? busy(o.retry) : json({ error: 'dbx', status: o.status }, 502, NOSTORE);
+        }
         if (rtbig != null) {
           const t = await thumbs(x.token, x.dir, [paths[0]], u.searchParams.get('sz') === 'm' ? MID_SIZE : BIG_SIZE);
           if (t.err) return t.err === 429 ? busy(t.retry) : json({ error: 'dbx', status: t.err }, 502, NOSTORE);

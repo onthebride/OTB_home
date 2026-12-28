@@ -12,6 +12,9 @@
 .rt-how-t { font-size: 1.12rem; font-weight: 700; line-height: 1.5; letter-spacing: -0.02em; }
 .rt-how-s { margin-top: 8px; font-size: .95rem; line-height: 1.6; }
 .rt-how-s b { font-weight: 700; color: var(--accent-ink); }
+/* 고칠 것이 없으면 (대표 4461) — 위의 주의와 갈라 보이게 */
+.rt-how-ok { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); text-wrap: balance; }
+.rt-how-ok b { color: var(--ink); }
 .rt-del { margin-top: 14px; font-size: .95rem; color: var(--accent-ink); }
 .rt-del b { font-weight: 700; }
 .rt-del-s { font-size: .84rem; color: var(--ink-soft); margin-top: 2px; word-break: keep-all; }
@@ -54,6 +57,10 @@
 .rt-dock-go { flex-shrink: 0; white-space: nowrap; border: 0; background: var(--ink); color: #fff; border-radius: 999px; padding: 12px 20px; font-size: .92rem; font-weight: 600; font-family: inherit; cursor: pointer; }
 /* 아래 줄이 있으면 바둑판 끝·알림 글이 그 위로 (select.css 의 --foot) */
 body.has-dock { --foot: 68px; }
+
+/* 크게 보기 위 — 이 사진 받기 (대표 4460) */
+.rt-one { margin-left: auto; margin-right: 4px; min-height: 40px; padding: 0 16px; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; background: transparent; color: #fff; font: inherit; font-size: .88rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.rt-one:disabled { opacity: .6; cursor: default; }
 
 /* 크게 보기 아래 — 이 사진 수정 요청 */
 .rt-view-bot { flex-direction: column; align-items: stretch; gap: 6px; }
