@@ -5075,7 +5075,7 @@ async function rtLoad(cached) {
   let data, error, rawRes;
   if (cached === true && rtLast) ({ data, error, rawRes } = rtLast);
   else {
-    const [a, b] = await Promise.all([sb.rpc('admin_retouch_list'), rtRawList()]);
+    const [a, b] = await Promise.all([sb.rpc('admin_retouch_list'), rtRawList(), rtMyLoad()]);
     ({ data, error } = a);
     rawRes = b;
     rtLast = { data, error, rawRes };
@@ -5090,8 +5090,12 @@ async function rtLoad(cached) {
   const now = fastQ[0] || normQ[0];
   if (now && !rtOpen.size) rtOpen.add(now.id);   // 처음엔 지금 차례를 펼쳐 둔다 — 빠른 작업이 있으면 그 칸 첫째
   const list = rtListHtml(rows);
+  const on = document.activeElement, myK = on && on.dataset && on.dataset.rtMy, myAt = myK ? on.selectionStart : 0;
   el.innerHTML = head + rtFindHtml(list.hits) + '<div class="rt-list">' + list.html + '</div>';
   rtBind(el);
+  // 메모를 적는 중에 다시 그려졌으면 (보정본 올리기가 끝났을 때) 적던 자리로
+  const back = myK && el.querySelector('[data-rt-my="' + myK + '"]');
+  if (back) { back.focus({ preventScroll: true }); back.setSelectionRange(myAt, myAt); }
   // 홈 「보정 작업」 에서 누른 줄 — 그 줄로 내려간다 (위에 붙는 탭 띠 높이만큼 덜)
   if (rtScrollTo) {
     const go = el.querySelector('[data-rt="' + rtScrollTo + '"]');
@@ -5117,6 +5121,55 @@ let rtFinOpen = false;    // 「끝난 작업」 을 펴 둔 채 쪽을 넘기�
    글자를 칠 때마다 목록(.rt-list)만 다시 그린다 — 글자칸은 안 바꾼다 (한글 조합이 안 끊기게) · 서버에 다시 안 묻는다 */
 let rtQ = '';
 let rtRowsNow = [];
+/* ===== 내 메모 (2026-12-28 대표 4525 «보정목록에 내가 메모할 수 있게») — DB 20261228d =====
+   줄마다 하나, 신부님 화면에는 안 실린다. 줄을 접어 두면 목록에 두 줄까지 보이고, 펴면 적는 칸.
+   적는 대로 저장(0.8초 쉬면 · 칸을 벗어나면 바로). 저장 전이거나 목록을 받는 사이에 적은 것은 받은 것으로 안 덮는다 */
+let rtMy = null;              // 열쇠 → 글. null = 못 읽음 → 칸을 안 보인다 (빈칸으로 보이면 있던 메모를 덮어쓰시게 된다)
+const rtMyWait = new Map();   // 아직 저장 안 된 것: 열쇠 → 타이머
+const rtMyAt = new Map();     // 마지막으로 적었거나 저장한 때
+let rtMyChain = Promise.resolve();
+const rtMyKey = (x) => (x.raw ? x.key : x.id) || '';
+async function rtMyLoad() {
+  const t0 = Date.now(), r = await sb.rpc('admin_rt_memos');
+  if (r.error || !r.data || typeof r.data !== 'object' || Array.isArray(r.data)) return;
+  const got = { ...r.data };
+  rtMyAt.forEach((at, k) => { if (rtMyWait.has(k) || at >= t0) { if (rtMy && rtMy[k]) got[k] = rtMy[k]; else delete got[k]; } });
+  rtMy = got;
+}
+const rtMySum = (x) => { const v = rtMy && String(rtMy[rtMyKey(x)] || '').trim(); return v ? '<span class="rt-my"><i>메모</i>' + esc(v) + '</span>' : ''; };
+function rtMyHtml(x) {
+  const k = rtMyKey(x);
+  if (!rtMy || !k) return '';
+  return '<label class="rt-mybox"><span>내 메모 <small>신부님께는 안 보여요</small><small class="rt-mynote" aria-live="polite"></small></span>'
+    + '<textarea data-rt-my="' + esc(k) + '" rows="1" maxlength="1000" placeholder="이 줄에 기억할 것을 적어 두세요">' + esc(rtMy[k] || '') + '</textarea></label>';
+}
+function rtMyFlush(k) {   // 한 줄로 세워 저장 — 늦게 떠난 옛 글이 새 글을 덮지 않게, 떠날 때의 글을 읽는다
+  clearTimeout(rtMyWait.get(k));
+  rtMyChain = rtMyChain.then(async () => {
+    if (!rtMyWait.has(k)) return;
+    const v = rtMy[k] || '', r = await sb.rpc('admin_rt_memo_save', { p_key: k, p_body: v });
+    rtMyAt.set(k, Date.now());
+    if (!r.error && (rtMy[k] || '') === v) rtMyWait.delete(k);
+    document.querySelectorAll('[data-rt-my="' + k + '"]').forEach((t) => { t.closest('.rt-mybox').querySelector('.rt-mynote').textContent = r.error ? '저장이 안 됐어요' : rtMyWait.has(k) ? '' : '저장됨'; });
+    if (r.error) toast('메모를 저장하지 못했어요: ' + r.error.message);
+  });
+  return rtMyChain;
+}
+function rtMyBind(el) {
+  el.querySelectorAll('[data-rt-my]').forEach((t) => {
+    const k = t.dataset.rtMy, fit = () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 260) + 'px'; };
+    fit();
+    t.addEventListener('input', () => {
+      rtMy[k] = t.value;
+      rtMyAt.set(k, Date.now());
+      t.closest('.rt-mybox').querySelector('.rt-mynote').textContent = '';
+      clearTimeout(rtMyWait.get(k));
+      rtMyWait.set(k, setTimeout(() => rtMyFlush(k), 800));
+      fit();
+    });
+    t.addEventListener('blur', () => { if (rtMyWait.has(k)) rtMyFlush(k); });
+  });
+}
 // 칸마다 처음 접수한 때 순서 (번호도 칸마다 1부터)
 function rtQueues(rows) {
   const byQueued = (a, b) => (Date.parse(a.queued_at) || 0) - (Date.parse(b.queued_at) || 0);
@@ -5196,14 +5249,14 @@ function rtRow(x, no) {
     + (x.editing ? '<i class="rt-b warn">신부가 고치는 중</i>' : '');
   const sum = '<summary>'
     + (no ? '<span class="rt-no">' + no + '</span>' : '')
-    + '<span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span>' + badges + '</span>'
+    + '<span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span>' + badges + (open ? '' : rtMySum(x)) + '</span>'
     + '<span class="rt-st rt-st-' + esc(x.status) + '">' + esc(RT_ST[x.status] || x.status) + '</span>'
     + '</summary>';
   if (!open) {
     return '<details class="rt-row" data-rt="' + esc(x.id) + '">' + sum + '</details>';
   }
   const cnt = rtCount[x.id];
-  const body = '<div class="rt-body">'
+  const body = '<div class="rt-body">' + rtMyHtml(x)
     + '<p class="rt-info">사진 <b>' + (x.n || 0) + '장</b>' + (extra ? ' (40 + 추가 ' + extra + ')' : '')
     + ' · 보정 <b>' + esc(x.strength || '-') + '</b>'
     + ' · 앨범 ' + ((x.albums || 0) + (x.albums_add || 0)) + '권' + (extra && (x.albums || 0) + (x.albums_add || 0) > 0 ? (x.album_pages ? ' (추가 사진도 앨범에)' : ' (추가 사진은 앨범 빼고)') : '')
@@ -5253,14 +5306,14 @@ function rtRawRow(x, no) {
     // 딱지에 드롭박스 폴더 앞 번호 — 목록 차례 번호와 갈려 보이게 (대표 4069 «149번 ○○○도» — 드롭박스 번호로 찾으신다)
     + '<span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span><i class="rt-b">RAW' + (x.no ? ' ' + (x.yy ? esc(x.yy) + '-' : '') + esc(x.no) : ' 찾기') + '</i>'
     + (alb.has ? '<i class="rt-b">앨범 ' + (alb.n ? alb.n + '권' : '있음') + '</i>' : '')
-    + (x.booking_id || x.phone ? '' : '<i class="rt-b manual">직접 링크</i>') + '</span>'
+    + (x.booking_id || x.phone ? '' : '<i class="rt-b manual">직접 링크</i>') + (open ? '' : rtMySum(x)) + '</span>'
     + '<span class="rt-st rt-st-' + esc(x.status === 'done' ? 'approved' : x.status) + '">' + esc(x.status === 'done' ? '작업 끝' : (RT_ST[x.status] || x.status)) + '</span>'
     + '</summary>';
   if (!open) return '<details class="rt-row rt-raw" data-rt="' + esc(x.id) + '">' + sum + '</details>';
   const d = rtwDue(x, startOfToday());
   const left = !d ? '' : d.left < 0 ? (-d.left) + '일 지남' : d.left === 0 ? '오늘 마감' : 'D-' + d.left;
   const btn = (st, label, cls) => '<button type="button" class="btn-sm' + (cls ? ' ' + cls : '') + '" data-rtr-st="' + st + '" data-rtr="' + esc(x.id) + '">' + label + '</button>';
-  const body = '<div class="rt-body">'
+  const body = '<div class="rt-body">' + rtMyHtml(x)
     // JPG·RAW 수는 RAW 찾기 기록과 짝이 맞을 때만 안다 · 올린 날을 아직 모르면(파일 목록 확인 중) 「확인 중」
     + '<p class="rt-info">' + (x.jpg != null ? 'JPG <b>' + (Number(x.jpg) || 0) + '장</b> · RAW ' + (Number(x.rawn) || 0) + '장 · ' : '')
     + '올린 날 ' + (!x.submitted_at ? '확인 중'
@@ -5514,6 +5567,7 @@ function rtBind(el) {
     if (h) window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - (bar ? bar.getBoundingClientRect().bottom : 0) - 8);
   }));
   rtpBind(el);   // 끝난 작업 줄의 「삭제」 (대표 4275)
+  rtMyBind(el);
   const fin = el.querySelector('details.rt-fin');
   if (fin) fin.addEventListener('toggle', () => { rtFinOpen = fin.open; });
   el.querySelectorAll('details.rt-row').forEach((d) => d.addEventListener('toggle', () => {
@@ -9199,4 +9253,6 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) expireConf(); });
 /* 📸 오늘 예식 — 켜 둔 채 날이 바뀌었으면 새로 받는다 (어제 예식이 「오늘」 로 남지 않게) */
 const todayWake = () => { if (todayStale()) loadBookings(); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') todayWake(); });
+// 메모를 적다가 앱을 바꾸거나 화면을 닫을 때 — 못 다 저장한 것을 바로 (대표 4525)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') [...rtMyWait.keys()].forEach(rtMyFlush); });
 window.addEventListener('pageshow', (e) => { if (e.persisted) todayWake(); });

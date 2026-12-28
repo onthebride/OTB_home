@@ -2577,6 +2577,15 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-select .rtr-alb .rt-info { flex: 0 0 100%; margin: 0; }
 #tab-select .rtr-alb .btn-sm { padding-left: 11px; padding-right: 11px; }
 /* 예약 없는 신부님 번호 (대표 4330) — 글자칸 16px (아이폰이 누를 때 화면을 키우지 않게) · 360px 에서도 「저장」 까지 한 줄 */
+/* 내 메모 (대표 4525) — 접은 줄에선 두 줄까지, 펴면 적는 칸 (글자 16px: 아이폰이 화면을 안 키우게) */
+#tab-select .rt-my { flex: 1 0 100%; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .86rem; line-height: 1.5; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+#tab-select .rt-my i { font-style: normal; font-weight: 700; font-size: .76rem; color: var(--ink-soft); margin-right: 6px; }
+#tab-select .rt-mybox { display: block; margin: 0 0 14px; }
+#tab-select .rt-mybox > span { display: flex; align-items: baseline; gap: 8px; font-size: .84rem; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+#tab-select .rt-mybox small { font-weight: 400; font-size: .78rem; color: var(--ink-soft); }
+#tab-select .rt-mybox .rt-mynote { margin-left: auto; }
+#tab-select .rt-mybox textarea { display: block; width: 100%; box-sizing: border-box; border: 1px solid var(--edge); border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 16px; line-height: 1.5; color: var(--ink); background: #fff; outline: none; resize: none; }
+#tab-select .rt-mybox textarea:focus { border-color: var(--ink); }
 #tab-select .rtr-tel { align-items: center; }
 #tab-select .rtr-tel .rt-info { margin: 0 4px 0 0; }
 #tab-select .rtr-tel .rt-info b { color: var(--ink); font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
