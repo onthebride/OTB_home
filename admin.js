@@ -5720,11 +5720,11 @@ async function rvLoad() {
 /* ⚠ 이름이 rvRow 였을 때 통계 「이벤트 후기」 의 rvRow(r) 에 덮여 수정 요청 칸이 후기 줄로 나왔다 (12/19 찾음) — 이름을 갈라 둔다 */
 function rtRvRow(x) {
   const add = x.kind === 'add';
-  const what = add ? '사진 추가·교체 ' + x.n + '장 · ' + Number(x.cost || 0).toLocaleString('ko-KR') + '원' : '수정 요청 ' + x.n + '장';
+  const what = add ? (x.album_mode === 'swap' ? '앨범 사진 교체 ' : '사진 추가 ') + x.n + '장 · ' + Number(x.cost || 0).toLocaleString('ko-KR') + '원' : '수정 요청 ' + x.n + '장';
   const copy = add ? (x.copy_status === 'done' ? '' : (x.copy_status === 'failed' ? '⚠ 추가 사진 복사 안 됨' : '추가 사진 폴더로 복사하는 중')) : '';
   let body = '<div class="rt-body">';
   if (add) {
-    body += '<p class="rt-info">' + esc(RV_MODE[x.album_mode] || '') + (x.swap_out && x.swap_out.length ? ' · 앨범에서 뺄 사진 <b>' + x.swap_out.map(esc).join(', ') + '</b>' : '') + '</p>'
+    body += '<p class="rt-info">' + (x.album_mode === 'swap' ? '' : esc(RV_MODE[x.album_mode] || '')) + (x.swap_out && x.swap_out.length ? '앨범에서 뺄 사진 <b>' + x.swap_out.map(esc).join(', ') + '</b>' : '') + '</p>'
       + '<p class="rt-memo">' + (x.files || []).map(esc).join(', ') + '</p>'
       + (copy ? '<p class="rt-warn">' + esc(copy) + (x.copy_err ? ' (' + esc(x.copy_err) + ')' : '') + '</p>' : '')
       + (x.copy_missing && x.copy_missing.length ? '<p class="rt-warn">못 찾은 파일: ' + x.copy_missing.map(esc).join(', ') + '</p>' : '');

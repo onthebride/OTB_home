@@ -12,9 +12,10 @@
      화면 가까이 온 묶음만 받고, 멀어진 묶음은 그림을 떼어 폰 메모리를 아낀다 (다시 오면 브라우저 캐시에서).
    · 누르는 대로 저장된다 — 나중에 이어서 고를 수 있다. 보던 자리도 기억한다.
    · ?adm=1 — 관리자가 확인하러 열 때. 아무것도 바꾸지 않는다 (대표가 눌러 신부의 셀렉이 바뀌면 안 된다).
-   · ?add=1 — 보정본을 받은 뒤 「사진 추가·교체」 (12/18 대표 3667·3669 «추가는 수정처럼 / 입금 후 작업시작 / 횟수 제한 없음»).
-     원본에서 새로 고를 사진만 체크한다 (이미 보정한 것·전에 추가한 것은 못 고름). 체크는 이 기기에만 두었다가
-     「추가 접수」 때 한 번에 보낸다 → 장당 금액·계좌 · 앨범이 있으면 넣는 방법(페이지 추가 / 보정본과 바꾸기 / 안 넣음) */
+   · ?add=1 「사진 추가」 · ?add=swap 「앨범 사진 교체」 — 보정본을 받은 뒤 (12/18 대표 3667·3669 «추가는 수정처럼 / 입금 후 작업시작 / 횟수 제한 없음»).
+     12/28 대표 4482 «직관적이지 않은데 교체와 추가를 따로 버튼을 만드는게» — 한 창에서 고르던 것을 단추부터 갈랐다. 교체는 앨범이 있을 때만.
+     원본에서 새로 고를 사진만 체크한다 (이미 보정한 것·전에 추가한 것은 못 고름). 체크는 이 기기에만 두었다가 접수 때 한 번에 보낸다 → 장당 금액·계좌
+     추가: 앨범이 있으면 앨범 페이지도 추가 / 앨범엔 안 넣기 · 교체: 새로 넣을 사진 체크 → 앨범에서 뺄 보정본을 같은 장수만큼 */
 (function () {
   const cfg = window.OTB_CONFIG || {};
   const FN = (cfg.SUPABASE_URL || '') + '/functions/v1/select-photos';
@@ -36,10 +37,10 @@
   const BANK_NO = BANK_ACC.no;
 
   let info = null;
-  const wantAdd = params.get('add') === '1';
-  let addMode = false;
+  const wantAdd = ['1', 'swap'].includes(params.get('add'));
+  let addMode = false;                       // false · 'add'(사진 추가) · 'swap'(앨범 사진 교체)
   const doneSet = new Set();                 // 추가 모드: 이미 보정한(접수한) 것 + 전에 추가한 것
-  const ADD_KEY = 'otb-rt-add-' + bid;       // 추가 모드 체크는 이 기기에만 (접수 때 한 번에 보낸다)
+  const ADD_KEY = (params.get('add') === 'swap' ? 'otb-rt-swap-' : 'otb-rt-add-') + bid;       // 추가 모드 체크는 이 기기에만 (접수 때 한 번에 보낸다)
   let files = [];          // 공유 폴더 안 상대 경로 (번호 = 차례)
   let ver = '';            // 목록 버전 — 썸네일 주소에 붙인다. 서버 목록과 다르면 409 → 다시 연다
   let CH = 24;
@@ -86,7 +87,7 @@
     const m = String((e && e.message) || '');
     if (m.includes('select_too_few')) return `사진 ${BASE}장을 채워 주세요.`;
     if (m.includes('select_no_strength')) return '보정 강도를 골라 주세요.';
-    if (m.includes('select_cannot_edit:retouch')) return '보정 작업이 시작되어 접수를 고칠 수 없어요. 보정본을 받으신 뒤 「사진 추가·교체」로 바꿔 주세요.';
+    if (m.includes('select_cannot_edit:retouch')) return '보정 작업이 시작되어 접수를 고칠 수 없어요. 보정본을 받으신 뒤 보정본 확인 화면에서 추가하거나 바꾸실 수 있어요.';
     if (m.includes('select_cannot_edit')) return '셀렉 기한이 지나 수정할 수 없어요. 채팅으로 말씀해 주세요.';
     if (m.includes('select_closed')) return '지금은 셀렉을 바꿀 수 없어요. 페이지를 새로 열어 주세요.';
     if (m.includes('select_too_many')) return '너무 많이 담으셨어요. 접수는 400장까지예요. 몇 장을 빼 주세요.';
@@ -115,10 +116,12 @@
     (info.picks || []).forEach((k) => cart.add(k));
     // 접수된 것을 볼 때는 접수한 그대로
     if (info.state === 'done' && (info.finals || []).length) { cart.clear(); info.finals.forEach((k) => cart.add(k)); }
-    // 사진 추가·교체 — 보정본을 보낸 뒤(sent)에만. 아니면 보정본 화면으로
+    // 사진 추가 · 앨범 사진 교체 — 보정본을 보낸 뒤(sent)에만 · 교체는 앨범이 있어야. 아니면 보정본 화면으로
     if (wantAdd) {
       if (readOnly || !(info.state === 'done' && info.rt && info.rt.status === 'sent')) { location.replace('retouch?b=' + encodeURIComponent(bid)); return; }
-      addMode = true;
+      addMode = params.get('add') === 'swap' ? 'swap' : 'add';
+      if (addMode === 'swap' && !(Number(info.rt.albums) > 0)) { location.replace('retouch?b=' + encodeURIComponent(bid)); return; }
+      if (addMode === 'swap') addModeSel = 'swap';
       (info.finals || []).concat(info.rt.added || []).forEach((k) => doneSet.add(k));
       cart.clear();
       try { JSON.parse(sessionStorage.getItem(ADD_KEY) || '[]').forEach((k) => { if (!doneSet.has(k)) cart.add(k); }); } catch { /* 그만 */ }
@@ -155,7 +158,7 @@
     $('foot').hidden = !canEdit();
     document.body.classList.toggle('has-foot', canEdit());
     if (canEdit() && !addMode) $('upBox').hidden = false;
-    if (addMode) $('tabCart').firstChild.textContent = '추가';
+    if (addMode) $('tabCart').firstChild.textContent = addMode === 'swap' ? '새로 넣을 사진' : '추가';
     paintFoot();
     buildGrid();
     updateCount();
@@ -171,8 +174,10 @@
     if (addMode) {
       $('backLink').href = 'retouch?b=' + encodeURIComponent(bid);
       $('backLink').textContent = '보정본 확인';
-      document.querySelector('.sl-title').textContent = '사진 추가·교체';
-      document.querySelector('.sl-lead').innerHTML = `보정본에 더할 사진을 <b>체크</b>해 주세요.<br>장당 <b>${unit}</b> · 입금이 확인되면 작업해요.`;
+      document.querySelector('.sl-title').textContent = addMode === 'swap' ? '앨범 사진 교체' : '사진 추가';
+      document.querySelector('.sl-lead').innerHTML = addMode === 'swap'
+        ? `<b>1.</b> 앨범에 새로 넣을 사진을 <b>체크</b>해 주세요.<br><b>2.</b> <b>뺄 사진 고르기</b>를 눌러 뺄 사진을 골라 주세요.<br>장당 <b>${unit}</b> · 입금이 확인되면 작업해요.`
+        : `보정본에 더할 사진을 <b>체크</b>해 주세요.<br>장당 <b>${unit}</b> · 입금이 확인되면 작업해요.`;
       $('rulesList').hidden = true;
       $('guideBody').innerHTML = guideHtml();
       $('guideBox').hidden = false;
@@ -478,10 +483,11 @@
   let allPos = 0;
   /* 아래 줄 단추 — 전체를 볼 때는 「셀렉 확인」(고른 사진만 보기), 고른 사진을 볼 때는 「접수」 (12/27 대표 «셀렉 확인 화면에 들어가면 아래에 접수 보이게») */
   function paintFoot() {
-    $('goBtn').textContent = view === 'all' ? '셀렉 확인' : (addMode ? '추가 접수' : '접수');
+    $('goBtn').textContent = addMode === 'swap' ? '뺄 사진 고르기' : view === 'all' ? '셀렉 확인' : (addMode ? '추가 접수' : '접수');
   }
   function goNext() {
-    if (view === 'all') setView('cart');
+    if (addMode === 'swap') openAddSheet();   // 교체는 바로 뺄 사진으로 — 화면을 하나 덜 거친다
+    else if (view === 'all') setView('cart');
     else if (addMode) openAddSheet();
     else openSheet();
   }
@@ -523,7 +529,7 @@
     tc.classList.toggle('full', n === BASE);
     tc.classList.toggle('over', n > BASE);
     // 아래 줄 — 몇 장(넘으면 아래에 추가 몇 장) · 진행 막대 (디자인 3번). 추가·교체 때는 장수만
-    $('footN').innerHTML = addMode ? `${num(n)}장<small>추가</small>`
+    $('footN').innerHTML = addMode ? `${num(n)}장<small>${addMode === 'swap' ? '교체' : '추가'}</small>`
       : `${num(n)}<small>/ ${BASE}장</small>${n > BASE ? `<em>추가 ${num(n - BASE)}장</em>` : ''}`;
     $('footP').hidden = addMode;
     $('footBar').style.width = Math.min(100, (n / BASE) * 100) + '%';
@@ -823,7 +829,7 @@
         + li('제본·배송은 주말·공휴일 빼고 약 15일')
         + '</ul>');
   }
-  /* ===== 사진 추가·교체 접수 (?add=1) ===== */
+  /* ===== 사진 추가 (?add=1) · 앨범 사진 교체 (?add=swap) 접수 ===== */
   let addSheetEl = null;
   let addModeSel = null;             // pages · swap · none
   const swapSet = new Set();         // 교체: 앨범에서 뺄 보정본 이름
@@ -839,9 +845,9 @@
     addSheetEl.hidden = true;
     addSheetEl.setAttribute('role', 'dialog');
     addSheetEl.setAttribute('aria-modal', 'true');
-    addSheetEl.innerHTML = '<div class="sl-sheet"><div class="sl-sheet-head"><h2>사진 추가·교체</h2>'
+    addSheetEl.innerHTML = '<div class="sl-sheet"><div class="sl-sheet-head"><h2>' + (addMode === 'swap' ? '앨범에서 뺄 사진' : '사진 추가') + '</h2>'
       + '<button type="button" class="sl-view-x dark" data-add-close aria-label="닫기">✕</button></div>'
-      + '<div id="addBody"></div><button type="button" class="sl-submit" id="addGo">추가 접수하기</button></div>';
+      + '<div id="addBody"></div><button type="button" class="sl-submit" id="addGo"></button></div>';
     document.body.appendChild(addSheetEl);
     addSheetEl.addEventListener('click', (e) => {
       if (e.target === addSheetEl || e.target.closest('[data-add-close]')) { closeAddSheet(false); return; }
@@ -857,7 +863,7 @@
       }
     });
     addSheetEl.addEventListener('change', (e) => {
-      if (e.target.name === 'addMode') { addModeSel = e.target.value; paintAdd(); if (addModeSel === 'swap') loadSwap(); }
+      if (e.target.name === 'addMode') { addModeSel = e.target.value; paintAdd(); }
     });
     addSheetEl.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.swap) { e.preventDefault(); e.target.click(); } });
     addSheetEl.querySelector('#addGo').addEventListener('click', submitAdd);
@@ -874,19 +880,19 @@
   function paintAdd() {
     const el = addSheet();
     const c = addCost();
-    let h = `<p class="sl-sum-n">새로 고른 사진 <b>${num(c.n)}장</b></p>`;
-    if (c.A > 0) {
+    const swap = addMode === 'swap';
+    let h = swap ? `<p class="sl-sum-n">새로 넣을 사진 <b>${num(c.n)}장</b><br>앨범에서 뺄 사진도 <b>${num(c.n)}장</b> 골라 주세요.</p>`
+      : `<p class="sl-sum-n">새로 고른 사진 <b>${num(c.n)}장</b></p>`;
+    if (swap) {
+      h += `<h3 class="sl-sheet-h">뺄 사진 <small id="swapN"></small></h3>`
+        + (rtFiles ? '<div class="sl-swap"><div class="sl-swap-g">' + rtFiles.map((k, i) => `<div role="button" tabindex="0" class="sl-swap-c${swapSet.has(k) ? ' on' : ''}" data-swap="${esc(k)}" data-si="${i}" aria-pressed="${swapSet.has(k)}" aria-label="${esc(k)}"${rtRatio.has(i) ? ` style="--r:${rtRatio.get(i)}"` : ''}>${rtThumb.has(i) ? `<img alt="" src="${src(rtThumb.get(i))}" />` : ''}</div>`).join('') + '</div></div>'
+          : `<p class="sl-sheet-note">${swapFail ? '보정본을 불러오지 못했어요. 이 창을 닫고 다시 열어 주세요.' : '보정본을 불러오는 중…'}</p>`);
+    } else if (c.A > 0) {
       const opt = (v, t, s) => `<label class="sl-opt"><input type="radio" name="addMode" value="${v}"${addModeSel === v ? ' checked' : ''} /><span><b>${t}</b><small>${s}</small></span></label>`;
-      h += '<h3 class="sl-sheet-h">앨범에는</h3><div class="sl-opts">'
+      h += '<h3 class="sl-sheet-h">앨범에도 넣을까요?</h3><div class="sl-opts">'
         + opt('pages', '앨범 페이지도 추가', `앨범 ${c.A}권에 페이지를 더해요 · 페이지 장당 ${won(info.unit || 5000)} × ${c.A}권`)
-        + opt('swap', '앨범 사진과 바꾸기', '이미 보정한 사진과 바꿔 넣어요 · 페이지는 그대로')
         + opt('none', '앨범엔 안 넣기', '보정본만 받아요')
         + '</div>';
-      if (addModeSel === 'swap') {
-        h += `<h3 class="sl-sheet-h">앨범에서 뺄 보정본 <small id="swapN"></small></h3>`
-          + (rtFiles ? '<div class="sl-swap"><div class="sl-swap-g">' + rtFiles.map((k, i) => `<div role="button" tabindex="0" class="sl-swap-c${swapSet.has(k) ? ' on' : ''}" data-swap="${esc(k)}" data-si="${i}" aria-pressed="${swapSet.has(k)}" aria-label="${esc(k)}"${rtRatio.has(i) ? ` style="--r:${rtRatio.get(i)}"` : ''}>${rtThumb.has(i) ? `<img alt="" src="${src(rtThumb.get(i))}" />` : ''}</div>`).join('') + '</div></div>'
-            : `<p class="sl-sheet-note">${swapFail ? '보정본을 불러오지 못했어요. 이 창을 닫고 다시 열어 주세요.' : '보정본을 불러오는 중…'}</p>`);
-      }
     }
     h += payHtml(c, true) + '<p class="sl-sheet-note">입금이 확인되면 작업을 시작해요 · 보통 1~2주</p>';
     el.querySelector('#addBody').innerHTML = h;
@@ -897,10 +903,12 @@
     const c = addCost();
     const sn = el.querySelector('#swapN');
     if (sn) sn.textContent = `${num(swapSet.size)} / ${num(c.n)}장`;
-    const ready = c.n > 0 && (c.A === 0 || (addModeSel && (addModeSel !== 'swap' || swapSet.size === c.n)));
+    const swap = addMode === 'swap', left = c.n - swapSet.size;
+    const ready = c.n > 0 && (swap ? left === 0 : (c.A === 0 || !!addModeSel));
     const go = el.querySelector('#addGo');
     go.disabled = !ready;
-    go.textContent = c.n === 0 ? '사진을 체크해 주세요' : (ready ? `${won(c.total)} · 추가 접수하기` : (c.A > 0 && !addModeSel ? '앨범에 넣는 방법을 골라 주세요' : '뺄 보정본을 골라 주세요'));
+    go.textContent = c.n === 0 ? '사진을 체크해 주세요' : (ready ? `${won(c.total)} · ${swap ? '교체' : '추가'} 접수하기`
+      : (swap ? (left > 0 ? `뺄 사진을 ${num(left)}장 더 골라 주세요` : `뺄 사진을 ${num(-left)}장 빼 주세요`) : '앨범에도 넣을지 골라 주세요'));
   }
   /* 뺄 보정본 썸네일 — 창을 열 때 미리 받기 시작한다. 6장씩 넷을 같이 (하나씩 받으면 44장에 19초 — 12/27 잰 것).
      바쁘면(503)·끊기면 다시, 그사이 보정본이 바뀌었으면(409) 목록부터 다시 */
@@ -968,12 +976,12 @@
     b.insertBefore(img, b.firstChild);
   }
   function openAddSheet() {
-    if (!cart.size) { toast('추가할 사진을 먼저 체크해 주세요'); return; }
+    if (!cart.size) { toast(addMode === 'swap' ? '앨범에 새로 넣을 사진을 먼저 체크해 주세요' : '추가할 사진을 먼저 체크해 주세요'); return; }
     $('toast').hidden = true;
     for (const k of [...swapSet]) if (rtFiles && !rtFiles.includes(k)) swapSet.delete(k);
     addSheet().hidden = false;
     paintAdd();
-    if (addCost().A > 0) loadSwap();   // 앨범이 있으면 미리 — 「바꾸기」 를 눌렀을 때 바로 보이게
+    if (addMode === 'swap') loadSwap();
     if (window.otbLockScroll) window.otbLockScroll();
     if (!(history.state && history.state.sla)) history.pushState({ sla: 1 }, '');
   }

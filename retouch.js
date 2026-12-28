@@ -3,7 +3,7 @@
 
    · 사진을 눌러 크게 보고, 고칠 곳이 있으면 그 사진에 수정 요청을 적는다 (적는 대로 저장 — 초안).
      다 적으면 아래 「수정 요청 보내기」 → 대표 관리자 「수정 요청」 목록으로. 수정이 시작되면 여기에 「수정 작업 중」.
-   · 「사진 추가·교체」 → 셀렉 화면(select?b=…&add=1)에서 원본을 새로 골라 접수 (장당 금액·계좌 바로 안내, 입금 뒤 작업)
+   · 「사진 추가」(select?b=…&add=1) · 「앨범 사진 교체」(&add=swap, 앨범이 있을 때만) → 셀렉 화면에서 원본을 새로 골라 접수 (장당 금액·계좌 바로 안내, 입금 뒤 작업)
    · 고칠 곳이 없으면 「최종 승인」 — 열린 수정·추가가 없을 때만. 앨범이 있으면 받는 분·연락처·주소가 있어야 한다.
      승인 2주 뒤 원본·보정본이 지워진다 (대표 3616 «기한안에 필요하면 다시 받아라 그 뒤는 없다», 3671 앨범도 같게)
    · ?adm=1 — 관리자가 확인하러 열 때. 아무것도 바꾸지 않는다 */
@@ -147,7 +147,8 @@
     const open = openRounds();
     $('actsBox').innerHTML =
       `<button type="button" class="rt-btn" id="zipBtn">보정본 모두 받기</button>`
-      + (canEdit() && !RAW ? `<a class="rt-btn" href="select?b=${encodeURIComponent(bid)}&add=1">사진 추가·교체</a>` : '')
+      + (canEdit() && !RAW ? `<a class="rt-btn" href="select?b=${encodeURIComponent(bid)}&add=1">사진 추가</a>` : '')
+      + (canEdit() && !RAW && Number(rt.albums) > 0 ? `<a class="rt-btn" href="select?b=${encodeURIComponent(bid)}&add=swap">앨범 사진 교체</a>` : '')
       + (canEdit() ? '<button type="button" class="rt-btn primary" id="approveOpen">최종 승인</button><p class="rt-acts-note" id="approveNote" hidden></p>' : '');
     $('roundsBox').innerHTML = roundsHtml();
   }
@@ -158,7 +159,7 @@
     const rs = (rt.rounds || []).filter((r) => r.status !== 'cancel').slice().reverse();
     if (!rs.length) return '';
     return '<ul class="rt-rlist">' + rs.map((r) => {
-      const what = r.kind === 'add' ? `사진 추가·교체 ${num(r.n)}장 · ${won(r.cost)} <span class="rt-dim">(${esc(MODE[r.album_mode] || '')})</span>` : `수정 요청 ${num(r.n)}장`;
+      const what = r.kind === 'add' ? (r.album_mode === 'swap' ? `앨범 사진 교체 ${num(r.n)}장 · ${won(r.cost)}` : `사진 추가 ${num(r.n)}장 · ${won(r.cost)} <span class="rt-dim">(${esc(MODE[r.album_mode] || '')})</span>`) : `수정 요청 ${num(r.n)}장`;
       const when = r.status === 'done' ? ymdDot(r.done_at) : ymdDot(r.created_at);
       let extra = '';
       if (r.status === 'unpaid') {
