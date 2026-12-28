@@ -494,13 +494,13 @@ html.no-pull, html.no-pull body { overscroll-behavior: none; }
 .peek-opts { font-size: .88rem; color: var(--ink-soft); line-height: 1.7; margin: -14px 0 22px; word-break: keep-all; }
 .peek-opts b { color: var(--gold-deep); font-weight: 600; margin-right: 6px; }
 @media (max-width: 640px) {
-  /* 좁으면 단추를 한 줄에 하나 — 셋이 어중간하게 둘·하나로 접히지 않게 */
+  /* 좁으면 단추를 한 줄에 하나 — 여럿이 어중간하게 접히지 않게 */
   .price-cta .btn { width: 100%; text-align: center; }
 }
 
 /* ===== Event ===== */
 .event { background: var(--paper); }
-.event-badge { margin-top: 14px; font-size: 1.05rem; color: var(--ink); }
+.event-badge { margin-top: 14px; font-size: 1.05rem; color: var(--ink); word-break: keep-all; }
 .event-badge strong { color: var(--gold-deep); font-weight: 600; }
 .event-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
 /* keep-all — 폰에서 「확인하/기」처럼 낱말 가운데서 접히지 않게 (2026-12-14 /event 로 옮기며) */
@@ -520,7 +520,7 @@ html.no-pull, html.no-pull body { overscroll-behavior: none; }
 .how-title b { color: var(--gold-deep); }
 .how-title span { display: inline-block; margin-top: 4px; font-size: .88rem; color: var(--ink-soft); }
 .event-cond { font-size: .87rem; color: var(--ink-soft); line-height: 1.75; }
-.event-foot { text-align: center; margin-top: 40px; color: var(--ink-soft); font-size: .96rem; max-width: 720px; margin-left: auto; margin-right: auto; }
+.event-foot { text-align: center; margin-top: 40px; color: var(--ink-soft); font-size: .96rem; max-width: 720px; margin-left: auto; margin-right: auto; word-break: keep-all; }
 /* 이벤트 제 페이지 (/event, 2026-12-14) — 위에 어두운 히어로가 없어 머리말 높이만큼 내린다 (.price-page 와 같은 값) */
 .event.event-page { padding-top: clamp(124px, 16vw, 164px); }
 /* 홈 이벤트 맛보기 — 카드 한 장에 두 줄과 단추 하나. 조건은 /event 에서 */
