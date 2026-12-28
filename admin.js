@@ -4702,7 +4702,7 @@ let selRoots = null;   // 셀렉파일 폴더 목록 — 한 번만 읽어 둔�
 
 function renderSelect() {
   const el = $('tab-select');
-  if (!el || el.dataset.ready) { selRecent(); selWeb(); rtLoad(); rvLoad(); return; }
+  if (!el || el.dataset.ready) { selRecent(); selWeb(); rtLoad(); rvLoad(); albLoad(); return; }
   el.dataset.ready = '1';
   el.innerHTML =
     // 대표 3616 «셀렉 메뉴 아래 보정작업과 셀렉 로우찾기로 서브메뉴» — 보정 작업이 먼저
@@ -4710,10 +4710,13 @@ function renderSelect() {
     + '<button type="button" class="sub-tab active" data-ssub="work">보정 작업</button>'
     // 대표 3669 «관리자에 수정요청도따로 목록으로 빼줘» — 수정 요청 · 사진 추가·교체가 들어온 차례대로
     + '<button type="button" class="sub-tab" data-ssub="rev">수정 요청<span class="rv-n" id="rvN" hidden></span></button>'
+    // 대표 4494 «앨범은 따로 만들어줘야겠네 수정요청 옆에 탭을 하나 더» — 최종 승인한 분 중 앨범이 있는 분
+    + '<button type="button" class="sub-tab" data-ssub="alb">앨범<span class="rv-n" id="albN" hidden></span></button>'
     + '<button type="button" class="sub-tab" data-ssub="raw">RAW 찾기</button>'
     + '</div>'
     + '<div id="selPaneWork"><div id="rtBox"></div><div id="selWeb"></div></div>'
     + '<div id="selPaneRev" hidden><div id="rvBox"></div></div>'
+    + '<div id="selPaneAlb" hidden><div id="albBox"></div></div>'
     + '<div id="selPaneRaw" hidden>'
     + '<div class="sel-head">'
     + '<h2>RAW 찾기</h2>'
@@ -4744,10 +4747,12 @@ function renderSelect() {
     el.querySelectorAll('#selSubtabs .sub-tab').forEach((x) => x.classList.toggle('active', x === b));
     $('selPaneWork').hidden = b.dataset.ssub !== 'work';
     $('selPaneRev').hidden = b.dataset.ssub !== 'rev';
+    $('selPaneAlb').hidden = b.dataset.ssub !== 'alb';
     $('selPaneRaw').hidden = b.dataset.ssub !== 'raw';
     // RAW 찾기로 넣고 「보정 작업」 으로 돌아오면 목록을 새로 (대표 4143 — 예전엔 탭을 다시 열어야 했다)
     if (b.dataset.ssub === 'work') rtLoad();
     if (b.dataset.ssub === 'rev') rvThLoad();
+    if (b.dataset.ssub === 'alb') albLoad();   // 막 최종 승인한 분도 보이게
   });
 
   const dz = $('selDrop');
@@ -4783,6 +4788,7 @@ function renderSelect() {
   selWeb();
   rtLoad();
   rvLoad();
+  albLoad();
   if (!selHome) {
     sb.rpc('admin_dbx_home').then((r) => { if (r && r.data) selHome = r.data; });
   }
@@ -5759,6 +5765,61 @@ function rtRvRow(x) {
     + '<p class="rv-what">' + what + '</p>'
     + (x.closed ? '' : body) + '</div>';
 }
+/* ===== 앨범 (2026-12-28 대표 4491 «주소랑 어디서 확인해?» · 4494 «앨범은 따로 … 수정요청 옆에 탭을 하나 더») — DB 20261228b =====
+   최종 승인한 분 중 앨범이 있는 분만 승인한 순서대로. 받는 곳이 펼치지 않아도 보인다.
+   보정본을 받은 뒤 추가·교체한 것이 있으면 앨범에서 뺄 사진·넣을 사진도 — 앨범을 만들 때 필요하다.
+   「발주했음」 은 때만 적는다 (보정 작업 상태·신부님 화면·발주 탭은 그대로) · 「되돌리기」 로 풀린다 */
+let albFinOpen = false;
+const albShip = (x) => '주소 : ' + x.ship.addr + '\n연락처 : ' + telDash(x.ship.phone) + '\n성함 : ' + x.ship.name;
+async function albLoad() {
+  const el = $('albBox');
+  if (!el) return;
+  const { data, error } = await sb.rpc('admin_album_list');
+  if (error) { el.innerHTML = '<p class="dbx-msg">앨범 목록을 못 읽었어요: ' + esc(error.message) + '</p>'; return; }
+  const rows = Array.isArray(data) ? data : [];
+  const todo = rows.filter((x) => !x.ordered_at), fin = rows.filter((x) => x.ordered_at);
+  const badge = $('albN');
+  if (badge) { badge.hidden = !todo.length; badge.textContent = todo.length; }
+  el.innerHTML = '<div class="rt-head"><h3>앨범</h3><p>최종 승인한 신부님 중 앨범이 있는 분 · 승인한 순서대로 · 발주를 마치면 <b>발주했음</b>을 눌러 주세요</p></div>'
+    + (todo.length ? todo.map(albRow).join('') : '<p class="dbx-msg">발주할 앨범이 없어요.</p>')
+    + (fin.length ? '<details class="rt-fin"' + (albFinOpen ? ' open' : '') + '><summary>발주한 것 ' + fin.length + '</summary>' + fin.map(albRow).join('') + '</details>' : '');
+  albBind(el, rows);
+}
+function albRow(x) {
+  const yy = (/^\/\d{2}(\d{2}) 자동셀렉\//.exec(x.folder || '') || [])[1];
+  const names = (l) => '<b>' + (l || []).map(esc).join(', ') + '</b>';
+  const adds = (x.adds || []).map((a) => '<p class="rt-info">' + (a.mode === 'swap' ? '앨범에서 뺄 사진 ' + names(a.out) + '<br />대신 넣을 사진 ' + names(a.files)
+    : a.mode === 'pages' ? '페이지 추가 — ' + names(a.files) : '앨범에 안 넣는 사진 — ' + names(a.files)) + '</p>').join('');
+  return '<div class="rt-row alb-row">'
+    + '<div class="rv-sum"><span class="rt-main"><b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식</span>'
+    + '<i class="rt-b">앨범 ' + (x.albums > 0 ? x.albums + '권' : '있음') + '</i>'
+    + (x.demo ? '<i class="rt-b demo">시험</i>' : '') + (x.raw ? '<i class="rt-b">RAW' + (x.no ? ' ' + (yy ? esc(yy) + '-' : '') + esc(x.no) : ' 찾기') + '</i>' : '') + '</span>'
+    + '<span class="rt-st">' + (x.ordered_at ? esc(ymdDot(x.ordered_at)) + ' 발주' : esc(ymdDot(x.approved_at)) + ' 최종 승인') + '</span></div>'
+    + '<p class="rt-memo alb-ship">' + esc(albShip(x)).replace(/\n/g, '<br />') + '</p>'
+    + '<p class="rt-info">보정본 <b>' + (x.files_n || 0) + '장</b>' + (x.over_out > 0 ? ' · 셀렉 때 추가한 ' + x.over_out + '장은 앨범에 안 넣음' : '') + '</p>' + adds
+    + '<div class="rt-btns">'
+    + (x.ordered_at ? '<button type="button" class="btn-sm muted" data-alb-off="' + esc(x.key) + '">되돌리기</button>'
+      : '<button type="button" class="btn-sm btn-primary-sm" data-alb-on="' + esc(x.key) + '">발주했음</button>')
+    + '<button type="button" class="btn-sm" data-alb-copy="' + esc(x.key) + '">주소 복사</button>'
+    + (x.gone ? '' : '<a class="btn-sm" href="retouch?' + (x.raw ? 'r=' : 'b=') + encodeURIComponent(x.key) + '&adm=1" target="_blank" rel="noopener">신부 화면 보기</a>')
+    + '</div></div>';
+}
+function albBind(el, rows) {
+  const fin = el.querySelector('.rt-fin');
+  if (fin) fin.addEventListener('toggle', () => { albFinOpen = fin.open; });
+  el.querySelectorAll('[data-alb-copy]').forEach((b) => b.addEventListener('click', () => {
+    const x = rows.find((r) => r.key === b.dataset.albCopy);
+    if (x) copySchedText(albShip(x), '주소를 복사했어요');
+  }));
+  el.querySelectorAll('[data-alb-on], [data-alb-off]').forEach((b) => b.addEventListener('click', async () => {
+    const on = 'albOn' in b.dataset;
+    b.disabled = true;
+    const r = await sb.rpc('admin_album_ordered', { p_key: on ? b.dataset.albOn : b.dataset.albOff, p_on: on });
+    toast(r.error ? '못 바꿨어요: ' + r.error.message : (on ? '발주한 것으로 옮겼어요 — 아래 「발주한 것」에 있어요' : '다시 발주할 앨범으로 돌렸어요'));
+    if (r.error) b.disabled = false; else albLoad();
+  }));
+}
+
 /* 수정 요청 사진 썸네일 (2026-12-28 대표 4443 «수정요청사진 썸네일도 같이 보였으면 해 작게라도 어떤사진인지 내가알 수 있게»)
    보정본 폴더에 지금 있는 사진을 이름으로 받는다 (DB 20261227e 그대로). 「수정 요청」 탭을 볼 때만 · 한 번 받은 것은 들고 있고, 고친 사진을 올리면 그 사진만 새로 */
 const rvTh = { img: new Map(), big: new Map(), busy: new Set() };   // 열쇠 = 예약|파일
