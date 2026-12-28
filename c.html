@@ -6,13 +6,13 @@
   <title>온더브라이드 · 작가 스케줄 확인</title>
   <meta name="robots" content="noindex" />
   <link rel="icon" type="image/png" href="assets/favicon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="survey.css?v=5a83e9eb51" />
+  <!-- 디자인 3 — 작가용 설문 보기·작가 캘린더와 같은 글꼴 (대표 2026-12-28 «여기 디자인도»).
+       ⚠ survey.css 끝 「디자인 3」 은 <body class="sv3"> 인 화면만 입는다. 이 화면은 두 벌이다 — staff-schedule.html(주간) · c.html(짧은 주소) 를 같이 고친다 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="survey.css?v=5034ff1bb7" />
   <link rel="stylesheet" href="guide.css?v=7fc45140a6" />
 </head>
-<body>
+<body class="sv3">
   <header class="sv-header">
     <img src="assets/logo-black.png" alt="온더브라이드" class="sv-logo" />
   </header>
@@ -31,7 +31,7 @@
         <h1 class="sv-title">예식 전 스케줄 확인</h1>
         <p class="sv-greet" id="greet"></p>
       </div>
-      <p class="ss-guide">아래 예식을 확인하시고, <b>3가지를 모두 체크해야 “확인 완료”</b>가 됩니다.</p>
+      <p class="ss-guide">아래 예식을 확인하시고, <b>3가지를 모두 체크해야 “확인&nbsp;완료”</b>가 됩니다.</p>
       <div id="schedule"></div>
       <p class="sv-empty" id="emptyMsg" hidden>배정된 예식이 없습니다.</p>
     </article>
@@ -41,6 +41,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="staff-schedule.js?v=c1a6a97f56"></script>
+  <script src="staff-schedule.js?v=4e54adc38c"></script>
 </body>
 </html>

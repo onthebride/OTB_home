@@ -411,3 +411,38 @@ body.sv3 .sv-memo-in { border-color: var(--edge); border-radius: 10px; }
 body.sv3 .sv-memo-in:focus { border-color: var(--ink); }
 body.sv3 .sv-memo-box { background: var(--panel); border: 0; border-radius: 12px; }
 body.sv3 .sv-memo-link { color: var(--ink); }
+
+/* 작가 예식 전 스케줄 확인 (대표 2026-12-28 «여기 디자인도») — staff-schedule.html · c.html
+   예식 하나 = 위쪽 진한 선 + 날짜 · 이름/값 줄 · 회색 칸에 체크 셋 · 넓은 검은 알약.
+   ⚠ 설문 보기와 .ss-opt 를 같이 쓴다. 거기는 회색 칸 안이라 흰 알약, 여기는 흰 바탕이라 회색 알약이다 */
+body.sv3 .ss-range { display: block; margin-top: 2px; font-weight: 600; color: var(--ink); }
+body.sv3 .ss-guide { font-size: .92rem; line-height: 1.6; color: var(--ink); background: var(--panel); border: 0; border-radius: 12px; padding: 13px 16px; margin: 0 0 26px; word-break: keep-all; }
+body.sv3 .ss-guide b { color: var(--ink); }
+body.sv3 .ss-card { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 22px 0 34px; margin: 0; }
+body.sv3 .ss-card.done { background: none; border-color: var(--rule); }
+/* 날짜 · 역할 · 확인완료가 360 폰에서도 한 줄에 — 날짜 글자를 화면 폭에 맞춰 줄인다 */
+body.sv3 .ss-head { gap: 6px; margin-bottom: 10px; }
+body.sv3 .ss-date { font-size: clamp(1rem, 4.8vw, 1.22rem); font-weight: 700; letter-spacing: -0.02em; }
+body.sv3 .ss-role { font-size: .78rem; font-weight: 600; padding: 3px 9px; }
+body.sv3 .ss-role.sub { background: var(--panel); color: var(--ink); box-shadow: none; }
+body.sv3 .ss-doneflag { font-size: .84rem; white-space: nowrap; color: var(--ok); }
+body.sv3 .ss-info { display: block; padding: 0; border: 0; }
+body.sv3 .ss-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line); font-size: .98rem; word-break: keep-all; overflow-wrap: anywhere; }
+body.sv3 .ss-row:first-child { border-top: 0; }
+body.sv3 .ss-row b { font-weight: 500; }
+body.sv3 .ss-tel { margin-left: 6px; padding: 10px 0; }
+body.sv3 .ss-row .ss-opts { margin-top: 0; }
+body.sv3 .ss-row .ss-opt { background: var(--panel); font-size: .86rem; }
+body.sv3 .ss-row .ss-opt.two { background: var(--ink); }
+body.sv3 .ss-checks { gap: 0; margin: 12px 0 14px; padding: 4px 16px; background: var(--panel); border-radius: 14px; }
+body.sv3 .ss-chk { align-items: center; gap: 12px; min-height: 52px; padding: 10px 0; border-top: 1px solid #e4e4e7; font-size: .98rem; line-height: 1.45; word-break: keep-all; }
+body.sv3 .ss-chk:first-child { border-top: 0; }
+body.sv3 .ss-chk em { color: var(--red); }
+body.sv3 .ss-chk input { width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+body.sv3 .ss-foot { flex-direction: column-reverse; align-items: stretch; gap: 8px; margin: 0; }
+body.sv3 .ss-submit { font-family: inherit; font-size: 1.02rem; font-weight: 700; min-height: 52px; padding: 13px 20px; border: 1px solid var(--ink); border-radius: 999px; }
+body.sv3 .ss-submit:hover { background: #000; }
+/* 이미 확인한 예식 — 단추는 「다시 확인」 이라 흰 알약으로 물러난다. 아직 안 누른 예식만 검게 남는다 */
+body.sv3 .ss-card.done .ss-submit { background: #fff; color: var(--ink); border-color: var(--edge); }
+body.sv3 .ss-status { font-size: .84rem; text-align: center; }
+body.sv3 .ss-status:empty { display: none; }

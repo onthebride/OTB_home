@@ -63,6 +63,16 @@ function opts(w) {
   return o;
 }
 
+/* 예식 시각 — 설문 보기·캘린더와 같은 「오후 1:30」. 「13:30」 모양이 아니면 받은 그대로 둔다 */
+const kTime = (t) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(t || ''));
+  if (!m) return String(t || '');
+  const h = Number(m[1]);
+  return (h < 12 ? '오전' : '오후') + ' ' + (h % 12 === 0 ? 12 : h % 12) + ':' + m[2];
+};
+/* 한 줄 — 왼쪽 이름, 오른쪽 값. 값이 길어 접혀도 이름 밑으로 안 들어간다 (디자인 3, 2026-12-28) */
+const row = (label, html) => `<div class="ss-row"><b>${label}</b><span>${html}</span></div>`;
+
 function pkgLabel(p) { return (String(p || '').replace(/\s*\(.*\)\s*/, '') || '베이직'); }
 
 function card(w) {
@@ -75,23 +85,18 @@ function card(w) {
   return `
   <div class="ss-card${done ? ' done' : ''}" data-bid="${w.booking_id}">
     <div class="ss-head">
-      <span class="ss-date">${esc(fmt(w.wedding_date))} ${esc(w.wedding_time || '')}</span>
+      <span class="ss-date">${esc(fmt(w.wedding_date))} ${esc(kTime(w.wedding_time))}</span>
       <span class="ss-role ${w.role === '서브' ? 'sub' : 'main'}">${esc(w.role)}작가</span>
       ${done ? '<span class="ss-doneflag">확인완료 ✓</span>' : ''}
     </div>
     <div class="ss-info">
-      <div class="ss-grp">
-        <div class="ss-row"><b>상품</b> : ${esc(product)}</div>
-        <div class="ss-row"><b>예식장</b> : ${esc(w.wedding_venue || '-')}</div>
-      </div>
-      <div class="ss-grp">
-        <div class="ss-row"><b>신랑</b> : ${esc(w.groom_name || '-')}${tel(w.groom_phone)}</div>
-        <div class="ss-row"><b>신부</b> : ${esc(w.bride_name || '-')}${tel(w.bride_phone)}</div>
-      </div>
-      ${o.length ? `<div class="ss-grp"><div class="ss-row"><b>옵션</b></div>
-        <div class="ss-opts">${o.map((x) => `<span class="ss-opt${x === '2인 촬영' ? ' two' : ''}">${esc(x)}</span>`).join('')}</div></div>` : ''}
-      ${w.sub_name ? `<div class="ss-grp"><div class="ss-row"><b>서브작가</b> : ${esc(w.sub_name)}${tel(w.sub_phone)}</div></div>` : ''}
-      ${w.rep_designation ? '<div class="ss-grp"><div class="ss-row"><b>촬영</b> : 대표지정</div></div>' : ''}
+      ${row('상품', esc(product))}
+      ${row('예식장', esc(w.wedding_venue || '-'))}
+      ${row('신랑', `${esc(w.groom_name || '-')}${tel(w.groom_phone)}`)}
+      ${row('신부', `${esc(w.bride_name || '-')}${tel(w.bride_phone)}`)}
+      ${o.length ? `<div class="ss-row"><b>옵션</b><div class="ss-opts">${o.map((x) => `<span class="ss-opt${x === '2인 촬영' ? ' two' : ''}">${esc(x)}</span>`).join('')}</div></div>` : ''}
+      ${w.sub_name ? row('서브작가', `${esc(w.sub_name)}${tel(w.sub_phone)}`) : ''}
+      ${w.rep_designation ? row('촬영', '대표지정') : ''}
     </div>
     <div class="ss-checks">
       <label class="ss-chk"><input type="checkbox" data-k="attend" ${c.attend ? 'checked' : ''} /> <span>참석 / 스케줄 확정 <em>*</em></span></label>
@@ -120,8 +125,8 @@ async function init() {
     ? await sb.rpc('staff_one', { p_booking_id: bookingId, p_staff_id: staffId })
     : await sb.rpc('staff_schedule', { p_staff_id: staffId });
   if (error || !data) { show($('errCard')); return; }
-  const wk = (d) => (d ? String(d).slice(5, 10).replace('-', '월 ') + '일' : '');
-  const range = (!single && data.week_from) ? ` (${wk(data.week_from)}~${wk(data.week_to)} 예식)` : '';
+  // 어느 기간의 예식인지는 다음 줄에 따로 — 인사말 끝에 붙이면 폰에서 날짜 한가운데가 접힌다
+  const range = (!single && data.week_from) ? `<span class="ss-range">${fmt(data.week_from)} ~ ${fmt(data.week_to)} 예식</span>` : '';
   $('greet').innerHTML = `<b>${esc(data.staff_name || '')}</b> 작가님, ${single ? '아래 예식을 확인해 주세요.' : '이번에 확인하실 예식입니다.' + range}`;
   const list = Array.isArray(data.schedule) ? data.schedule : [];
   $('emptyMsg').hidden = list.length > 0;
