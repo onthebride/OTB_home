@@ -3101,6 +3101,37 @@ function dcMark(ymd) {
   if (cell) cell.classList.add('dc-pick');
 }
 
+/* 홈페이지에는 그날이 어떻게 보이나 · 「문의」 로 돌려 두기 (대표 2026-12-29 4540, DB 20261229a)
+   작가 캘린더에 안 적힌 일정은 서버가 모른다 — 대표가 아시는 날은 여기서 돌려 둔다 */
+const OPEN_KT = (t) => (kTimeShort(t) || t);
+function dcOpenHtml(r) {
+  if (!r || r.past) return '';
+  const run = [];   // 이어진 시각은 한 토막으로
+  r.ask.forEach((t) => { const m = Number(t.slice(0, 2)) * 60 + Number(t.slice(3)), l = run[run.length - 1]; if (l && l.m === m - 30) { l.m = m; l.b = t; } else run.push({ a: t, b: t, m }); });
+  const some = run.map((x) => OPEN_KT(x.a) + (x.a === x.b ? '' : '~' + OPEN_KT(x.b))).join(', ');
+  const all = r.ask.length >= r.slots;
+  const say = r.forced ? '<b class="ask">문의</b> — 직접 돌려 두신 날이에요'
+    : r.near ? '<b class="ask">문의</b> — 예식이 2주 안이라서요' : r.far ? '<b class="ask">문의</b> — 1년 반 뒤라서요'
+    : all ? '<b class="ask">문의</b> — 남는 메인 작가가 2명 이하예요'
+    : r.ask.length ? '<b class="ask">' + esc(some) + ' 문의</b>, 나머지 시간은 <b>가능</b>' : '모든 시간 <b>가능</b>';
+  const btn = r.forced ? '<button type="button" class="btn-sm" data-dc-open="0">원래대로 (작가 일정대로)</button>'
+    : r.near || r.far || all ? '' : '<button type="button" class="btn-sm" data-dc-open="1">이날을 「문의」로 돌리기</button>';
+  return '<span>홈페이지에 보이는 말 : ' + say + '</span>' + btn;
+}
+async function dcOpenLoad(d, on) {
+  const box = $('dcResult');
+  if (!box) return;
+  const r = on == null ? await sb.rpc('admin_open_state', { p_date: d }) : await sb.rpc('admin_open_ask', { p_date: d, p_on: on });
+  if (r.error) { if (on != null) toast('못 바꿨어요: ' + r.error.message); return; }
+  if ($('dcDate').value !== d) return;   // 그 사이 다른 날을 조회했다
+  if (on != null) toast((on ? '홈페이지에 「문의」로 보여요' : '작가 일정대로 보여요') + ' (10분 안에 바뀌어요)');   // api/dates.js 가 5분 남기고, 그 뒤 한 번은 헌 것을 먼저 준다
+  let el = $('dcOpen');
+  if (!el) { el = document.createElement('div'); el.id = 'dcOpen'; el.className = 'dc-open'; const head = box.querySelector('.dc-head'); if (!head) return; head.after(el); }
+  el.innerHTML = dcOpenHtml(r.data);
+  el.hidden = !el.innerHTML;
+  const b = el.querySelector('[data-dc-open]');
+  if (b) b.addEventListener('click', () => { b.disabled = true; dcOpenLoad(d, b.dataset.dcOpen === '1').then(() => { b.disabled = false; }); });
+}
 async function dayCheck() {
   const box = $('dcResult');
   const d = $('dcDate') ? $('dcDate').value : '';
@@ -3110,6 +3141,7 @@ async function dayCheck() {
   const { data, error } = await sb.rpc('admin_day_check', { p_date: d, p_time: $('dcTime').value || null });
   if (error) { box.innerHTML = `<p class="dash-empty">${esc(error.message)}</p>`; return; }
   box.innerHTML = dayCheckHtml(data);
+  dcOpenLoad(d);
   /* 조회한 날의 달로 아래 캘린더도 같이 옮긴다 (대표 2026-09-01
      «날짜 조회 넣잖아? 확인 넣으면 아래 캘린더도 그 월로 딱가게 되나?»)
      — 10월 3일을 물어보고 아래를 보면 8월이 떠 있어 두 번 손이 갔다.
@@ -4096,6 +4128,9 @@ function pathLabel(p) {
   if (p.startsWith('/gallery/')) { let v = p.slice(9); try { v = decodeURIComponent(v); } catch (_) {} return '예식장 사진 · ' + v; }
   // 이벤트 페이지 (2026-12-14 부터)
   if (p === '/event') return '이벤트 페이지';
+  // 예약 가능 날짜 (2026-12-29 부터) — 고른 날짜는 안 적힌다 (주소의 ? 뒤는 안 센다)
+  if (p === '/dates') return '예약 가능 날짜';
+  if (p.startsWith('/dates#')) { const k = p.slice(7); return '예약 가능 날짜 · ' + (HOME_SECTIONS[k] || k); }
   // 자주 묻는 질문 (2026-12-28 부터). 그 안의 카톡 누름은 '/faq#kakao-chat' 로 온다
   if (p === '/faq') return '자주 묻는 질문';
   if (p.startsWith('/faq#')) { const k = p.slice(5); return '자주 묻는 질문 · ' + (HOME_SECTIONS[k] || k); }

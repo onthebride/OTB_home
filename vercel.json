@@ -11,6 +11,14 @@
       "destination": "/api/reviews"
     },
     {
+      "source": "/dates",
+      "destination": "/api/dates"
+    },
+    {
+      "source": "/dates.txt",
+      "destination": "/api/dates?list=1"
+    },
+    {
       "source": "/gallery",
       "destination": "/api/gallery"
     },
@@ -36,11 +44,23 @@
     },
     "api/gallery.js": {
       "includeFiles": "gallery-shell.html"
+    },
+    "api/dates.js": {
+      "includeFiles": "dates-shell.html"
     }
   },
   "headers": [
     {
       "source": "/reviews-shell",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/dates-shell",
       "headers": [
         {
           "key": "X-Robots-Tag",

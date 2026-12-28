@@ -1546,6 +1546,9 @@ button.ab-allun:hover { border-color: #b5462f; }
 .dc-head b { font-size: 1.02rem; }
 .dc-head.can { background: #eef6ee; color: #245c2b; }
 .dc-head.cant { background: #fbecea; color: #8c2f22; }
+/* 홈페이지에 보이는 말 (대표 4540) */
+.dc-open { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 12px 0 14px; font-size: .86rem; line-height: 1.6; word-break: keep-all; }
+.dc-open b.ask { color: #c2410c; }
 .dc-sub { font-size: .84rem; color: var(--ink-soft); margin: 0 0 6px; }
 .dc-weds { list-style: none; margin: 0 0 14px; padding: 0; }
 .dc-weds li { font-size: .84rem; padding: 5px 0; border-bottom: 1px dashed var(--line); color: var(--ink); }

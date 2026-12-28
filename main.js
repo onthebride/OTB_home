@@ -152,6 +152,27 @@ if (bookingStart && bookingForm) {
   });
 }
 
+/* 고른 날짜·시간이 되는지 바로 (대표 2026-12-29 «그 예약가능여부를 홈페이지에서 바로 알 수 있게하자»)
+   셈은 DB (public.open_check) — /dates 와 같은 답이다. 못 읽으면 아무 말도 안 한다.
+   ⚠ 「문의」 여도 신청은 막지 않는다. 카카오톡에서 된다는 답을 받고 오신 분일 수 있다 */
+let bkOpenKey = '';
+async function bkOpenCheck() {
+  const el = document.getElementById('bkOpen');
+  if (!el) return;
+  const d = val('f_wedding_date'), t = val('f_wedding_time'), key = d && t ? d + ' ' + t : '';
+  if (key === bkOpenKey) return;
+  bkOpenKey = key;
+  el.hidden = true;
+  if (!key || !sb) return;
+  const { data, error } = await sb.rpc('open_check', { p_date: d, p_time: t });
+  if (key !== bkOpenKey || error || !data) return;   // 그 사이 다른 날을 고르셨다
+  const ok = data.state === 'open';
+  el.classList.toggle('ok', ok);
+  el.innerHTML = ok ? '예약 가능한 날짜입니다.'
+    : '일정을 먼저 확인해야 하는 날짜입니다. 아직 답변을 못 받으셨다면 <a href="https://pf.kakao.com/_SeRsK/chat" target="_blank" rel="noopener">카카오톡</a>으로 문의해 주세요.';
+  el.hidden = false;
+}
+
 // Pretty date picker (flatpickr)
 let fpDate = null;
 if (bookingForm && window.flatpickr) {
@@ -165,7 +186,7 @@ if (bookingForm && window.flatpickr) {
     /* ⚠ flatpickr 는 값을 **코드로** 넣는다 — 그러면 change 이벤트가 안 난다.
        예식날짜가 바뀌면 지정 목록(그날 되는 분)이 달라지므로 여기서 직접 알려준다
        (대표 2026-09-16 «그날 안 되는 작가는 빼야지») */
-    onChange: () => { if (typeof pkOnDate === 'function') pkOnDate(); },
+    onChange: () => { if (typeof pkOnDate === 'function') pkOnDate(); bkOpenCheck(); },
   });
 }
 
@@ -221,6 +242,7 @@ const resetSameAs = () => sameAsResets.forEach((fn) => fn());
 
 // Time — custom picker: 오전/오후 클릭 + 시/분 스크롤 선택
 let tpReset = () => {};
+let tpSet = () => {};   // 주소에 적혀 온 시간 넣기 (/dates 의 「예약 신청하기」)
 const tpDisplay = document.getElementById('tpDisplay');
 if (tpDisplay) {
   const tpInput = document.getElementById('f_wedding_time');
@@ -271,6 +293,7 @@ if (tpDisplay) {
       o.classList.toggle('off', !!state.ampm && !okAt(state.ampm, Number(o.dataset.hour), 0)));
     tpMins.querySelectorAll('.tp-opt').forEach((o) =>
       o.classList.toggle('off', !!state.ampm && state.hour != null && !okAt(state.ampm, state.hour, o.dataset.min)));
+    bkOpenCheck();
   };
   const setAmpm = (v) => {
     state.ampm = v;
@@ -321,6 +344,19 @@ if (tpDisplay) {
     ampmBtns.forEach((x) => x.classList.remove('active'));
     tpPanel.querySelectorAll('.tp-opt.active').forEach((x) => x.classList.remove('active'));
     tpPanel.querySelectorAll('.tp-opt.off').forEach((x) => x.classList.remove('off'));
+    bkOpenCheck();
+  };
+  tpSet = (hhmm) => {
+    const m = /^(\d{2}):(\d{2})$/.exec(hhmm || '');
+    if (!m) return;
+    const h = Number(m[1]), ampm = h < 12 ? 'AM' : 'PM';
+    if (!okAt(ampm, h % 12 || 12, m[2])) return;
+    setAmpm(ampm);
+    state.hour = h % 12 || 12;
+    state.min = m[2];
+    tpHours.querySelectorAll('.tp-opt').forEach((x) => x.classList.toggle('active', Number(x.dataset.hour) === state.hour));
+    tpMins.querySelectorAll('.tp-opt').forEach((x) => x.classList.toggle('active', x.dataset.min === state.min));
+    updateDisplay();
   };
 }
 
@@ -1297,4 +1333,13 @@ function galleryEmbedded() {
     else if (e.key === 'ArrowLeft') show(curIdx - 1, -1);
     else if (e.key === 'ArrowRight') show(curIdx + 1, 1);
   });
+})();
+
+/* /dates 에서 고른 날짜·시간을 예약 폼에 이어 준다 — /booking?d=2027-05-15&t=13:00 (대표 2026-12-29) */
+(function bkFromDates() {
+  if (!bookingForm || !fpDate) return;
+  const q = new URLSearchParams(location.search), d = q.get('d') || '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+  fpDate.setDate(d, true);
+  tpSet(q.get('t'));
 })();
