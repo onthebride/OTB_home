@@ -5338,8 +5338,8 @@ function rtRawAlbumHtml(x) {
     + (end ? '' : b(0)) + nums.map(b).join('')
     + (more ? '' : '<button type="button" class="btn-sm" data-rtr-albmore="' + esc(x.id) + '" aria-label="5권부터 더 보기">더 ∨</button>') + '</div>';
 }
-// up = 막 올린 이름들 (rtUpload 가 넘긴다)
-async function rtCountLoad(id, up) {
+// up = 막 올린 이름들 · rv = 「수정 요청」 줄에서 올렸으면 그 요청 번호 (rtUpload 가 넘긴다)
+async function rtCountLoad(id, up, rv) {
   const r = await sb.rpc('admin_retouch_ls_req', { p_booking_id: id });
   if (r.error || !r.data || !r.data.req) return;
   const res = await dbxWait('admin_dbx_ls_res', { p_req: r.data.req });
@@ -5347,48 +5347,55 @@ async function rtCountLoad(id, up) {
   const files = rtPics(res.entries);
   rtCount[id] = files.length;
   document.querySelectorAll('[data-rt-up="' + CSS.escape(id) + '"] .rt-cnt').forEach((box) => { box.innerHTML = '— 지금 <b>' + files.length + '장</b>'; });
-  rtThFiles(id, files, up);
+  rtThFiles(id, files, up, rv);
 }
 /* ===== 올린 보정본 썸네일 (2026-12-27 대표 4353 «이거 보정파일 올린거 썸네일 보여줄 수 있나?», DB 20261227e) =====
    「보정본 올리기」(보정 작업) · 「고친 사진 올리기」(수정 요청) 칸 안. 폴더에 있는 사진 그대로 — 신부에게 보내기 전에도 보인다.
    「올린 사진 44장 보기 ∨」 를 눌러 펴고, 막 올렸으면 저절로 펴진다 · 막 올린(바뀐) 사진이 맨 앞 + 「방금」 딱지 · 누르면 크게.
-   그림은 이름+판(rev)으로 들고 있어서 다시 그려도 또 안 받고, 같은 이름으로 다시 올리면 새로 받는다 */
-const rtTh = {};   // 예약(또는 폴더 열쇠) → { files:[{name,rev}], img:Map, big:Map, ratio:Map, fresh:Set, open, busy, bad }
+   그림은 이름+판(rev)으로 들고 있어서 다시 그려도 또 안 받고, 같은 이름으로 다시 올리면 새로 받는다.
+   ★ 「수정 요청」 줄은 「수정 시작」 뒤에 올린 사진만, 단추 없이 바로 보인다 (12/28 대표 4453 «수정해서 올린사진만 보이게 해줘 전체 다 보이니까 뭐가뭔지 복잡함», DB 20261228a).
+   드롭박스에 올라간 시각으로 가려서 새로고침해도 그대로다. 내용이 똑같은 파일은 드롭박스가 새로 안 적으니 「전과 같은 사진」 이라고 알린다 */
+const rtTh = {};   // 예약(또는 폴더 열쇠) → { files:[{name,rev,at}], img:Map, big:Map, ratio:Map, fresh:Set, open, busy, again, bad }
+const rvUp = {};   // 수정 요청 번호 → 이 화면에서 올린 이름들 (Set)
 const rtThKey = (f) => f.name + '|' + (f.rev || '');
 const rtThNm = (s) => String(s || '').normalize('NFC').toLowerCase();
 const rtThOrder = (t) => t.files.filter((f) => t.fresh.has(f.name)).concat(t.files.filter((f) => !t.fresh.has(f.name)));
-function rtThHtml(id) { return '<div class="rt-th" data-rt-th="' + esc(id) + '">' + rtThIn(id) + '</div>'; }
-function rtThIn(id) {
-  const t = rtTh[id];
-  if (!t || !t.files.length) return '';
-  const n = t.files.length;
-  const btn = '<button type="button" class="btn-sm" data-rt-th-t aria-expanded="' + !!t.open + '">' + (t.open ? '올린 사진 접기 ∧' : '올린 사진 ' + n + '장 보기 ∨') + '</button>';
-  if (!t.open) return btn;
-  const got = t.files.filter((f) => t.img.has(rtThKey(f))).length;
+// v = 수정 요청 줄 { id: 요청 번호, since: 「수정 시작」 누른 때 }. 없으면 보정 작업 줄(전부)
+const rtThV = (box) => (box.dataset.rv ? { id: box.dataset.rv, since: box.dataset.since } : null);
+const rtThNew = (f, v) => Date.parse(f.at) >= Math.floor(Date.parse(v.since) / 1000) * 1000;   // 드롭박스는 초까지만 준다
+const rtThSee = (t, v) => (v ? t.files.filter((f) => rtThNew(f, v) || (rvUp[v.id] && rvUp[v.id].has(rtThNm(f.name)))) : rtThOrder(t));
+function rtThHtml(id, v) {
+  return '<div class="rt-th" data-rt-th="' + esc(id) + '"' + (v ? ' data-rv="' + esc(v.id) + '" data-since="' + esc(v.since) + '"' : '') + '>' + rtThIn(id, v) + '</div>';
+}
+function rtThIn(id, v) {
+  const t = rtTh[id], list = t ? rtThSee(t, v) : [], n = list.length;
+  if (!n) return '';
+  const btn = v ? '<b class="rt-th-t">올린 사진 ' + n + '장</b>' : '<button type="button" class="btn-sm" data-rt-th-t aria-expanded="' + !!t.open + '">' + (t.open ? '올린 사진 접기 ∧' : '올린 사진 ' + n + '장 보기 ∨') + '</button>';
+  if (!v && !t.open) return btn;
+  const got = list.filter((f) => t.img.has(rtThKey(f))).length;
   return btn
     + (t.busy && got < n ? '<span class="rt-th-m">불러오는 중… ' + got + ' / ' + n + '</span>' : '')
-    + (!t.busy && t.bad ? '<span class="rt-th-m rt-red">' + t.bad + '장을 못 불러왔어요 — 접었다 펴면 다시 받아요</span>' : '')
-    + '<div class="rt-th-g">' + rtThOrder(t).map((f) => {
+    + (!t.busy && t.bad && got < n ? '<span class="rt-th-m rt-red">' + (n - got) + '장을 못 불러왔어요 — ' + (v ? '새로고침하면' : '접었다 펴면') + ' 다시 받아요</span>' : '')
+    + '<div class="rt-th-g">' + list.map((f) => {
       const k = rtThKey(f), im = t.img.get(k), r = t.ratio.get(k);
       return '<div class="rt-th-c" role="button" tabindex="0" data-n="' + esc(f.name) + '" title="' + esc(f.name) + '"' + (r ? ' style="--r:' + r + '"' : '') + '>'
         + (im ? '<img alt="" src="data:image/jpeg;base64,' + im + '" />' : '')
-        + (t.fresh.has(f.name) ? '<i>방금</i>' : '') + '<span>' + esc(f.name.replace(/\.[^.]+$/, '')) + '</span></div>';
+        + (v ? (rtThNew(f, v) ? '' : '<i>전과 같은 사진</i>') : t.fresh.has(f.name) ? '<i>방금</i>' : '') + '<span>' + esc(f.name.replace(/\.[^.]+$/, '')) + '</span></div>';
     }).join('') + '</div>';
 }
-function rtThPaint(id) { document.querySelectorAll('[data-rt-th="' + CSS.escape(id) + '"]').forEach((b) => { b.innerHTML = rtThIn(id); }); }
+function rtThPaint(id) { document.querySelectorAll('[data-rt-th="' + CSS.escape(id) + '"]').forEach((b) => { b.innerHTML = rtThIn(id, rtThV(b)); }); }
 // 폴더 목록을 새로 읽었다 — up 이 있으면 막 올린 이름들. 판이 바뀐 것만 「방금」
-function rtThFiles(id, files, up) {
-  const t = rtTh[id] || (rtTh[id] = { files: [], img: new Map(), big: new Map(), ratio: new Map(), fresh: new Set(), open: false, busy: false, bad: 0 });
+function rtThFiles(id, files, up, rv) {
+  const t = rtTh[id] || (rtTh[id] = { files: [], img: new Map(), big: new Map(), ratio: new Map(), fresh: new Set(), open: false, busy: false, again: false, bad: 0 });
   const old = new Map(t.files.map((f) => [f.name, f.rev]));
   t.files = files;
-  t.again = t.busy;   // 받는 중에 목록이 바뀌었으면 끝나고 한 번 더
   if (up) {
     const names = new Set(up.map(rtThNm));
     t.fresh = new Set(files.filter((f) => names.has(rtThNm(f.name)) && (!old.has(f.name) || old.get(f.name) !== f.rev)).map((f) => f.name));
-    if (up.length) t.open = true;
+    if (up.length && !rv) t.open = true;   // 고친 사진은 제 줄에 보이니 보정 작업 쪽 전부는 안 편다
   }
   rtThPaint(id);
-  if (t.open) rtThLoad(id);
+  rtThLoad(id);
 }
 async function rtThGet(id, names, big) {
   const r = await sb.rpc('admin_retouch_thumb_req', { p_booking_id: id, p_names: names, p_big: !!big });
@@ -5396,14 +5403,22 @@ async function rtThGet(id, names, big) {
   const res = await dbxWait('admin_retouch_thumb_res', { p_req: r.data.req }, 40000);
   return res && Array.isArray(res.items) ? res.items : null;
 }
+// 지금 화면에 보이는 것 — 펴 놓았으면 전부, 아니면 수정 요청 줄에 뜬 것만
+function rtThWant(id, t) {
+  if (t.open) return rtThOrder(t);
+  const on = new Set();
+  document.querySelectorAll('[data-rt-th="' + CSS.escape(id) + '"][data-rv]').forEach((b) => rtThSee(t, rtThV(b)).forEach((f) => on.add(f)));
+  return [...on];
+}
 // 25장씩 둘을 같이 받는다. 막 올린 사진은 드롭박스가 그림을 아직 못 만들었을 수 있어 못 받은 것만 두 번 더
 async function rtThLoad(id) {
   const t = rtTh[id];
-  if (!t || t.busy) return;
+  if (!t) return;
+  if (t.busy) { t.again = true; return; }   // 받는 중에 목록이 바뀌었거나 폈으면 끝나고 한 번 더
   t.busy = true;
   t.bad = 0;
   rtThPaint(id);
-  const miss = () => rtThOrder(t).filter((f) => !t.img.has(rtThKey(f)));
+  const miss = () => rtThWant(id, t).filter((f) => !t.img.has(rtThKey(f)));
   try {
     for (let round = 0; round < 3 && miss().length; round++) {
       if (round) await new Promise((r) => setTimeout(r, 2500));
@@ -5447,7 +5462,7 @@ function rtThBind(el) {
       const c = e.target.closest('.rt-th-c');
       if (!c) return;
       // 크게 — 작은 그림을 먼저 띄우고 큰 그림(1024)이 오면 바꾼다
-      const list = rtThOrder(t).filter((f) => t.img.has(rtThKey(f)));
+      const list = rtThSee(t, rtThV(box)).filter((f) => t.img.has(rtThKey(f)));
       const at = list.findIndex((f) => f.name === c.dataset.n);
       if (at < 0) return;
       openRefLightbox(list.map((f) => 'data:image/jpeg;base64,' + t.img.get(rtThKey(f))), at, async (i) => {
@@ -5617,7 +5632,7 @@ function rtBind(el) {
 function rtPics(entries) {
   const col = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
   return (entries || []).filter((e) => !e.dir && /\.(jpe?g|png)$/i.test(e.name) && !String(e.name).startsWith('._'))
-    .map((e) => ({ name: e.name, rev: e.rev || '' })).sort((a, b) => col.compare(a.name, b.name));
+    .map((e) => ({ name: e.name, rev: e.rev || '', at: e.at || '' })).sort((a, b) => col.compare(a.name, b.name));
 }
 /* 보정본 폴더 목록 — JPG·PNG 이름만, 번호 순 (신부 화면 차례) */
 async function rtListNames(id) {
@@ -5721,11 +5736,11 @@ function rtRvRow(x) {
     + (x.status === 'unpaid' ? '<button type="button" class="btn-sm muted" data-rv-cancel="' + x.id + '">거두기 (입금 안 함)</button>' : '')
     + '</div>';
   if (x.status === 'working') {
-    body += '<div class="rt-up" data-rt-up="' + esc(x.booking_id) + '">'
+    body += '<div class="rt-up" data-rt-up="' + esc(x.booking_id) + '" data-rv-up="' + esc(x.id) + '">'
       + '<p class="rt-up-t">고친 사진 올리기</p>'
       + '<p class="rt-up-s">보정본 폴더로 들어가요. 같은 이름이면 새 것으로 바뀌어요. 다 올리면 「수정 완료」를 눌러 주세요.</p>'
       + '<label class="btn-sm">파일 고르기<input type="file" multiple accept=".jpg,.jpeg,image/jpeg" hidden data-rt-files="' + esc(x.booking_id) + '" /></label>'
-      + '<p class="rt-up-msg" data-rt-msg="' + esc(x.booking_id) + '"></p>' + rtThHtml(x.booking_id) + '</div>';
+      + '<p class="rt-up-msg" data-rt-msg="' + esc(x.booking_id) + '"></p>' + rtThHtml(x.booking_id, { id: x.id, since: x.started_at }) + '</div>';
   }
   body += '</div>';
   return '<div class="rt-row rv-row' + (x.closed ? ' closed' : '') + '">'
@@ -5872,7 +5887,9 @@ async function rtUpload(id, items, zone) {
   if (msg) msg.textContent = out.done + '장 올렸어요' + (out.failed.length ? ' · 못 올린 것 ' + out.failed.length + '장: ' + out.failed.slice(0, 5).map((x) => x.name).join(', ') : '') + (out.stopped ? ' · ' + out.stopped : '');
   const miss = new Set(out.failed.map((x) => x.name));
   const upped = jpg.map((x) => x.name).filter((n) => !miss.has(n));
-  rtCountLoad(id, upped);
+  const rv = zone && zone.dataset.rvUp;
+  if (rv) { rvUp[rv] = rvUp[rv] || new Set(); upped.forEach((n) => rvUp[rv].add(rtThNm(n))); }
+  rtCountLoad(id, upped, rv);
   rvThStale(id, upped);
 }
 
