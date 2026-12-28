@@ -4,6 +4,7 @@
    · 사진을 눌러 크게 보고, 고칠 곳이 있으면 그 사진에 수정 요청을 적는다 (적는 대로 저장 — 초안).
      다 적으면 아래 「수정 요청 보내기」 → 대표 관리자 「수정 요청」 목록으로. 수정이 시작되면 여기에 「수정 작업 중」.
    · 「사진 추가」(select?b=…&add=1) · 「앨범 사진 교체」(&add=swap, 앨범이 있을 때만) → 셀렉 화면에서 원본을 새로 골라 접수 (장당 금액·계좌 바로 안내, 입금 뒤 작업)
+   · 「앨범 추가」 — 권수를 골라 신청하면 금액·계좌. 입금이 확인되면 접수 (12/28 대표 4524). 앨범이 없던 분도 · 최종 승인 전까지
    · 고칠 곳이 없으면 「최종 승인」 — 열린 수정·추가가 없을 때만. 앨범이 있으면 받는 분·연락처·주소가 있어야 한다.
      승인 2주 뒤 원본·보정본이 지워진다 (대표 3616 «기한안에 필요하면 다시 받아라 그 뒤는 없다», 3671 앨범도 같게)
    · ?adm=1 — 관리자가 확인하러 열 때. 아무것도 바꾸지 않는다 */
@@ -77,6 +78,9 @@
     if (m.includes('rt_not_sent')) return '지금은 바꿀 수 없습니다. 페이지를 새로 열어 주세요.';
     if (m.includes('rt_too_long')) return '500자까지 적을 수 있습니다.';
     if (m.includes('rt_no_notes')) return '수정 요청을 먼저 적어 주세요.';
+    if (m.includes('rt_album_open')) return '이미 신청하신 앨범 추가가 있습니다. 페이지를 새로 열어 주세요.';
+    if (m.includes('rt_album_max')) return '더 추가하실 수 있는 권수를 넘었습니다. 권수를 줄여 주세요.';
+    if (m.includes('rt_cannot_cancel')) return '이미 접수되어 취소할 수 없습니다. 페이지를 새로 열어 주세요.';
     if (m.includes('rt_closed')) return '지금은 열 수 없습니다. 받으신 링크를 다시 확인해 주세요.';
     return '저장이 안 됐습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.';
   };
@@ -151,6 +155,42 @@
       + (canEdit() && !RAW && Number(rt.albums) > 0 ? `<a class="rt-btn" href="select?b=${encodeURIComponent(bid)}&add=swap">앨범 사진 교체</a>` : '')
       + (canEdit() ? '<button type="button" class="rt-btn primary" id="approveOpen">최종 승인</button><p class="rt-acts-note" id="approveNote" hidden></p>' : '');
     $('roundsBox').innerHTML = roundsHtml();
+    renderAlbum();
+  }
+
+  /* ===== 앨범 추가 (2026-12-28 대표 4524 «지금도 앨범 추가 하실 수 있습니다 / 1권에 5만원 / 계좌번호 알려주고 입금하면 접수된다») =====
+     신청하면 이 칸 자리에 금액·계좌가 적힌 줄(roundsHtml)이 생기고, 입금이 확인되면 「접수됨」. 입금 전 신청은 한 번에 하나라 그동안 칸은 접는다 */
+  let albN = 1;
+  const albWait = () => (rt.rounds || []).some((r) => r.kind === 'album' && r.status === 'unpaid');
+  function renderAlbum() {
+    const el = $('albumBox'), fee = Number(info.album_fee) || 0;
+    if (!el) return;
+    el.hidden = !(sent() && fee && !albWait());
+    if (el.hidden) { el.innerHTML = ''; return; }
+    const off = (x) => (readOnly || x ? ' disabled' : '');   // 관리자 보기 — 보이기만
+    el.innerHTML = `<p class="rt-alb-t">지금도 앨범을 추가하실 수 있습니다.</p>`
+      + `<p class="rt-alb-s">1권에 <b>${won(fee)}</b>입니다. 권수를 골라 신청하신 뒤<br>아래 계좌로 입금하시면 접수됩니다.</p>`
+      + `<p class="rt-pay">${esc(BANK)} <button type="button" class="rt-link" data-copy="${esc(BANK_ACC.no)}">계좌 복사</button></p>`
+      + `<div class="rt-alb-go"><span class="sl-step"><button type="button" data-alb="-1" aria-label="한 권 빼기"${off(albN <= 1)}>−</button><b>${num(albN)}권</b><button type="button" data-alb="1" aria-label="한 권 더하기"${off(albN >= 10)}>+</button></span>`
+      + `<button type="button" class="rt-btn" id="albBtn"${off()}>앨범 ${num(albN)}권 추가 · ${won(albN * fee)}</button></div>`;
+  }
+  // 화면을 새로 열지 않고 자료만 다시 — 신청한 자리에서 바로 계좌 줄이 보이게
+  async function refresh() {
+    const x = RAW ? await rpc('raw_rt_info', { p_token: rkey }) : await rpc('select_info', { p_booking_id: bid });
+    if (!x || !x.rt) { location.reload(); return; }
+    info = x; rt = x.rt;
+    renderIntro();
+    paintDock();
+  }
+  async function askAlbum(b) {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `${num(albN)}권 신청합니다 · 한 번 더`; return; }
+    b.disabled = true;
+    try {
+      await rpc(fnName('select_rt_album'), { ...keyArg(), p_n: albN });
+      albN = 1;
+      await refresh();
+      toast('신청했습니다. 입금하시면 접수됩니다.');
+    } catch (e) { renderAlbum(); toast(whyText(e)); }
   }
 
   const ST = { unpaid: '입금 확인 중', wait: '기다리는 중', working: '수정 작업 중', done: '완료', cancel: '취소함' };
@@ -159,14 +199,15 @@
     const rs = (rt.rounds || []).filter((r) => r.status !== 'cancel').slice().reverse();
     if (!rs.length) return '';
     return '<ul class="rt-rlist">' + rs.map((r) => {
-      const what = r.kind === 'add' ? (r.album_mode === 'swap' ? `앨범 사진 교체 ${num(r.n)}장 · ${won(r.cost)}` : `사진 추가 ${num(r.n)}장 · ${won(r.cost)} <span class="rt-dim">(${esc(MODE[r.album_mode] || '')})</span>`) : `수정 요청 ${num(r.n)}장`;
+      const alb = r.kind === 'album';
+      const what = alb ? `앨범 추가 ${num(r.n)}권 · ${won(r.cost)}` : r.kind === 'add' ? (r.album_mode === 'swap' ? `앨범 사진 교체 ${num(r.n)}장 · ${won(r.cost)}` : `사진 추가 ${num(r.n)}장 · ${won(r.cost)} <span class="rt-dim">(${esc(MODE[r.album_mode] || '')})</span>`) : `수정 요청 ${num(r.n)}장`;
       const when = r.status === 'done' ? ymdDot(r.done_at) : ymdDot(r.created_at);
       let extra = '';
       if (r.status === 'unpaid') {
-        extra = `<p class="rt-pay">${esc(BANK)} <button type="button" class="rt-link" data-copy="${esc(BANK_ACC.no)}">계좌 복사</button>`
-          + (canEdit() ? ` <button type="button" class="rt-link" data-cancel="${r.seq}">취소</button>` : '') + '</p>';
+        extra = `<p class="rt-pay">${alb ? '<b>입금하시면 접수됩니다.</b><br>' : ''}${esc(BANK)} <button type="button" class="rt-link" data-copy="${esc(BANK_ACC.no)}">계좌 복사</button>`
+          + (canEdit() ? ` <button type="button" class="rt-link" data-cancel="${r.seq}"${alb ? ' data-kind="album"' : ''}>취소</button>` : '') + '</p>';
       }
-      return `<li class="rt-r st-${esc(r.status)}"><span class="rt-r-what">${what}</span><span class="rt-r-st">${esc(ST[r.status] || r.status)} · ${when}</span>${extra}</li>`;
+      return `<li class="rt-r st-${esc(r.status)}"><span class="rt-r-what">${what}</span><span class="rt-r-st">${esc((alb && r.status === 'done' && '접수됨') || ST[r.status] || r.status)} · ${when}</span>${extra}</li>`;
     }).join('') + '</ul>';
   }
 
@@ -330,7 +371,8 @@
   function paintApprove() {
     const b = $('approveOpen');
     if (!b) return;
-    const why = openRounds().length ? '수정·추가가 끝나면 최종 승인을 누를 수 있습니다.'
+    const open = openRounds();
+    const why = open.length ? (open.every((r) => r.kind === 'album') ? '앨범 추가 입금이 확인되면 최종 승인을 누를 수 있습니다. 추가를 안 하시려면 아래에서 취소해 주세요.' : '수정·추가가 끝나면 최종 승인을 누를 수 있습니다.')
       : (drafts.size ? '적어 두신 수정 요청을 먼저 보내 주세요 (아래 「수정 요청 보내기」).' : '');
     b.disabled = !!why;
     $('approveNote').hidden = !why;
@@ -456,11 +498,16 @@
       const t = e.target;
       if (t.id === 'zipBtn') zip();
       else if (t.id === 'approveOpen') openSheet();
+      else if (t.id === 'albBtn') askAlbum(t);
+      else if (t.dataset.alb) { albN = Math.min(10, Math.max(1, albN + Number(t.dataset.alb))); renderAlbum(); }
       else if (t.dataset.copy) {
         try { await navigator.clipboard.writeText(t.dataset.copy); toast('계좌번호를 복사했습니다'); } catch { toast(t.dataset.copy); }
       } else if (t.dataset.cancel) {
         if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = '한 번 더 누르면 취소'; return; }
-        try { await rpc('select_rt_add_cancel', { p_booking_id: bid, p_seq: Number(t.dataset.cancel) }); location.reload(); }
+        try {
+          if (t.dataset.kind === 'album') { await rpc(fnName('select_rt_album_cancel'), { ...keyArg(), p_seq: Number(t.dataset.cancel) }); await refresh(); toast('취소했습니다'); return; }
+          await rpc('select_rt_add_cancel', { p_booking_id: bid, p_seq: Number(t.dataset.cancel) }); location.reload();
+        }
         catch (e2) { toast(whyText(e2)); }
       }
     });

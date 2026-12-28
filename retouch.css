@@ -25,7 +25,17 @@
 .rt-btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
 .rt-btn:disabled { opacity: .4; cursor: default; }
 .rt-btn:active:not(:disabled) { transform: scale(.98); }
-.rt-acts-note { flex-basis: 100%; font-size: .8rem; color: var(--ink-soft); margin-top: 2px; }
+.rt-acts-note { flex-basis: 100%; font-size: .8rem; color: var(--ink-soft); margin-top: 2px; word-break: keep-all; }
+
+/* 앨범 추가 (대표 4524) — 고치는 법(회색 칸)과 갈라 보이게 테두리만 */
+.rt-alb { margin-top: 18px; padding: 16px 18px; border: 1px solid var(--rule); border-radius: 12px; word-break: keep-all; }
+.rt-alb-t { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.5; }
+.rt-alb-s { margin: 4px 0 8px; font-size: .92rem; line-height: 1.6; color: var(--ink-soft); }
+.rt-alb-s b { color: var(--ink); font-weight: 700; }
+.rt-alb-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; }
+.rt-alb-go .sl-step button { width: 40px; height: 40px; }
+.rt-alb-go .rt-btn { flex: 1 1 190px; max-width: 340px; border-color: var(--ink); }
+.rt-alb .rt-pay { font-size: .95rem; font-weight: 600; color: var(--ink); }
 
 .rt-rlist { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid var(--rule); }
 .rt-r { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; padding: 14px 0 14px 14px; border-bottom: 1px solid var(--rule); font-size: .92rem; }

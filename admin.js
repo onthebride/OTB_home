@@ -5715,7 +5715,7 @@ async function rvLoad() {
   const fin = rows.filter((x) => x.closed);
   const badge = $('rvN');
   if (badge) { badge.hidden = !open.length; badge.textContent = open.length; }
-  el.innerHTML = '<div class="rt-head"><h3>수정 요청</h3><p>들어온 차례대로 · <b>추가·교체</b>는 입금 확인을 해야 시작할 수 있어요</p></div>'
+  el.innerHTML = '<div class="rt-head"><h3>수정 요청</h3><p>들어온 차례대로 · <b>추가·교체</b>는 입금 확인을 해야 시작할 수 있어요 · <b>앨범 추가</b>는 입금 확인만 하면 끝나요</p></div>'
     + (open.length ? open.map(rtRvRow).join('') : '<p class="dbx-msg">들어온 수정 요청이 없어요.</p>')
     + (fin.length ? '<details class="rt-fin"><summary>끝난 것 ' + fin.length + '</summary>' + fin.map(rtRvRow).join('') + '</details>' : '');
   rvBind(el);
@@ -5725,6 +5725,7 @@ async function rvLoad() {
 }
 /* ⚠ 이름이 rvRow 였을 때 통계 「이벤트 후기」 의 rvRow(r) 에 덮여 수정 요청 칸이 후기 줄로 나왔다 (12/19 찾음) — 이름을 갈라 둔다 */
 function rtRvRow(x) {
+  if (x.kind === 'album') return rvAlbRow(x);
   const add = x.kind === 'add';
   const what = add ? (x.album_mode === 'swap' ? '앨범 사진 교체 ' : '사진 추가 ') + x.n + '장 · ' + Number(x.cost || 0).toLocaleString('ko-KR') + '원' : '수정 요청 ' + x.n + '장';
   const copy = add ? (x.copy_status === 'done' ? '' : (x.copy_status === 'failed' ? '⚠ 추가 사진 복사 안 됨' : '추가 사진 폴더로 복사하는 중')) : '';
@@ -5764,6 +5765,21 @@ function rtRvRow(x) {
     + '<span class="rt-st rv-st-' + esc(x.status) + '">' + esc(RV_ST[x.status] || x.status) + '</span></div>'
     + '<p class="rv-what">' + what + '</p>'
     + (x.closed ? '' : body) + '</div>';
+}
+/* 신부님이 보정본 확인 화면에서 신청한 앨범 추가 (2026-12-28 대표 4524, DB 20261228c) — 작업할 사진이 없어 입금 확인이 곧 접수.
+   누르면 앨범 권수가 올라가고 「끝난 것」 으로. 잘못 눌렀으면 최종 승인 전까지 되돌린다 */
+function rvAlbRow(x) {
+  const all = Number(x.albums) || 0, now = all ? '지금 앨범 <b>' + all + '권</b>' : '지금은 앨범 <b>없음</b>';
+  return '<div class="rt-row rv-row' + (x.closed ? ' closed' : '') + '">'
+    + '<div class="rv-sum"><span class="rt-main">' + (x.demo ? '<i class="rt-b demo">시험</i>' : '') + (x.raw ? '<i class="rt-b">RAW 찾기</i>' : '') + '<b>' + esc(x.name || '') + '</b><span class="rt-day">' + esc(ymdDot(x.day)) + ' 예식 · ' + esc(fmtDateTime(x.created_at)) + '</span></span>'
+    + '<span class="rt-st rv-st-' + esc(x.status) + '">' + esc(x.status === 'done' ? '접수' : (RV_ST[x.status] || x.status)) + '</span></div>'
+    + '<p class="rv-what">앨범 추가 ' + x.n + '권 · ' + Number(x.cost || 0).toLocaleString('ko-KR') + '원</p>'
+    + (x.closed && !x.undo ? '' : '<div class="rt-body">' + (x.closed ? '' : '<p class="rt-info">' + now + ' → 입금을 확인하면 <b>' + (all + x.n) + '권</b>이 돼요</p>') + '<div class="rt-btns">'
+      + (x.closed ? '<button type="button" class="btn-sm muted" data-rv-albpaid="' + x.id + '" data-on="0">입금 확인 되돌리기</button>'
+        : '<button type="button" class="btn-sm btn-primary-sm" data-rv-albpaid="' + x.id + '" data-on="1">입금 확인했음</button>'
+          + '<a class="btn-sm" href="retouch?' + (x.raw ? 'r=' : 'b=') + encodeURIComponent(x.booking_id) + '&adm=1" target="_blank" rel="noopener">신부 화면 보기</a>'
+          + '<button type="button" class="btn-sm muted" data-rv-cancel="' + x.id + '">거두기 (입금 안 함)</button>') + '</div></div>')
+    + '</div>';
 }
 /* ===== 앨범 (2026-12-28 대표 4491 «주소랑 어디서 확인해?» · 4494 «앨범은 따로 … 수정요청 옆에 탭을 하나 더») — DB 20261228b =====
    최종 승인한 분 중 앨범이 있는 분만 승인한 순서대로. 받는 곳이 펼치지 않아도 보인다.
@@ -5890,6 +5906,14 @@ function rvBind(el) {
     const r = await sb.rpc('admin_rt_round_paid', { p_id: Number(c.dataset.rvPaid), p_paid: c.checked });
     toast(r.error ? '못 바꿨어요: ' + r.error.message : (c.checked ? '입금 확인했어요 — 이제 수정 시작을 누를 수 있어요' : '입금 확인을 풀었어요'));
     rvLoad();
+  }));
+  el.querySelectorAll('[data-rv-albpaid]').forEach((b) => b.addEventListener('click', async () => {
+    const on = b.dataset.on === '1';
+    b.disabled = true;
+    const r = await sb.rpc('admin_rt_round_paid', { p_id: Number(b.dataset.rvAlbpaid), p_paid: on });
+    const n = r.data && r.data.albums;
+    toast(r.error ? '못 바꿨어요: ' + r.error.message : (on ? '접수했어요 — 앨범이 모두 ' + n + '권이 됐어요' : '되돌렸어요 — 앨범은 ' + (n ? n + '권' : '없음') + ', 다시 입금 전이에요'));
+    rvLoad(); rtLoad();
   }));
   el.querySelectorAll('[data-rv-st]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
