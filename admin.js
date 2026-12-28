@@ -4747,6 +4747,7 @@ function renderSelect() {
     $('selPaneRaw').hidden = b.dataset.ssub !== 'raw';
     // RAW 찾기로 넣고 「보정 작업」 으로 돌아오면 목록을 새로 (대표 4143 — 예전엔 탭을 다시 열어야 했다)
     if (b.dataset.ssub === 'work') rtLoad();
+    if (b.dataset.ssub === 'rev') rvThLoad();
   });
 
   const dz = $('selDrop');
@@ -5687,6 +5688,7 @@ async function rvLoad() {
     + (open.length ? open.map(rtRvRow).join('') : '<p class="dbx-msg">들어온 수정 요청이 없어요.</p>')
     + (fin.length ? '<details class="rt-fin"><summary>끝난 것 ' + fin.length + '</summary>' + fin.map(rtRvRow).join('') + '</details>' : '');
   rvBind(el);
+  rvThLoad();
   // 고치는 중인 줄은 보정본 폴더에 지금 있는 사진도 (썸네일 — 대표 4353)
   [...new Set(open.filter((x) => x.status === 'working').map((x) => x.booking_id))].forEach((id) => rtCountLoad(id));
 }
@@ -5705,7 +5707,7 @@ function rtRvRow(x) {
       body += '<label class="rt-paid"><input type="checkbox" data-rv-paid="' + x.id + '"' + (x.status === 'wait' ? ' checked' : '') + ' /> 입금 확인 (' + Number(x.cost || 0).toLocaleString('ko-KR') + '원)</label>';
     }
   } else {
-    body += '<ul class="rv-notes">' + (x.notes || []).map((n) => '<li><b>' + esc(n.file) + '</b>' + esc(n.body) + '</li>').join('') + '</ul>';
+    body += '<ul class="rv-notes">' + (x.notes || []).map((n) => '<li>' + rvThHtml(x.booking_id, n.file) + '<div><b>' + esc(n.file) + '</b><p>' + esc(n.body) + '</p></div></li>').join('') + '</ul>';
   }
   body += '<div class="rt-btns">'
     + (x.status === 'wait' ? '<button type="button" class="btn-sm btn-primary-sm" data-rv-st="working" data-id="' + x.id + '">수정 시작</button>' : '')
@@ -5732,7 +5734,72 @@ function rtRvRow(x) {
     + '<p class="rv-what">' + what + '</p>'
     + (x.closed ? '' : body) + '</div>';
 }
+/* 수정 요청 사진 썸네일 (2026-12-28 대표 4443 «수정요청사진 썸네일도 같이 보였으면 해 작게라도 어떤사진인지 내가알 수 있게»)
+   보정본 폴더에 지금 있는 사진을 이름으로 받는다 (DB 20261227e 그대로). 「수정 요청」 탭을 볼 때만 · 한 번 받은 것은 들고 있고, 고친 사진을 올리면 그 사진만 새로 */
+const rvTh = { img: new Map(), big: new Map(), busy: new Set() };   // 열쇠 = 예약|파일
+const rvThKey = (id, f) => id + '|' + f;
+const rvThPic = (b) => '<img alt="" src="data:image/jpeg;base64,' + b + '" />';
+function rvThHtml(id, f) {
+  const im = rvTh.img.get(rvThKey(id, f));
+  return '<div class="rv-th" role="button" tabindex="0" aria-label="사진 크게 보기" data-b="' + esc(id) + '" data-f="' + esc(f) + '">' + (im ? rvThPic(im) : '') + '</div>';
+}
+async function rvThLoad() {
+  const el = $('rvBox'), pane = $('selPaneRev');
+  if (!el || !pane || pane.hidden) return;
+  const need = new Map();
+  el.querySelectorAll('.rv-th').forEach((c) => {
+    const id = c.dataset.b, f = c.dataset.f, k = rvThKey(id, f);
+    if (rvTh.img.has(k) || rvTh.busy.has(k)) return;
+    rvTh.busy.add(k);
+    need.set(id, (need.get(id) || []).concat(f));
+  });
+  const parts = [];
+  need.forEach((fs, id) => { for (let i = 0; i < fs.length; i += 25) parts.push([id, fs.slice(i, i + 25)]); });
+  // 받는 사이 목록을 다시 그렸어도 지금 화면에 있는 칸에 넣는다
+  const put = (id, f, html) => el.querySelectorAll('.rv-th').forEach((c) => { if (c.dataset.b === id && c.dataset.f === f) c.innerHTML = html; });
+  let next = 0;
+  const worker = async () => {
+    while (next < parts.length) {
+      const [id, fs] = parts[next++];
+      let left = fs;
+      for (let round = 0; round < 3 && left.length; round++) {   // 막 올린 사진은 드롭박스가 그림을 아직 못 만들었을 수 있다
+        if (round) await new Promise((r) => setTimeout(r, 2500));
+        const items = await rtThGet(id, left).catch(() => null);
+        left = left.filter((f, m) => {
+          const b = items && items[m];
+          if (b) { rvTh.img.set(rvThKey(id, f), b); put(id, f, rvThPic(b)); }
+          return !b;
+        });
+      }
+      left.forEach((f) => put(id, f, '<small>사진을 못 불러왔어요</small>'));
+      fs.forEach((f) => rvTh.busy.delete(rvThKey(id, f)));
+    }
+  };
+  await Promise.all([worker(), worker()]);
+}
+// 고친 사진을 올렸다 — 그 이름의 그림만 버리고 새로 받는다
+function rvThStale(id, names) {
+  const up = new Set(names.map(rtThNm));
+  [rvTh.img, rvTh.big].forEach((m) => [...m.keys()].forEach((k) => { if (k.startsWith(id + '|') && up.has(rtThNm(k.slice(id.length + 1)))) m.delete(k); }));
+  rvThLoad();
+}
+// 누르면 크게 — 같은 요청 안의 사진끼리 넘긴다. 작은 그림 먼저, 큰 그림(1024)이 오면 바꾼다
+function rvThOpen(c) {
+  const id = c.dataset.b;
+  const fs = [...c.closest('.rv-notes').querySelectorAll('.rv-th')].map((x) => x.dataset.f).filter((f) => rvTh.img.has(rvThKey(id, f)));
+  const at = fs.indexOf(c.dataset.f);
+  if (at < 0) return;
+  openRefLightbox(fs.map((f) => 'data:image/jpeg;base64,' + rvTh.img.get(rvThKey(id, f))), at, async (i) => {
+    const k = rvThKey(id, fs[i]);
+    if (!rvTh.big.has(k)) { const g = await rtThGet(id, [fs[i]], true); if (g && g[0]) rvTh.big.set(k, 'data:image/jpeg;base64,' + g[0]); }
+    return rvTh.big.get(k);
+  });
+}
 function rvBind(el) {
+  el.querySelectorAll('.rv-th').forEach((c) => {
+    c.addEventListener('click', () => rvThOpen(c));
+    c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rvThOpen(c); } });
+  });
   el.querySelectorAll('[data-rv-paid]').forEach((c) => c.addEventListener('change', async () => {
     const r = await sb.rpc('admin_rt_round_paid', { p_id: Number(c.dataset.rvPaid), p_paid: c.checked });
     toast(r.error ? '못 바꿨어요: ' + r.error.message : (c.checked ? '입금 확인했어요 — 이제 수정 시작을 누를 수 있어요' : '입금 확인을 풀었어요'));
@@ -5804,7 +5871,9 @@ async function rtUpload(id, items, zone) {
     (names) => sb.rpc('admin_retouch_up_req', { p_booking_id: id, p_names: names }));
   if (msg) msg.textContent = out.done + '장 올렸어요' + (out.failed.length ? ' · 못 올린 것 ' + out.failed.length + '장: ' + out.failed.slice(0, 5).map((x) => x.name).join(', ') : '') + (out.stopped ? ' · ' + out.stopped : '');
   const miss = new Set(out.failed.map((x) => x.name));
-  rtCountLoad(id, jpg.map((x) => x.name).filter((n) => !miss.has(n)));
+  const upped = jpg.map((x) => x.name).filter((n) => !miss.has(n));
+  rtCountLoad(id, upped);
+  rvThStale(id, upped);
 }
 
 // 끌어다 놓은 것에서 폴더 이름과 파일들을 꺼낸다

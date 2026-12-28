@@ -133,12 +133,14 @@
   function renderIntro() {
     const del = rt.delete_at ? ymdDot(rt.delete_at) : null;
     if (sent()) {
-      $('leadText').innerHTML = `보정본 <b>${num(files.length)}장</b>이 도착했습니다.<br>사진을 눌러 크게 보시고, 고칠 곳이 있으면 그 사진에 적어 주세요.`;
+      $('leadText').innerHTML = `보정본 <b>${num(files.length)}장</b>이 도착했습니다.`;
     } else {
       $('leadText').innerHTML = `보정본 <b>${num(files.length)}장</b> · 최종 승인을 마쳤습니다.`;
     }
-    // 상태 — 승인 뒤엔 삭제일을 크게
-    $('statusBox').innerHTML = (rt.status === 'approved' || rt.status === 'shipped') && del   // RAW(예전 신부님)는 삭제일이 없다
+    // 상태 — 보내 드린 동안엔 수정 요청 하는 법을 크게 (2026-12-28 대표 4443 «좀 강조를 해줘») · 승인 뒤엔 삭제일을 크게
+    $('statusBox').innerHTML = sent()
+      ? '<div class="rt-how"><p class="rt-how-t">수정사항이 있으면 사진을 눌러 크게 보시고 아래에 적어 주세요!</p><p class="rt-how-s">수정사항은 모아서 <b>한 번에</b> 보내셔야 합니다.<br>따로 보내시면 <b>순서가 밀립니다.</b></p></div>'
+      : (rt.status === 'approved' || rt.status === 'shipped') && del   // RAW(예전 신부님)는 삭제일이 없다
       ? (new Date(rt.delete_at) > new Date() ? `<p class="rt-del"><b>${del}</b>에 원본·보정본이 삭제됩니다.</p><p class="rt-del-s">그 전에 꼭 받아 두세요.<br>삭제된 뒤에는 다시 받을 수 없습니다.</p>`
         : '<p class="rt-del">원본·보정본이 <b>곧 삭제됩니다.</b></p><p class="rt-del-s">아직 안 받으셨다면 지금 받아 두세요.<br>삭제된 뒤에는 다시 받을 수 없습니다.</p>')
       : '';
@@ -270,6 +272,15 @@
     $('vNoteWrap').hidden = !canEdit();
     $('vNote').value = drafts.get(k) || '';
     $('vNoteSaved').textContent = '';
+    fitNote();
+  }
+  // 적는 칸은 줄이 늘면 같이 커진다 (2026-12-28 대표 4443). 사진이 안 보일 만큼은 말고 화면 1/3 까지 — 그 뒤로는 칸 안에서 민다
+  function fitNote() {
+    const t = $('vNote');
+    t.style.height = 'auto';
+    const need = t.scrollHeight + t.offsetHeight - t.clientHeight, max = Math.round(window.innerHeight / 3);
+    t.style.height = Math.min(need, max) + 'px';
+    t.style.overflowY = need > max ? 'auto' : 'hidden';
   }
   function openViewer(i) {
     vPos = i;
@@ -328,7 +339,7 @@
     paintApprove();
     const n = drafts.size;
     $('dock').hidden = !(canEdit() && n > 0);
-    $('dockN').innerHTML = `수정 요청 <b>${num(n)}장</b> 적음`;
+    $('dockN').innerHTML = `수정 요청 <b>${num(n)}장</b> 적음<small>다 적은 뒤 한 번에 보내 주세요</small>`;
     document.body.classList.toggle('has-dock', !$('dock').hidden);
   }
   async function sendRevise() {
@@ -438,6 +449,7 @@
     $('vNext').addEventListener('click', () => step(1));
     $('vNote').addEventListener('input', () => {
       noteFor = files[vPos];
+      fitNote();
       $('vNoteSaved').textContent = '';
       clearTimeout(noteT);
       noteT = setTimeout(flushNote, 700);

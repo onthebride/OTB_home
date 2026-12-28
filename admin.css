@@ -2107,7 +2107,13 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 .rv-what { font-size: .88rem; font-weight: 600; margin: 4px 0 0; }
 .rv-row .rt-body { padding: 0 0 12px; margin-top: 8px; }
 .rv-notes { list-style: none; margin: 10px 0 0; padding: 0; }
-.rv-notes li { font-size: .84rem; line-height: 1.55; padding: 6px 9px; background: #faf7f2; border-radius: 6px; margin-bottom: 4px; word-break: keep-all; }
+.rv-notes li { display: flex; align-items: flex-start; gap: 12px; font-size: .84rem; line-height: 1.55; padding: 6px 9px; background: #faf7f2; border-radius: 6px; margin-bottom: 4px; word-break: keep-all; }
+.rv-notes li > div:last-child { flex: 1; min-width: 0; }
+.rv-notes li p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }   /* 신부님이 적은 줄바꿈 그대로 (대표 4443) */
+/* 어느 사진인지 — 작은 그림, 누르면 크게. 가로·세로 사진 다 96 칸 안에서 원래 비율로 */
+.rv-th { flex: 0 0 96px; min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 6px; cursor: zoom-in; }
+.rv-th img { display: block; max-width: 96px; max-height: 128px; border-radius: 6px; }
+.rv-th small { font-size: .72rem; line-height: 1.4; color: var(--ink-soft); text-align: center; }
 .rv-notes li b { display: block; font-size: .76rem; color: var(--ink-soft); font-weight: 600; }
 .rv-st-unpaid { color: #b5462f; }
 .rv-st-working { color: #2f7d4f; }
