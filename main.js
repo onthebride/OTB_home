@@ -1335,6 +1335,84 @@ function galleryEmbedded() {
   });
 })();
 
+/* /dates 의 날짜·시간 고르개 (대표 2026-12-29 «날짜 넣는거랑 시간 넣는거 디자인좀 해줘 / 시간은 10시반~7시반 까지
+   / 예식 시간이 10분 20분 다양해서 30분간격으로 고정 하면 안돼»)
+   줄을 누르면 그 자리에서 펴진다. 날짜를 고르면 접히고 시간이 이어서 펴지고, 분까지 고르면 접힌다. 분은 10분 단위 (대표 «분은 10분단위만 해도 될거 같아»).
+   칸(줄·감춘 값)은 api/dates.js 의 form() 이 그리고, 여기는 펴지는 속만 그린다. 고를 수 있는 끝은 거기서 적어 준 data-* 를 따른다 */
+(function dtPicker() {
+  const form = document.getElementById('dtForm');
+  if (!form) return;
+  const el = (i) => document.getElementById(i), p2 = (n) => String(n).padStart(2, '0');
+  const { min, max } = form.dataset, toM = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
+  const from = toM(form.dataset.from), to = toM(form.dataset.to), WD = '일월화수목금토';
+  const row = { D: { val: el('dtD'), btn: el('dtDBtn'), box: el('dtDPanel') }, T: { val: el('dtT'), btn: el('dtTBtn'), box: el('dtTPanel') } };
+  const dow = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const dayText = (s) => { const [y, m, d] = s.split('-').map(Number); return y + '년 ' + m + '월 ' + d + '일 (' + WD[dow(y, m, d)] + ')'; };
+  const hourText = (h) => (h < 12 ? '오전 ' + h : h === 12 ? '낮 12' : '오후 ' + (h - 12)) + '시';
+  const show = (k) => Object.keys(row).forEach((x) => { const on = x === k; row[x].box.hidden = !on; row[x].btn.setAttribute('aria-expanded', String(on)); });
+  const say = (k, text, has) => { row[k].btn.querySelector('b').textContent = text; row[k].btn.classList.toggle('has', has); row[k].btn.classList.remove('need'); };
+  const stale = () => { const a = document.querySelector('.dt-ans'); if (a) a.remove(); };   // 날짜를 바꾸면 앞의 답은 지운다
+
+  let ym = (row.D.val.value || new Date(Date.parse(min) + 14 * 86400e3).toISOString()).slice(0, 7);   // 월말에 열어도 지난 날짜로 찬 달이 먼저 안 뜨게
+  const step = (n) => { const m = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5)) - 1 + n; return Math.floor(m / 12) + '-' + p2(m % 12 + 1); };
+  const drawD = () => {
+    const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5)), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    let opts = '', cells = '';
+    for (let k = min.slice(0, 7), t = Number(k.slice(0, 4)) * 12 + Number(k.slice(5)) - 1; k <= max.slice(0, 7); t++, k = Math.floor(t / 12) + '-' + p2(t % 12 + 1)) opts += '<option value="' + k + '"' + (k === ym ? ' selected' : '') + '>' + Number(k.slice(0, 4)) + '년 ' + Number(k.slice(5)) + '월</option>';
+    for (let i = dow(y, m, 1); i > 0; i--) cells += '<span></span>';
+    for (let d = 1; d <= last; d++) { const s = ym + '-' + p2(d), w = dow(y, m, d); cells += '<button type="button" data-d="' + s + '" aria-label="' + dayText(s) + '" class="' + (w % 6 ? '' : 'we') + (s === row.D.val.value ? ' on' : '') + '"' + (s < min || s > max ? ' disabled' : '') + '>' + d + '</button>'; }
+    row.D.box.innerHTML = '<div class="dt-ym"><button type="button" data-go="-1" aria-label="이전 달"' + (ym <= min.slice(0, 7) ? ' disabled' : '') + '><i></i></button><select aria-label="달 고르기">' + opts + '</select><button type="button" class="next" data-go="1" aria-label="다음 달"' + (ym >= max.slice(0, 7) ? ' disabled' : '') + '><i></i></button></div>'
+      + '<div class="dt-cal"><em>' + WD.split('').join('</em><em>') + '</em>' + cells + '</div>';
+  };
+  let hh = row.T.val.value ? Number(row.T.val.value.slice(0, 2)) : null, mm = row.T.val.value ? Number(row.T.val.value.slice(3)) : null;
+  const okT = (h, m) => h * 60 + m >= from && h * 60 + m <= to;
+  const drawT = () => {
+    const hour = (h) => '<button type="button" data-h="' + h + '" aria-label="' + hourText(h) + '" class="' + (h === hh ? 'on' : '') + '">' + (h % 12 || 12) + '시</button>';
+    let am = '', pm = '', ms = '';
+    for (let h = Math.floor(from / 60); h <= Math.floor(to / 60); h++) { if (h < 12) am += hour(h); else pm += hour(h); }
+    for (let m = 0; m < 60; m += 10) ms += '<button type="button" data-m="' + m + '" aria-label="' + m + '분" class="' + (m === mm ? 'on' : '') + '"' + (hh != null && !okT(hh, m) ? ' disabled' : '') + '>' + p2(m) + '</button>';
+    row.T.box.innerHTML = '<p>오전</p><div class="dt-h">' + am + '</div><p>오후</p><div class="dt-h">' + pm + '</div><p>분</p><div class="dt-min">' + ms + '</div>';
+  };
+  const setT = () => {
+    if (hh != null && mm != null && !okT(hh, mm)) mm = null;
+    const full = hh != null && mm != null;
+    row.T.val.value = full ? p2(hh) + ':' + p2(mm) : '';
+    say('T', full ? hourText(hh) + (mm ? ' ' + mm + '분' : '') : hh != null ? hourText(hh) + ' · 분도 선택해 주세요' : '시간을 선택해 주세요', full);
+    stale();
+    drawT();
+    return full;
+  };
+
+  row.D.box.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    if (b.dataset.go) { ym = step(Number(b.dataset.go)); drawD(); return; }
+    row.D.val.value = b.dataset.d;
+    say('D', dayText(b.dataset.d), true);
+    stale();
+    drawD();
+    show(row.T.val.value ? null : 'T');
+  });
+  row.D.box.addEventListener('change', (e) => { ym = e.target.value; drawD(); });
+  row.T.box.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    if (b.dataset.h) { hh = Number(b.dataset.h); setT(); return; }
+    mm = Number(b.dataset.m);
+    if (setT()) show(null);
+  });
+  Object.keys(row).forEach((k) => row[k].btn.addEventListener('click', () => show(row[k].box.hidden ? k : null)));
+  form.addEventListener('submit', (e) => {
+    const k = !row.D.val.value ? 'D' : !row.T.val.value ? 'T' : null;
+    if (!k) return;
+    e.preventDefault();
+    row[k].btn.classList.add('need');
+    show(k);
+  });
+  drawD();
+  drawT();
+  show(row.D.val.value ? (row.T.val.value ? null : 'T') : 'D');   // 처음 열면 달력부터
+})();
 /* /dates 에서 고른 날짜·시간을 예약 폼에 이어 준다 — /booking?d=2027-05-15&t=13:00 (대표 2026-12-29) */
 (function bkFromDates() {
   if (!bookingForm || !fpDate) return;

@@ -30,7 +30,10 @@ const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const pad = (n) => String(n).padStart(2, '0');
 const at = (ymd) => new Date(ymd + 'T00:00:00Z');
 const okDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(at(s)) && at(s).toISOString().slice(0, 10) === s;
-const okTime = (s) => /^(09|1\d):[0-5]\d$/.test(s || '') || s === '20:00';
+const okTime = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s || '');
+// 고르실 수 있는 예식 시간 (대표 2026-12-29 «시간은 10시반~7시반 까지»). 고르개는 10분 단위 (main.js dtPicker), 주소로는 아무 분이나
+const FROM = '10:30', TO = '19:30';
+const inTime = (t) => t >= FROM && t <= TO;
 const kst = (d) => new Date(d.getTime() + 9 * 3600 * 1000);
 const dayText = (s) => { const d = at(s); return d.getUTCFullYear() + '년 ' + (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 (' + WD[d.getUTCDay()] + ')'; };
 function timeText(t) {
@@ -38,7 +41,7 @@ function timeText(t) {
   return (h < 12 ? '오전 ' + h : h === 12 ? '낮 12' : '오후 ' + (h - 12)) + '시' + (m ? ' ' + m + '분' : '');
 }
 const SLOTS = [];
-for (let m = 540; m <= 1200; m += 30) SLOTS.push(pad(Math.floor(m / 60)) + ':' + pad(m % 60));
+for (let m = 630; m <= 1170; m += 30) SLOTS.push(pad(Math.floor(m / 60)) + ':' + pad(m % 60));   // 목록 글(/dates.txt)만 30분 간격으로 적는다
 const eun = (s) => s + (s.endsWith('분') ? '은' : '는');   // 1시는 · 1시 30분은
 // 이어진 시각을 한 토막으로 — ['11:00','11:30','12:00'] → 오전 11시~낮 12시
 function spans(list) {
@@ -51,17 +54,21 @@ function spans(list) {
 }
 
 const kakao = (cls) => '<a href="' + KAKAO + '" target="_blank" rel="noopener" class="btn btn-kakao' + (cls || '') + '">카카오톡으로 문의하기</a>';
+/* 칸 — 고르개는 main.js 의 dtPicker 가 그린다. 스크립트가 안 도는 곳에서는 noscript 의 기본 칸이 뜬다
+   (이름이 같은 칸이 둘이면 앞엣것을 읽으므로 noscript 를 앞에 둔다) */
 function form(d, t, today, max) {
-  return '<form class="dt-form" action="/dates" method="get">'
-    + '<div class="field"><label for="dtD">예식 날짜</label><input type="date" id="dtD" name="d" required min="' + today + '" max="' + max + '" value="' + (d || '') + '" /></div>'
-    + '<div class="field"><label for="dtT">예식 시간</label><select id="dtT" name="t" required><option value="">시간 선택</option>'
-    + SLOTS.concat(t && !SLOTS.includes(t) ? [t] : []).sort().map((s) => '<option value="' + s + '"' + (s === t ? ' selected' : '') + '>' + timeText(s) + '</option>').join('') + '</select></div>'
-    + '<button type="submit" class="btn btn-primary full">예약 가능 확인</button></form>';
+  const row = (k, name, say, text) => '<div class="dt-row"><button type="button" class="dt-pick' + (text ? ' has' : '') + '" id="dt' + k + 'Btn" aria-expanded="false" aria-controls="dt' + k + 'Panel"><span>' + name + '</span><b>' + (text || say) + '</b><i aria-hidden="true"></i></button><div class="dt-panel" id="dt' + k + 'Panel" hidden></div></div>';
+  return '<form class="dt-form" id="dtForm" action="/dates" method="get" data-min="' + today + '" data-max="' + max + '" data-from="' + FROM + '" data-to="' + TO + '">'
+    + '<noscript><style>.dt-row{display:none}</style><label>예식 날짜 <input type="date" name="d" required min="' + today + '" max="' + max + '" value="' + (d || '') + '" /></label><label>예식 시간 <input type="time" name="t" required min="' + FROM + '" max="' + TO + '" step="600" value="' + (t || '') + '" /></label></noscript>'
+    + '<input type="hidden" name="d" id="dtD" value="' + (d || '') + '" /><input type="hidden" name="t" id="dtT" value="' + (t || '') + '" />'
+    + row('D', '예식 날짜', '날짜를 선택해 주세요', d && dayText(d)) + row('T', '예식 시간', '시간을 선택해 주세요', t && timeText(t))
+    + '<div class="dt-send"><button type="submit" class="btn btn-primary full">예약 가능 확인</button></div></form>';
 }
 function answer(d, t, today, state) {
   const box = (ok, say, go) => '<div class="dt-ans' + (ok ? ' ok' : '') + '" role="status"><p class="dt-say">' + say + '</p>' + (go ? '<div class="dt-go">' + go + '</div>' : '') + '</div>';
   if (d < today) return box(false, dayText(d) + '은 지난 날짜입니다.');
   if (!t) return box(false, '예식 시간도 골라 주세요.');
+  if (!inTime(t)) return box(false, timeText(FROM) + '부터 ' + timeText(TO) + ' 사이의 시간으로 골라 주세요.');
   return state === 'open'
     ? box(true, dayText(d) + ' ' + timeText(t) + ' <b>예약 가능합니다.</b>', '<a href="/booking?d=' + d + '&amp;t=' + t + '" class="btn btn-primary full">예약하기</a>')
     : box(false, dayText(d) + ' ' + eun(timeText(t)) + ' <b>카카오톡으로 문의해 주세요.</b>', kakao(' full'));
@@ -73,7 +80,7 @@ function range(now) {
 }
 // state = 'open' | 'ask' | null(물을 것이 없음) · bad = 못 읽음
 function renderBody(q, state, now, bad) {
-  const { today, max } = range(now), f = form(q.d, q.t, today, max);
+  const { today, max } = range(now), f = form(q.d, q.t && inTime(q.t) ? q.t : '', today, max);
   if (bad) return f + '<div class="dt-ans" role="status"><p class="dt-say">지금은 여기서 확인할 수 없습니다. <b>카카오톡으로 문의해 주세요.</b></p><div class="dt-go">' + kakao(' full') + '</div></div>';
   return f + (q.d ? answer(q.d, q.t, today, state) : '');
 }
@@ -81,13 +88,13 @@ function renderBody(q, state, now, bad) {
 function listText(grid) {
   const n = kst(new Date(grid.at)), h = n.getUTCHours(), by = new Map();
   grid.days.forEach((x) => { const k = x.d.slice(0, 7); if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
-  const line = (x) => '- ' + dayText(x.d) + ': ' + (!x.ask.length ? '가능' : x.ask.length >= SLOTS.length ? '문의' : eun(spans(x.ask)) + ' 문의, 그 외 시간은 가능');
+  const line = (x) => { const ask = x.ask.filter(inTime); return '- ' + dayText(x.d) + ': ' + (!ask.length ? '가능' : ask.length >= SLOTS.length ? '문의' : eun(spans(ask)) + ' 문의, 그 외 시간은 가능'); };
   return '# 온더브라이드 본식스냅 예약 가능 날짜\n\n'
     + '기준 시각: ' + dayText(n.toISOString().slice(0, 10)) + ' ' + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + '시 ' + n.getUTCMinutes() + '분. 예약이 들어오면 바뀌므로 답하실 때마다 새로 열어 확인해 주세요.\n\n'
     + '- 가능: 예약을 신청하실 수 있습니다. 신청하신 뒤 계약금 입금까지 마치셔야 확정됩니다.\n'
     + '- 문의: 일정을 먼저 확인해야 합니다. 카카오톡으로 예식 날짜, 장소, 시간을 보내 주세요. ' + KAKAO + '\n'
-    + '- 예식 시간은 오전 9시부터 오후 8시까지입니다. 서울과 인접 경기도(용인·수원·송도까지) 예식 기준입니다.\n'
-    + '- 평일과 공휴일을 포함한 한 날짜는 ' + ORIGIN + '/dates?d=2027-05-15&t=13:00 처럼 날짜(d)와 예식 시간(t)을 넣어 열면 나옵니다.\n'
+    + '- 예식 시간은 ' + timeText(FROM) + '부터 ' + timeText(TO) + '까지 확인하실 수 있습니다. 서울과 인접 경기도(용인·수원·송도까지) 예식 기준입니다.\n'
+    + '- 평일과 공휴일을 포함한 한 날짜는 ' + ORIGIN + '/dates?d=2027-05-15&t=13:00 처럼 날짜(d)와 예식 시간(t, ' + FROM + '~' + TO + ')을 넣어 열면 나옵니다.\n'
     + '- 예약 신청: ' + ORIGIN + '/booking\n'
     + [...by].map(([k, l]) => '\n## ' + Number(k.slice(0, 4)) + '년 ' + Number(k.slice(5)) + '월 토·일요일\n\n' + l.map(line).join('\n') + '\n').join('');
 }
@@ -111,7 +118,7 @@ async function rpc(name, args) {
   return r.json();
 }
 async function load(q, now) {
-  if (!q.d || !q.t || q.d < range(now).today) return null;   // 물을 것이 없다
+  if (!q.d || !q.t || !inTime(q.t) || q.d < range(now).today) return null;   // 물을 것이 없다
   const r = await rpc('open_check', { p_date: q.d, p_time: q.t });
   if (!r || (r.state !== 'open' && r.state !== 'ask')) throw new Error('자료 모양');
   return r.state;

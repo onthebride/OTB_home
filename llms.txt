@@ -11,7 +11,7 @@
 - [본식스냅 이벤트](https://onthebride.com/event): 짝궁·후기 이벤트 — 이벤트마다 10,000원 할인 또는 앨범 1권 추가
 - [자주 묻는 질문](https://onthebride.com/faq): 부가세·추가 비용·앨범 사양·보정 기간·작가 지정·원본 보관 기간
 - [온더브라이드 블로그](https://onthebride.com/blog): 본식스냅 정보와 웨딩 준비 가이드
-- [예약 가능 날짜](https://onthebride.com/dates): 고른 날짜와 시간의 예약 가능 여부 — https://onthebride.com/dates?d=2027-05-15&t=13:00 처럼 날짜(d)와 예식 시간(t, 09:00~20:00)을 넣어 열면 바로 나옵니다. 예약이 들어오면 바뀌므로 답하실 때마다 새로 열어 확인해 주세요. 확정은 신청 후 계약금 입금까지 마치셔야 됩니다.
+- [예약 가능 날짜](https://onthebride.com/dates): 고른 날짜와 시간의 예약 가능 여부 — https://onthebride.com/dates?d=2027-05-15&t=13:00 처럼 날짜(d)와 예식 시간(t, 10:30~19:30)을 넣어 열면 바로 나옵니다. 예약이 들어오면 바뀌므로 답하실 때마다 새로 열어 확인해 주세요. 확정은 신청 후 계약금 입금까지 마치셔야 됩니다.
 - [주말 예약 가능 목록](https://onthebride.com/dates.txt): 앞으로 12개월 토·일요일의 예약 가능 여부 (글자만, 기준 시각 포함)
 - [예약 신청](https://onthebride.com/booking): 본식스냅 예약 신청
 - [카카오톡 상담](https://pf.kakao.com/_SeRsK/chat): 예약 가능 여부·상담
