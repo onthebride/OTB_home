@@ -5533,13 +5533,10 @@ function rtBind(el) {
     b.textContent = '링크 만드는 중…';
     const r = await sb.rpc('admin_retouch_link_req', { p_booking_id: b.dataset.rtDl });
     const res = r.error ? { error: r.error.message } : (r.data && r.data.error ? r.data : await dbxWait('admin_retouch_link_res', { p_req: r.data.req }));
+    if (res && res.url) await dbxZipGo(res.url, '셀렉 파일을 받기 시작해요 (zip)');
+    else toast('받기 링크를 못 만들었어요: ' + ((res && res.error) || ''));
     b.disabled = false;
     b.textContent = old;
-    if (!res || !res.url) { toast('받기 링크를 못 만들었어요: ' + ((res && res.error) || '')); return; }
-    // dl=1 — 드롭박스가 폴더를 zip 하나로 묶어 내려준다 (페이지는 그대로)
-    const u = res.url.replace(/([?&])dl=0/, '$1dl=1') + (/[?&]dl=1/.test(res.url.replace(/([?&])dl=0/, '$1dl=1')) ? '' : (res.url.includes('?') ? '&dl=1' : '?dl=1'));
-    toast('셀렉 파일을 받기 시작해요 (zip)');
-    window.location.href = u;
   }));
   el.querySelectorAll('[data-rt-send]').forEach((b) => b.addEventListener('click', () => rtSend(b)));
   // RAW 찾기로 올린 셀렉 (대표 4036) — 작업 끝은 두 번 눌러야 (잘못 눌러 목록에서 빠지지 않게. 빠져도 「끝난 작업」 에서 되돌리기)
@@ -5583,13 +5580,10 @@ function rtBind(el) {
     b.textContent = '링크 만드는 중…';
     const r = await sb.rpc('admin_retouch_raw_link_req', { p_id: rtRawFolder.get(b.dataset.rtrDl) });
     const res = r.error ? { error: r.error.message } : (r.data && r.data.error ? r.data : await dbxWait('admin_retouch_link_res', { p_req: r.data.req }));
+    if (res && res.url) await dbxZipGo(res.url, '셀렉 파일을 받기 시작해요 (zip)');
+    else toast('받기 링크를 못 만들었어요: ' + ((res && res.error) || ''));
     b.disabled = false;
     b.textContent = old;
-    if (!res || !res.url) { toast('받기 링크를 못 만들었어요: ' + ((res && res.error) || '')); return; }
-    // dl=1 — 드롭박스가 폴더를 zip 하나로 묶어 내려준다 (웹 셀렉 「셀렉 파일 받기」 와 같다)
-    const u0 = res.url.replace(/([?&])dl=0/, '$1dl=1');
-    toast('셀렉 파일을 받기 시작해요 (zip)');
-    window.location.href = /[?&]dl=1/.test(u0) ? u0 : u0 + (u0.includes('?') ? '&dl=1' : '?dl=1');
   }));
   el.querySelectorAll('[data-rt-copylink]').forEach((b) => b.addEventListener('click', () => rtCopyLink(b.dataset.rtCopylink)));
   // RAW 찾기 셀렉 신부 링크 — /retouch?r=<열쇠> (예약 없는 분은 이걸 카톡으로 · 대표 4048)
@@ -5643,6 +5637,22 @@ async function rtListNames(id) {
   if (!res || res.missing) return [];
   if (res.error) throw new Error(res.error);
   return rtPics(res.entries).map((f) => f.name);
+}
+/* 드롭박스 폴더를 zip 하나로 받기 — 이 화면을 둔 채 (2026-12-28 대표 4459 «드롭박스로 연결되면서 화면이 나가져 버리는데»)
+   폴더 링크(dl=1)를 브라우저로 열면 드롭박스가 안내 페이지를 먼저 줘서 화면이 넘어간다 → 엣지 함수가 zip 으로 바로 가는 주소로 바꿔 준다.
+   못 바꾸면 예전처럼 링크로. 아이폰 홈 화면 앱은 드롭박스가 따로 뜨는 창으로 열려 화면이 안 넘어가니 그대로 둔다 */
+async function dbxZipGo(url, msg) {
+  const u0 = url.replace(/([?&])dl=0/, '$1dl=1');
+  const u = /[?&]dl=1/.test(u0) ? u0 : u0 + (u0.includes('?') ? '&dl=1' : '?dl=1');
+  let to = '';
+  if (!navigator.standalone) {
+    try {
+      const r = await fetch(window.OTB_CONFIG.SUPABASE_URL + '/functions/v1/select-photos?direct=1', { method: 'POST', body: u });
+      if (r.ok) to = (await r.json()).url || '';
+    } catch { /* 예전 링크로 */ }
+  }
+  toast(msg);
+  window.location.href = to || u;
 }
 // 신부 링크 — 내 예약 확인을 거치지 않고 바로 보정본 화면 (adm 없이 — 관리자 표시가 붙으면 안 된다)
 function rtCopyLink(id) {
@@ -5855,12 +5865,10 @@ function rvBind(el) {
     b.textContent = '링크 만드는 중…';
     const r = await sb.rpc('admin_rt_round_link_req', { p_id: Number(b.dataset.rvDl) });
     const res = r.error ? { error: r.error.message } : (r.data && r.data.error ? r.data : await dbxWait('admin_retouch_link_res', { p_req: r.data.req }));
+    if (res && res.url) await dbxZipGo(res.url, '추가 사진을 받기 시작해요 (zip)');
+    else toast('받기 링크를 못 만들었어요: ' + ((res && res.error) || ''));
     b.disabled = false;
     b.textContent = old;
-    if (!res || !res.url) { toast('받기 링크를 못 만들었어요: ' + ((res && res.error) || '')); return; }
-    const u = res.url.replace(/([?&])dl=0/, '$1dl=1') + (/[?&]dl=/.test(res.url) ? '' : (res.url.includes('?') ? '&dl=1' : '?dl=1'));
-    toast('추가 사진을 받기 시작해요 (zip)');
-    window.location.href = u;
   }));
   rtThBind(el);
   // 고친 사진 올리기 — 보정 작업 줄과 같은 손잡이

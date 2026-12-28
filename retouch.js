@@ -420,7 +420,8 @@
       const j = r.ok ? await r.json() : null;
       if (!j || !j.url) throw new Error('link');
       toast('보정본을 받기 시작합니다 (zip 하나로)');
-      location.href = j.url;
+      // direct — 이 화면을 둔 채 바로 받는다 (12/28 대표 4459). 카톡 같은 앱 안 브라우저는 받기가 안 되는 것이 있어 드롭박스 화면으로 연다
+      location.href = (!/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent) && j.direct) || j.url;
     } catch { toast('지금은 받을 수 없습니다. 조금 뒤 다시 눌러 주세요.'); }
     b.disabled = false;
     b.textContent = old;

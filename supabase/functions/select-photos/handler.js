@@ -13,9 +13,12 @@ export const CHUNK = 24;                  // 한 묶음 — 3·4·6·8칸 어디
 export const GRID_SIZE = 'w640h480';      // 바둑판 썸네일 (세로 사진도 폰 3칸에서 흐리지 않게)
 export const BIG_SIZE = 'w2048h1536';     // 크게 보기
 export const MID_SIZE = 'w1024h768';      // 크게 보기 — 폰에서 가로 사진 (sz=m). 세로 사진은 512×768 이 되어 흐려서 안 쓴다
+// 드롭박스 폴더 링크(우리가 만든 것) · zip 이 실제로 내려오는 곳 — 이 두 모양만 받아 이 모양만 돌려준다
+const FOLDER_LINK = /^https:\/\/www\.dropbox\.com\/(?:scl\/fo|sh)\/[\w\-/%.]+\?(?:[\w\-=&%.]*&)?dl=1$/;
+const ZIP_LINK = /^https:\/\/[\w\-]+\.dl\.dropboxusercontent\.com\/zip_download_get\//;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STALE_MS = 24 * 3600 * 1000;        // 목록은 하루에 한 번만 다시 읽는다 (사진이 나중에 더해졌을 때)
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS' };
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
 const NOSTORE = { 'Cache-Control': 'no-store' };
 const KEEP = { 'Cache-Control': 'private, max-age=604800' };   // 같은 묶음 주소(v 포함)는 일주일 그대로
 
@@ -363,10 +366,28 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
     return url.replace(/([?&])dl=0/, '$1dl=1') + (/[?&]dl=/.test(url) ? '' : (url.includes('?') ? '&' : '?') + 'dl=1');
   }
 
+  /* 폴더 링크 → zip 으로 바로 가는 주소 (2026-12-28 대표 4459 «사파리에서 보정파일 받기 하면 드롭박스로 연결되면서 화면이 나가져 버리는데»)
+     드롭박스는 브라우저가 폴더 링크를 열면 파일 대신 안내 페이지를 준다 → 우리 화면이 드롭박스로 넘어가 버렸다.
+     브라우저가 아닌 이름으로 물으면 zip 주소로 넘겨주므로(302) 그 주소만 받아 온다 (1초). 못 얻으면 null — 화면은 예전 링크로 연다 */
+  async function directZip(url) {
+    if (!FOLDER_LINK.test(url)) return null;
+    try {
+      const r = await fetchImpl(url, { redirect: 'manual', headers: { 'User-Agent': 'zip-link/1.0' }, signal: AbortSignal.timeout(8000) });
+      const to = r.headers.get('location') || '';
+      if (r.body) r.body.cancel().catch(() => {});
+      return r.status === 302 && ZIP_LINK.test(to) ? to : null;
+    } catch { return null; }
+  }
+
   return async (req) => {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (req.method === 'POST') {
       const u0 = new URL(req.url);
+      // 관리자 「셀렉 파일 받기」 셋 — 이미 받은 폴더 링크를 zip 주소로 바꿔만 준다 (DB·토큰을 안 쓴다)
+      if (u0.searchParams.has('direct')) {
+        const t = await req.text();
+        return json({ url: t.length > 1000 ? null : await directZip(t) }, 200, NOSTORE);
+      }
       if (!u0.searchParams.has('job') || !secret || req.headers.get('x-select-secret') !== secret) return json({ error: 'forbidden' }, 403, NOSTORE);
       const body = await req.json().catch(() => ({}));
       const b0 = String(body.b || '');
@@ -421,7 +442,7 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
           if (rtq === 'list') return json({ v: x.ver, n: x.n, files: x.paths || [] }, 200, NOSTORE);
           if (!x.token) return busy(30);
           const link = await folderLink(x.token, x.dir);
-          return link ? json({ url: link }, 200, NOSTORE) : json({ error: 'link' }, 502, NOSTORE);
+          return link ? json({ url: link, direct: await directZip(link) }, 200, NOSTORE) : json({ error: 'link' }, 502, NOSTORE);
         }
         let args;
         if (rtbig != null) {
