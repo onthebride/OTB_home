@@ -426,7 +426,8 @@ body.sv3 .ss-date { font-size: clamp(1rem, 4.8vw, 1.22rem); font-weight: 700; le
 body.sv3 .ss-role { font-size: .78rem; font-weight: 600; padding: 3px 9px; }
 body.sv3 .ss-role.sub { background: var(--panel); color: var(--ink); box-shadow: none; }
 body.sv3 .ss-doneflag { font-size: .84rem; white-space: nowrap; color: var(--ok); }
-body.sv3 .ss-info { display: block; padding: 0; border: 0; }
+/* 왼쪽 굵은 세로줄 — 작가 캘린더의 예식 줄과 같은 3px (대표 2026-12-28 «2번으로») */
+body.sv3 .ss-info { display: block; padding: 0 0 0 14px; border: 0; border-left: 3px solid var(--ink); }
 body.sv3 .ss-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line); font-size: .98rem; word-break: keep-all; overflow-wrap: anywhere; }
 body.sv3 .ss-row:first-child { border-top: 0; }
 body.sv3 .ss-row b { font-weight: 500; }
