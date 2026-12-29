@@ -406,7 +406,7 @@
   /* ===== 최종 승인 ===== */
   function openSheet() {
     const until = new Date(Date.now() + 14 * 86400000);
-    $('agreeDate').textContent = ymdDot(until.toISOString()) + ' 무렵';
+    if ($('agreeDate')) $('agreeDate').textContent = ymdDot(until.toISOString()) + ' 무렵';   // 예전 신부님은 아래에서 이 글을 통째로 바꿔 없다 — 두 번째 열 때 여기서 멈췄었다
     $('delWarn').innerHTML = '<b>승인 2주 뒤 원본·보정본이 삭제됩니다.</b><br>그 전에 꼭 받아 두세요.<br>삭제된 뒤에는 다시 받을 수 없습니다.';
     $('shipBox').hidden = !(Number(rt.albums) > 0);
     if (RAW) {
@@ -456,6 +456,7 @@
     b.disabled = true;
     b.textContent = '승인하는 중…';
     try {
+      if (!(await layFlush())) throw new Error('layout');
       await rpc(fnName('select_rt_approve'), { ...keyArg(), p_name: name, p_phone: phoneNo, p_addr: addr });
       location.replace(location.pathname + location.search);
     } catch (e) { b.disabled = false; b.textContent = sure === true ? '네, 승인합니다' : '최종 승인하기'; showSure(false); toast(whyText(e)); }
@@ -486,7 +487,7 @@
     if (p < 0 || p >= lay.length) return '<div class="rt-pgw"><div class="rt-pg none"></div></div>';   // 표지 안쪽
     return `<div class="rt-pgw"><div class="rt-pg" role="button" tabindex="0" data-p="${p}"></div></div>`;
   }
-  function openBook(swap) {
+  function openBook() {
     if (!bookOn()) return;
     if (!layDirty) lay = Array.from({ length: layN() }, (_, i) => (rt.layout.pages || [])[i] || '');
     layAt = canEdit() ? lay.indexOf('') : -1;
@@ -500,7 +501,7 @@
     layPool().forEach((f) => bookThumb(files.indexOf(f), true));
     $('book').hidden = false;
     if (window.otbLockScroll) window.otbLockScroll();
-    if (swap) history.replaceState({ rto: 1 }, ''); else if (!(history.state && history.state.rto)) history.pushState({ rto: 1 }, '');
+    if (!(history.state && history.state.rto)) history.pushState({ ...(history.state || {}), rto: 1 }, '');   // 최종 승인 창 위에서 열면 닫을 때 그 창으로 (12/29 대표 4645)
     paintBook();
     goSpread(layAt >= 0 ? spreadOf(layAt) : 0, true);
   }
@@ -513,6 +514,7 @@
     if (!fromPop && history.state && history.state.rto) history.back();
     renderIntro();
     paintDock();
+    if (!$('sheet').hidden) paintOrdLine();
   }
   // 썸네일이 나중에 와도 앨범과 아래 목록에 채운다
   function bookThumb(i, force) {
@@ -598,7 +600,13 @@
     }
     layBusy = false;
     if (layDirty && !bad) saveLay();   // 보내는 사이 또 바뀌었다
-    if ($('book').hidden) { renderIntro(); paintDock(); }
+    if ($('book').hidden) { renderIntro(); paintDock(); if (!$('sheet').hidden) paintOrdLine(); }
+  }
+  // 방금 바꾼 순서가 아직 가는 중이면 그것부터 — 승인하면 순서가 잠긴다
+  async function layFlush() {
+    for (let k = 0; k < 40 && layBusy; k++) await sleep(250);
+    if (layDirty) await saveLay();
+    return !layDirty && !layBusy;
   }
   // 아래 사진을 눌렀다 — 안 쓴 사진이면 다음 페이지에, 넣은 사진이면 그 페이지로
   function tapPhoto(f) {
@@ -788,7 +796,7 @@
       $('bookNext').addEventListener('click', () => { clearTimeout(goT); goSpread(curSpread() + 1); });
       $('bookClose').addEventListener('click', () => closeBook(false));
       $('bookDone').addEventListener('click', () => closeBook(false));
-      $('ordLine').addEventListener('click', (e) => { if (e.target.id === 'ordGo') { closeSheet(true); openBook(true); } });
+      $('ordLine').addEventListener('click', (e) => { /* 승인 창은 그대로 두고 그 위에 — 적던 주소도 남는다 */ if (e.target.id === 'ordGo') openBook(); });
       window.addEventListener('resize', () => { if (!$('book').hidden) goSpread(curSpread(), true); });
       window.addEventListener('pagehide', () => { if (layDirty) saveLay(true); });
     }

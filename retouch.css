@@ -145,3 +145,4 @@ body.has-dock { --foot: 68px; }
 .rt-ordline { margin: 4px 0 14px; padding: 12px 14px; background: var(--panel); border-radius: 12px; }
 .rt-ordline p { font-size: .9rem; line-height: 1.6; word-break: keep-all; }
 .rt-ordline .rt-btn { margin-top: 8px; }
+#sheet { z-index: 85; }   /* 승인 창에서 연 앨범 순서(.rt-book 90)가 그 위에 */
