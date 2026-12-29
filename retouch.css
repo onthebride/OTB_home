@@ -96,3 +96,52 @@ body.has-dock { --foot: 68px; }
 .rt-sure-t { font-size: 1.02rem; line-height: 1.55; color: var(--accent-ink); margin: 6px 0; word-break: keep-all; }
 .rt-sure-s { font-size: .9rem; line-height: 1.6; color: var(--ink-soft); margin: 0 0 18px; word-break: keep-all; }
 .rt-sure-no { width: 100%; margin-top: 8px; }
+
+/* 앨범 순서 지정하기 (2026-12-29 대표 4601) — 위에 펼친 앨범(한 페이지 14×11), 아래에 사진. 화면을 통째로 덮는다
+   ⚠ 페이지 높이는 aspect-ratio 말고 계산으로 — 아이폰에서 단추·격자에 aspect-ratio 를 주면 줄이 접힌 적이 있다 (대표 4342) */
+.rt-book { --pw: min(calc((100vw - 28px) / 2), calc(32vh * 14 / 11), 420px); position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: var(--paper); padding-top: env(safe-area-inset-top); }
+.rt-book-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 18px; }
+.rt-book-head h2 { font-size: 1.12rem; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+.rt-book-saved { margin-left: auto; font-size: .8rem; color: var(--ink-soft); }
+.rt-book-run { flex: none; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; background: #e4e4e7; }
+.rt-book-run::-webkit-scrollbar { display: none; }
+.rt-spread { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; display: flex; justify-content: center; padding: 14px 0 4px; }
+.rt-spread small { display: none; }
+.rt-pgw { flex: none; width: var(--pw); }
+.rt-pg { position: relative; height: calc(var(--pw) * 11 / 14); background: #fff; overflow: hidden; cursor: pointer; box-shadow: 0 2px 8px rgba(9,9,11,.14); -webkit-tap-highlight-color: transparent; }
+.rt-pg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+.rt-pg b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 600; color: #a1a1aa; }
+/* 책등 쪽 그늘 — 왼쪽 페이지는 오른쪽 끝, 오른쪽 페이지는 왼쪽 끝 */
+.rt-pg::after { content: ''; position: absolute; top: 0; bottom: 0; width: 16px; pointer-events: none; }
+.rt-pgw:first-child .rt-pg::after { right: 0; background: linear-gradient(to left, rgba(9,9,11,.16), transparent); }
+.rt-pgw:last-child .rt-pg::after { left: 0; background: linear-gradient(to right, rgba(9,9,11,.16), transparent); }
+.rt-pg.none { background: #d4d4d8; box-shadow: none; cursor: default; }
+/* 다음에 들어갈 페이지(검정) · 고른 페이지(빨강) — 사진 위에 그린다 */
+.rt-pg.next::before, .rt-pg.sel::before { content: ''; position: absolute; inset: 0; z-index: 1; border: 3px solid var(--ink); pointer-events: none; }
+.rt-pg.sel::before { border-color: var(--accent); }
+.rt-pg.next b { color: var(--ink); }
+.rt-book-nav { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; background: #e4e4e7; padding-bottom: 4px; }
+.rt-book-nav button { width: 52px; height: 40px; border: 0; background: none; color: var(--ink); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.rt-book-nav button:disabled { opacity: .25; cursor: default; }
+.rt-book-nav span { min-width: 104px; text-align: center; font-size: .88rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* 다음에 무슨 일이 생기는지 한 줄 — 높이를 못 박아 아래 사진이 안 움직이게 */
+.rt-book-tool { flex: none; display: flex; align-items: center; gap: 4px 16px; min-height: 48px; padding: 4px 18px; border-bottom: 1px solid var(--rule); font-size: .92rem; word-break: keep-all; }
+.rt-book-tool:empty { display: none; }
+.rt-book-tool .rt-link, .rt-book-help .rt-link { min-height: 40px; padding: 0; font-size: .92rem; font-weight: 600; text-underline-offset: 3px; white-space: nowrap; }
+.rt-book-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 12px; }
+.rt-book-help { padding: 6px 18px 4px; font-size: .9rem; word-break: keep-all; }
+.rt-book-acts { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.rt-book .sl-grid { --rowh: 88px; }
+.rt-book .sl-cell.used img { opacity: .3; }
+.rt-bn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 32px; padding: 5px 8px; border-radius: 999px; background: var(--ink); color: #fff; text-align: center; font-style: normal; font-size: .88rem; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.rt-book-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)) 18px; border-top: 1px solid var(--rule); }
+/* 보기만 (승인 뒤 · 관리자 보기) — 펼침을 위아래로 */
+.rt-book.ro .rt-book-run { flex: 1; min-height: 0; flex-direction: column; overflow-x: hidden; overflow-y: auto; scroll-snap-type: none; padding-bottom: 14px; }
+.rt-book.ro .rt-spread { flex: none; flex-wrap: wrap; }
+.rt-book.ro .rt-spread small { display: block; flex-basis: 100%; margin-top: 8px; text-align: center; font-size: .82rem; color: #52525b; font-variant-numeric: tabular-nums; }
+.rt-book.ro .rt-book-nav, .rt-book.ro .rt-book-list { display: none; }
+@media (min-width: 900px) { .rt-book .sl-grid { --rowh: 120px; } .rt-book-list { padding: 0 10px 12px; } .rt-book-help { padding: 6px 8px 4px; } }
+/* 최종 승인 창 안 — 앨범 순서 */
+.rt-ordline { margin: 4px 0 14px; padding: 12px 14px; background: var(--panel); border-radius: 12px; }
+.rt-ordline p { font-size: .9rem; line-height: 1.6; word-break: keep-all; }
+.rt-ordline .rt-btn { margin-top: 8px; }

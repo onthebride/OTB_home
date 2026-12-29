@@ -2629,6 +2629,21 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #tab-select .alb-row { padding: 14px 0 16px 14px; }
 #tab-select .alb-ship { font-size: .95rem; line-height: 1.65; margin-top: 8px; padding: 10px 14px; color: var(--ink); overflow-wrap: anywhere; }
 #tab-select .alb-row .rt-info b { overflow-wrap: anywhere; }
+/* 신부님이 정한 앨범 순서 (대표 4601) — 펼친 두 페이지씩. 한 페이지 14×11, 사진은 비율대로. 높이는 계산으로 (아이폰 aspect-ratio 접힘 4342) */
+#tab-select .alb-row .rt-btns a.btn-sm { line-height: normal; }   /* 줄이 갈려도 옆 단추와 같은 높이 */
+#tab-select .alb-lay { margin: 10px 0 0; }
+#tab-select .alb-lay > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 8px 0; font-size: .92rem; color: var(--ink); }
+#tab-select .alb-lay > summary::-webkit-details-marker { display: none; }
+#tab-select .alb-lay > summary::after { content: '펼치기'; margin-left: 8px; font-size: .88rem; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }   /* 누르면 벌어질 일 */
+#tab-select .alb-lay[open] > summary::after { content: '접기'; }
+#tab-select .alb-book { --pw: 116px; display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 14px; padding: 12px; background: #e4e4e7; border-radius: 10px; }
+#tab-select .alb-sp { flex: none; display: flex; }
+#tab-select .alb-pg { position: relative; flex: none; width: var(--pw); height: calc(var(--pw) * 11 / 14); background: #fff; overflow: hidden; border-left: 1px solid #d4d4d8; }
+#tab-select .alb-pg[data-f] { cursor: zoom-in; }
+#tab-select .alb-pg.none { background: #d4d4d8; }
+#tab-select .alb-pg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+#tab-select .alb-pg i { position: absolute; z-index: 1; left: 4px; top: 4px; min-width: 22px; padding: 1px 6px; border-radius: 999px; background: var(--ink); color: #fff; font-size: .7rem; font-style: normal; font-weight: 600; line-height: 1.5; text-align: center; }
+@media (max-width: 600px) { #tab-select .alb-book { --pw: calc((100vw - 84px) / 2); justify-content: center; } }
 
 /* 고르는 중 (웹 셀렉) */
 #tab-select .selweb { margin-top: 26px; }

@@ -5875,6 +5875,158 @@ function rvAlbRow(x) {
    보정본을 받은 뒤 추가·교체한 것이 있으면 앨범에서 뺄 사진·넣을 사진도 — 앨범을 만들 때 필요하다.
    「발주했음」 은 때만 적는다 (보정 작업 상태·신부님 화면·발주 탭은 그대로) · 「되돌리기」 로 풀린다 */
 let albFinOpen = false;
+/* 신부님이 정한 앨범 순서 (2026-12-29 대표 4601, DB 20261229c) — 페이지마다 사진 하나. 1페이지는 오른쪽에서 시작해 마지막은 왼쪽에서 끝난다.
+   펼치면 그때 썸네일을 받는다 (수정 요청 칸과 같은 그림 상자 rvTh) */
+const albPages = (x) => (x.layout && x.layout.pages) || null;
+function albLayHtml(x) {
+  const pg = albPages(x);
+  if (!x.layout || !x.layout.n) return '';
+  if (!pg) return '<p class="rt-info">앨범 순서 — 정하지 않으심 (시간 순서대로)</p>'
+    + (x.over_out > 0 && !x.gone ? '<p class="rt-info">어느 사진을 앨범에서 뺄지 알 수 없어요. 「앨범 파일 받기」에는 <b>모두</b> 들어가요</p>' : '');
+  const n = pg.length, k = pg.filter(Boolean).length, rest = x.layout.rest || [];
+  const cell = (p) => p < 0 || p >= n ? '<div class="alb-pg none"></div>'
+    : '<div class="alb-pg"' + (pg[p] ? ' role="button" tabindex="0" data-f="' + esc(pg[p]) + '"' : '') + '><i>' + (p + 1) + '</i></div>';
+  let sp = '';
+  for (let s = 0; s * 2 - 1 < n; s++) sp += '<div class="alb-sp">' + cell(s * 2 - 1) + cell(s * 2) + '</div>';
+  return '<details class="alb-lay" data-alb-lay="' + esc(x.key) + '"><summary>신부님이 정한 앨범 순서 <b>' + (k < n ? n + '페이지 중 ' + k + '페이지' : n + '페이지') + '</b></summary>'
+    + (k < n ? '<p class="rt-info">빈 페이지 ' + (n - k) + ' — 신부님께는 남은 사진을 시간 순서대로 넣는다고 안내했어요</p>' : '')
+    + (rest.length ? '<p class="rt-info">안 넣은 사진 ' + rest.length + '장 — <b>' + rest.map(esc).join(', ') + '</b></p>' : '')
+    + '<div class="alb-book">' + sp + '</div>'
+    + '<button type="button" class="btn-sm" data-alb-names="' + esc(x.key) + '">순서대로 파일 이름 복사</button></details>';
+}
+const albNames = (x) => albPages(x).map((f, i) => (i + 1) + '\t' + (f || '(빈 페이지)')).join('\n');
+async function albLayLoad(d) {
+  const id = d.dataset.albLay, cells = [...d.querySelectorAll('.alb-pg[data-f]')];
+  const put = (f) => { const b = rvTh.img.get(rvThKey(id, f)); if (b) cells.forEach((c) => { if (c.dataset.f === f && !c.querySelector('img')) c.insertAdjacentHTML('afterbegin', rvThPic(b)); }); return !!b; };
+  const need = cells.map((c) => c.dataset.f).filter((f) => !put(f));
+  for (let i = 0; i < need.length; i += 25) {
+    const part = need.slice(i, i + 25), items = await rtThGet(id, part).catch(() => null);
+    part.forEach((f, m) => { if (items && items[m]) { rvTh.img.set(rvThKey(id, f), items[m]); put(f); } });
+  }
+  if (cells.some((c) => !c.querySelector('img'))) toast('못 불러온 사진이 있어요 — 접었다 다시 펼치면 또 받아요');
+}
+function albLayOpen(c) {
+  const d = c.closest('[data-alb-lay]'), id = d.dataset.albLay;
+  const fs = [...d.querySelectorAll('.alb-pg[data-f]')].map((x) => x.dataset.f).filter((f) => rvTh.img.has(rvThKey(id, f))), at = fs.indexOf(c.dataset.f);
+  if (at < 0) return;
+  openRefLightbox(fs.map((f) => 'data:image/jpeg;base64,' + rvTh.img.get(rvThKey(id, f))), at, async (i) => {
+    const k = rvThKey(id, fs[i]);
+    if (!rvTh.big.has(k)) { const g = await rtThGet(id, [fs[i]], true); if (g && g[0]) rvTh.big.set(k, 'data:image/jpeg;base64,' + g[0]); }
+    return rvTh.big.get(k);
+  });
+}
+/* 앨범 파일 받기 (2026-12-29 대표 4613 «편집된 상태로 바로 받을 수 있을까 14x11인치 200dpi로») — 한 페이지가 JPG 하나(2800×2200). 화면처럼 흰 바탕에 비율대로, 이름은 페이지 번호. 받는 곳은 주소.txt 로 같이.
+   보정본을 원본 크기로 한 장씩 받아 이 기기에서 만들고 압축 파일 하나로 내려 준다 (서버에 남는 것 없음) */
+const ALB_DPI = 200, ALB_W = 14 * ALB_DPI, ALB_H = 11 * ALB_DPI;
+let albMake = null;   // 만드는 중인 것 { key, text } — 목록을 다시 그려도 단추에 남는다
+// 페이지마다 넣을 사진. 빈 페이지는 신부님께 안내한 대로 남은 사진을 시간 순서대로
+function albPlan(x, files) {
+  const l = x.layout, ok = files.filter((f) => !(l.skip || []).includes(f));
+  if (!l.pages) return ok;
+  const rest = ok.filter((f) => !l.pages.includes(f));
+  return l.pages.map((f) => f || rest.shift() || '').filter(Boolean);
+}
+// 못 받으면 세 번 더 — 드롭박스가 잠깐 바쁠 때가 있다
+async function albGet(u, as) {
+  for (let k = 0; ; k++) {
+    let st = 0;
+    try { const r = await fetch(u); st = r.status; if (r.ok) return await r[as](); } catch { /* 다시 */ }
+    if (st === 409) throw new Error('그 사이 보정본이 바뀌었어요. 새로고침하고 다시 눌러 주세요');
+    if (st === 403) throw new Error('보정본을 읽을 수 없어요');
+    if (k === 3) throw new Error('사진을 못 받았어요');
+    await new Promise((r) => setTimeout(r, 1500 * (k + 1)));
+  }
+}
+// JPG 앞머리 조각들 [표시, 시작, 끝] 과 그림이 시작하는 자리
+function albSegs(b) {
+  const r = []; let p = 2;
+  while (p + 4 < b.length && b[p] === 0xff && b[p + 1] !== 0xda) { const e = p + 2 + (b[p + 2] << 8 | b[p + 3]); r.push([b[p + 1], p, e]); p = e; }
+  return [r, p];
+}
+// 브라우저가 만든 JPG 에는 인치 정보가 없다(72) → 200dpi 를 적고, 원본의 sRGB 색 정보도 옮긴다 (없으면 인화소마다 색이 달라질 수 있다)
+function albStamp(out, src) {
+  const [so, po] = albSegs(out), icc = (b, l) => l.filter(([m, a]) => m === 0xe2 && String.fromCharCode(...b.subarray(a + 4, a + 15)) === 'ICC_PROFILE');
+  let c = icc(src, albSegs(src)[0]).map(([, a, e]) => src.subarray(a, e));
+  if (icc(out, so).length || !/sRGB/.test(c.map((s) => String.fromCharCode(...s.subarray(0, 4000)).replace(/\0/g, '')).join(''))) c = [];
+  const app0 = [0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 1, ALB_DPI >> 8, ALB_DPI & 255, ALB_DPI >> 8, ALB_DPI & 255, 0, 0];
+  const parts = [Uint8Array.from(app0), ...c, ...so.filter(([m]) => m !== 0xe0 && m !== 0xe1).map(([, a, e]) => out.subarray(a, e)), out.subarray(po)];
+  const all = new Uint8Array(parts.reduce((n, s) => n + s.length, 0));
+  parts.reduce((at, s) => { all.set(s, at); return at + s.length; }, 0);
+  return all;
+}
+async function albPage(blob) {
+  const im = await createImageBitmap(blob), k = Math.min(ALB_W / im.width, ALB_H / im.height), w = Math.round(im.width * k), h = Math.round(im.height * k);
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = ALB_W; c.height = ALB_H;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, ALB_W, ALB_H);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(im, Math.round((ALB_W - w) / 2), Math.round((ALB_H - h) / 2), w, h);
+  im.close();
+  const j = await new Promise((r) => c.toBlob(r, 'image/jpeg', 1));   // 인화할 것이라 가장 좋은 화질로
+  c.width = c.height = 0;
+  if (!j) throw new Error('이 기기에서 사진을 못 만들었어요. 컴퓨터에서 받아 주세요');
+  return { jpg: albStamp(new Uint8Array(await j.arrayBuffer()), new Uint8Array(await blob.slice(0, 300000).arrayBuffer())), small: k > 1 };
+}
+let albCrcT = null;
+function albCrc(b) {
+  if (!albCrcT) albCrcT = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
+  let c = 0xffffffff;
+  for (let i = 0; i < b.length; i++) c = albCrcT[(c ^ b[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+// 압축은 안 하고 묶기만 (JPG 는 더 안 줄어든다). l = [{ name, crc, size, data }]
+function albZip(l, now = new Date()) {
+  const u16 = (n) => [n & 255, n >> 8 & 255], u32 = (n) => [...u16(n & 0xffff), ...u16(n >>> 16)];
+  const when = [...u16(now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1), ...u16(now.getFullYear() - 1980 << 9 | now.getMonth() + 1 << 5 | now.getDate())];
+  const body = [], dir = []; let at = 0, dn = 0;
+  for (const f of l) {
+    const nm = [...new TextEncoder().encode(f.name)], mid = [20, 0, 0, 8, 0, 0, ...when, ...u32(f.crc), ...u32(f.size), ...u32(f.size), ...u16(nm.length), 0, 0];
+    const head = Uint8Array.from([0x50, 0x4b, 3, 4, ...mid, ...nm]), ent = Uint8Array.from([0x50, 0x4b, 1, 2, 20, 3, ...mid, 0, 0, 0, 0, 0, 0, 0, 0, 0xa4, 0x81, ...u32(at), ...nm]);   // 3 = 이름을 글자 그대로(한글이 안 깨진다) · 0x81a4 = 보통 파일 권한
+    body.push(head, f.data); dir.push(ent);
+    at += head.length + f.size; dn += ent.length;
+  }
+  return new Blob([...body, ...dir, Uint8Array.from([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...u16(l.length), ...u16(l.length), ...u32(dn), ...u32(at), 0, 0])], { type: 'application/zip' });
+}
+// 받는 이름 — 예식날짜 성함 화보 몇p 몇권 (대표 4620). 권수를 모르는 분은 권만 빠진다
+const albFileName = (x, n) => [ymdDot(x.day), x.name, '화보', n + 'p', x.albums > 0 ? x.albums + '권' : ''].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]/g, '');
+async function albFiles(x) {
+  if (albMake) { toast('다른 앨범 파일을 만드는 중이에요. 끝난 뒤에 눌러 주세요'); return; }
+  const say = (s) => { albMake.text = s; const b = document.querySelector('[data-alb-files="' + CSS.escape(x.key) + '"]'); if (b) { b.disabled = true; b.textContent = s; } };
+  const stay = (e) => e.preventDefault();   // 만드는 중에 창을 닫으면 한 번 물어본다
+  albMake = { key: x.key, text: '' };
+  say('준비하는 중…');
+  window.addEventListener('beforeunload', stay);
+  try {
+    const u = window.OTB_CONFIG.SUPABASE_URL + '/functions/v1/select-photos?' + (x.raw ? 'r=' : 'b=') + encodeURIComponent(x.key);
+    const L = await albGet(u + '&rt=list', 'json'), all = L.files || [], pg = albPlan(x, all), out = [];
+    if (!pg.length || pg.some((f) => !all.includes(f))) throw new Error('보정본 목록이 앨범 순서와 달라요. 새로고침하고 다시 눌러 주세요');
+    toast('앨범 파일 ' + pg.length + '장을 만들어요 (14×11인치 · 200dpi). 끝날 때까지 이 화면을 켜 두세요');
+    let next = 0, done = 0, small = [];
+    say('만드는 중 0/' + pg.length);
+    const work = async () => {
+      while (next < pg.length) {
+        const i = next++, one = await albGet(u + '&rtone=' + all.indexOf(pg[i]) + '&v=' + encodeURIComponent(L.v), 'json');
+        const p = await albPage(await albGet(one.url, 'blob'));
+        if (p.small) small.push(i + 1);
+        out[i] = { name: String(i + 1).padStart(Math.max(2, String(pg.length).length), '0') + '.jpg', crc: albCrc(p.jpg), size: p.jpg.length, data: new Blob([p.jpg]) };
+        say('만드는 중 ' + (++done) + '/' + pg.length);
+      }
+    };
+    await Promise.all([work(), work()]).catch((e) => { next = pg.length; throw e; });
+    // 받는 곳 — 메모장에서 한글이 안 깨지게 앞에 표시(BOM)를 붙이고 줄은 CRLF
+    const memo = new TextEncoder().encode(String.fromCharCode(0xfeff) + albShip(x).replace(/\r?\n/g, '\r\n') + '\r\n');
+    out.push({ name: '주소.txt', crc: albCrc(memo), size: memo.length, data: memo });
+    const a = document.createElement('a'), url = URL.createObjectURL(albZip(out));
+    a.href = url; a.download = albFileName(x, pg.length) + '.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+    toast('앨범 파일 ' + pg.length + '장과 주소를 받았어요' + (small.length ? ' — 원본이 작아 늘린 페이지 ' + (small.length > 8 ? small.length + '장' : small.sort((m, n) => m - n).join(', ')) : ''));
+  } catch (e) { toast('앨범 파일을 못 만들었어요: ' + ((e && e.message) || e)); }
+  window.removeEventListener('beforeunload', stay);
+  albMake = null;
+  const b = document.querySelector('[data-alb-files="' + CSS.escape(x.key) + '"]');
+  if (b) { b.disabled = false; b.textContent = '앨범 파일 받기'; }
+}
 const albShip = (x) => '주소 : ' + x.ship.addr + '\n연락처 : ' + telDash(x.ship.phone) + '\n성함 : ' + x.ship.name;
 async function albLoad() {
   const el = $('albBox');
@@ -5901,10 +6053,11 @@ function albRow(x) {
     + (x.demo ? '<i class="rt-b demo">시험</i>' : '') + (x.raw ? '<i class="rt-b">RAW' + (x.no ? ' ' + (yy ? esc(yy) + '-' : '') + esc(x.no) : ' 찾기') + '</i>' : '') + '</span>'
     + '<span class="rt-st">' + (x.ordered_at ? esc(ymdDot(x.ordered_at)) + ' 발주' : esc(ymdDot(x.approved_at)) + ' 최종 승인') + '</span></div>'
     + '<p class="rt-memo alb-ship">' + esc(albShip(x)).replace(/\n/g, '<br />') + '</p>'
-    + '<p class="rt-info">보정본 <b>' + (x.files_n || 0) + '장</b>' + (x.over_out > 0 ? ' · 셀렉 때 추가한 ' + x.over_out + '장은 앨범에 안 넣음' : '') + '</p>' + adds
+    + '<p class="rt-info">보정본 <b>' + (x.files_n || 0) + '장</b>' + (x.over_out > 0 ? ' · 셀렉 때 추가한 ' + x.over_out + '장은 앨범에 안 넣음' : '') + '</p>' + adds + albLayHtml(x)
     + '<div class="rt-btns">'
     + (x.ordered_at ? '<button type="button" class="btn-sm muted" data-alb-off="' + esc(x.key) + '">되돌리기</button>'
       : '<button type="button" class="btn-sm btn-primary-sm" data-alb-on="' + esc(x.key) + '">발주했음</button>')
+    + (x.layout && x.layout.n && !x.gone ? '<button type="button" class="btn-sm" data-alb-files="' + esc(x.key) + '"' + (albMake && albMake.key === x.key ? ' disabled>' + esc(albMake.text) : '>앨범 파일 받기') + '</button>' : '')
     + '<button type="button" class="btn-sm" data-alb-copy="' + esc(x.key) + '">주소 복사</button>'
     + (x.gone ? '' : '<a class="btn-sm" href="retouch?' + (x.raw ? 'r=' : 'b=') + encodeURIComponent(x.key) + '&adm=1" target="_blank" rel="noopener">신부 화면 보기</a>')
     + '</div></div>';
@@ -5912,6 +6065,21 @@ function albRow(x) {
 function albBind(el, rows) {
   const fin = el.querySelector('.rt-fin');
   if (fin) fin.addEventListener('toggle', () => { albFinOpen = fin.open; });
+  el.querySelectorAll('[data-alb-lay]').forEach((d) => {
+    const x = rows.find((r) => r.key === d.dataset.albLay);
+    d.addEventListener('toggle', () => { if (d.open && !(x && x.gone)) albLayLoad(d); });
+    const hit = (e) => { const c = e.target.closest('.alb-pg[data-f]'); if (c) albLayOpen(c); };
+    d.addEventListener('click', hit);
+    d.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('alb-pg')) { e.preventDefault(); hit(e); } });
+  });
+  el.querySelectorAll('[data-alb-names]').forEach((b) => b.addEventListener('click', () => {
+    const x = rows.find((r) => r.key === b.dataset.albNames);
+    if (x) copySchedText(albNames(x), '앨범 순서대로 파일 이름을 복사했어요');
+  }));
+  el.querySelectorAll('[data-alb-files]').forEach((b) => b.addEventListener('click', () => {
+    const x = rows.find((r) => r.key === b.dataset.albFiles);
+    if (x) albFiles(x);
+  }));
   el.querySelectorAll('[data-alb-copy]').forEach((b) => b.addEventListener('click', () => {
     const x = rows.find((r) => r.key === b.dataset.albCopy);
     if (x) copySchedText(albShip(x), '주소를 복사했어요');

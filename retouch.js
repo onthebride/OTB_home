@@ -5,6 +5,7 @@
      다 적으면 아래 「수정 요청 보내기」 → 대표 관리자 「수정 요청」 목록으로. 수정이 시작되면 여기에 「수정 작업 중」.
    · 「사진 추가」(select?b=…&add=1) · 「앨범 사진 교체」(&add=swap, 앨범이 있을 때만) → 셀렉 화면에서 원본을 새로 골라 접수 (장당 금액·계좌 바로 안내, 입금 뒤 작업)
    · 「앨범 추가」 — 권수를 골라 신청하면 금액·계좌. 입금이 확인되면 접수 (12/28 대표 4524). 앨범이 없던 분도 · 최종 승인 전까지
+   · 「앨범 순서 지정하기」 — 앨범이 있을 때만. 펼친 앨범(한 페이지 14×11)에 사진을 누르는 차례대로 들어간다 (12/29 대표 4601). 안 정해도 승인은 된다
    · 고칠 곳이 없으면 「최종 승인」 — 열린 수정·추가가 없을 때만. 앨범이 있으면 받는 분·연락처·주소가 있어야 한다.
      승인 2주 뒤 원본·보정본이 지워진다 (대표 3616 «기한안에 필요하면 다시 받아라 그 뒤는 없다», 3671 앨범도 같게)
    · ?adm=1 — 관리자가 확인하러 열 때. 아무것도 바꾸지 않는다 */
@@ -58,9 +59,10 @@
     clearTimeout(toastT);
     toastT = setTimeout(() => (el.hidden = true), 2800);
   }
-  async function rpc(name, args) {
+  async function rpc(name, args, keep) {
     const r = await fetch(`${cfg.SUPABASE_URL}/rest/v1/rpc/${name}`, {
       method: 'POST',
+      keepalive: !!keep,   // 화면을 닫는 중에 보내는 저장
       headers: { apikey: cfg.SUPABASE_KEY, Authorization: 'Bearer ' + cfg.SUPABASE_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify(args),
     });
@@ -81,6 +83,7 @@
     if (m.includes('rt_album_open')) return '이미 신청하신 앨범 추가가 있습니다. 페이지를 새로 열어 주세요.';
     if (m.includes('rt_album_max')) return '더 추가하실 수 있는 권수를 넘었습니다. 권수를 줄여 주세요.';
     if (m.includes('rt_cannot_cancel')) return '이미 접수되어 취소할 수 없습니다. 페이지를 새로 열어 주세요.';
+    if (m.includes('rt_layout')) return '사진이 새로 바뀌었습니다. 페이지를 새로 열어 주세요.';
     if (m.includes('rt_closed')) return '지금은 열 수 없습니다. 받으신 링크를 다시 확인해 주세요.';
     return '저장이 안 됐습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.';
   };
@@ -153,6 +156,7 @@
       `<button type="button" class="rt-btn" id="zipBtn">보정본 모두 받기</button>`
       + (canEdit() && !RAW ? `<a class="rt-btn" href="select?b=${encodeURIComponent(bid)}&add=1">사진 추가</a>` : '')
       + (canEdit() && !RAW && Number(rt.albums) > 0 ? `<a class="rt-btn" href="select?b=${encodeURIComponent(bid)}&add=swap">앨범 사진 교체</a>` : '')
+      + (bookOn() ? `<button type="button" class="rt-btn" id="bookOpen">앨범 순서 ${canEdit() ? '지정하기' : '보기'}${layDone()}</button>` : '')
       + (canEdit() ? '<button type="button" class="rt-btn primary" id="approveOpen">최종 승인</button><p class="rt-acts-note" id="approveNote" hidden></p>' : '');
     $('roundsBox').innerHTML = roundsHtml();
     renderAlbum();
@@ -262,6 +266,7 @@
     img.decoding = 'async';
     img.src = 'data:image/jpeg;base64,' + b64;
     cell.insertBefore(img, cell.firstChild);
+    bookThumb(i);
   }
   async function loadThumbs() {
     const parts = [];
@@ -328,7 +333,7 @@
     vPos = i;
     $('viewer').hidden = false;
     if (window.otbLockScroll) window.otbLockScroll();
-    if (!(history.state && history.state.rtv)) history.pushState({ rtv: 1 }, '');
+    if (!(history.state && history.state.rtv)) history.pushState({ ...(history.state || {}), rtv: 1 }, '');   // 앨범 순서 위에서 열면 뒤로 = 앨범 순서로
     showV();
   }
   function closeViewer(fromPop) {
@@ -412,6 +417,7 @@
       const ag = $('agreeBox').parentElement && $('agreeBox').parentElement.querySelector('span');
       if (ag) ag.textContent = '승인하면 더는 수정할 수 없는 것을 확인했습니다.';
     }
+    paintOrdLine();
     $('agreeBox').checked = false;
     $('approveBtn').disabled = true;
     showSure(false);
@@ -451,6 +457,208 @@
       await rpc(fnName('select_rt_approve'), { ...keyArg(), p_name: name, p_phone: phoneNo, p_addr: addr });
       location.replace(location.pathname + location.search);
     } catch (e) { b.disabled = false; b.textContent = sure === true ? '네, 승인합니다' : '최종 승인하기'; showSure(false); toast(whyText(e)); }
+  }
+
+  /* ===== 앨범 순서 지정하기 (2026-12-29 대표 4601 «앨범 순서지정하기 만들자», DB 20261229c) =====
+     펼친 앨범을 위에, 사진을 아래에 두고 사진을 누르는 차례대로 한 페이지에 한 장씩 들어간다 (사진 비율 그대로 · 한 페이지 14×11인치).
+     1페이지는 오른쪽 혼자에서 시작해 2·3, 4·5 … 로 넘어가고 마지막은 왼쪽에서 끝난다.
+     누르는 대로 저장한다. 최종 승인 전까지 바꿀 수 있고, 관리자 보기·승인 뒤에는 정한 것이 있을 때 보기만 */
+  let lay = [];          // 페이지마다 사진 이름 ('' = 빈 페이지)
+  let layAt = -1;        // 다음 사진이 들어갈 페이지
+  let laySel = -1;       // 눌러 고른 (사진이 든) 페이지
+  let layMove = false;   // 옮길 자리를 고르는 중
+  let layBack = null;    // 「나머지 채우기」·「모두 비우기」 바로 전 — 한 번 되돌리기
+  let layT = 0, layBusy = false, layDirty = false, goT = 0;
+  const layN = () => (rt && rt.layout && Number(rt.layout.n)) || 0;
+  const bookOn = () => !!($('book') && layN() && (canEdit() || rt.layout.pages));
+  const layPool = () => { const sk = new Set(rt.layout.skip || []); return files.filter((f) => !sk.has(f)); };
+  const layIn = (a) => (a || []).filter(Boolean).length;
+  const layDone = () => { const n = layIn(rt.layout.pages); return canEdit() && n ? ` · ${n < layN() ? num(n) + '/' + num(layN()) : '저장됨'}` : ''; };
+  const spreadOf = (p) => Math.floor((p + 1) / 2);   // p 는 0부터 — 1페이지는 첫 펼침의 오른쪽
+  const spreads = () => spreadOf(lay.length - 1) + 1;
+  const spreadName = (s) => [s * 2, s * 2 + 1].filter((p) => p >= 1 && p <= lay.length).join(' · ') + '페이지';
+  const nextEmpty = (p) => { const a = lay.indexOf('', p + 1); return a >= 0 ? a : lay.indexOf(''); };
+  const thumbOf = (f) => { const b = thumbs.get(files.indexOf(f)); return b ? 'data:image/jpeg;base64,' + b : ''; };
+
+  function pageHtml(p) {
+    if (p < 0 || p >= lay.length) return '<div class="rt-pgw"><div class="rt-pg none"></div></div>';   // 표지 안쪽
+    return `<div class="rt-pgw"><div class="rt-pg" role="button" tabindex="0" data-p="${p}"></div></div>`;
+  }
+  function openBook(swap) {
+    if (!bookOn()) return;
+    if (!layDirty) lay = Array.from({ length: layN() }, (_, i) => (rt.layout.pages || [])[i] || '');
+    layAt = canEdit() ? lay.indexOf('') : -1;
+    laySel = -1; layMove = false; layBack = null;
+    $('bookTitle').textContent = canEdit() ? '앨범 순서 지정하기' : '앨범 순서';
+    $('bookSaved').textContent = '';
+    $('bookRun').innerHTML = Array.from({ length: spreads() }, (_, s) => `<div class="rt-spread">${pageHtml(s * 2 - 1)}${pageHtml(s * 2)}<small>${spreadName(s)}</small></div>`).join('');
+    $('book').classList.toggle('ro', !canEdit());   // 보기만 — 펼침을 아래로 죽 늘어놓는다
+    $('bookDone').textContent = canEdit() ? '완료' : '닫기';
+    $('bookGrid').innerHTML = canEdit() ? layPool().map((f) => { const i = files.indexOf(f); return `<div class="sl-cell" data-i="${i}"${ratios.has(i) ? ` style="--r:${ratios.get(i)}"` : ''}></div>`; }).join('') : '';
+    layPool().forEach((f) => bookThumb(files.indexOf(f), true));
+    $('book').hidden = false;
+    if (window.otbLockScroll) window.otbLockScroll();
+    if (swap) history.replaceState({ rto: 1 }, ''); else if (!(history.state && history.state.rto)) history.pushState({ rto: 1 }, '');
+    paintBook();
+    goSpread(layAt >= 0 ? spreadOf(layAt) : 0, true);
+  }
+  function closeBook(fromPop) {
+    if (!$('book') || $('book').hidden) return;
+    saveLay();
+    clearTimeout(goT);
+    $('book').hidden = true;
+    if (window.otbUnlockScroll) window.otbUnlockScroll();
+    if (!fromPop && history.state && history.state.rto) history.back();
+    renderIntro();
+    paintDock();
+  }
+  // 썸네일이 나중에 와도 앨범과 아래 목록에 채운다
+  function bookThumb(i, force) {
+    if (!$('book') || (!force && $('book').hidden)) return;
+    const src = thumbOf(files[i]);
+    const cell = $('bookGrid').querySelector(`.sl-cell[data-i="${i}"]`);
+    if (src && cell && !cell.querySelector('img')) {
+      if (ratios.has(i)) cell.style.setProperty('--r', ratios.get(i));
+      cell.insertAdjacentHTML('afterbegin', `<img alt="" src="${src}">`);
+    }
+    const p = lay.indexOf(files[i]);
+    if (src && p >= 0 && !force) paintPage(p);
+  }
+  function paintPage(p) {
+    const el = $('bookRun').querySelector(`.rt-pg[data-p="${p}"]`);
+    if (!el) return;
+    const f = lay[p], src = f ? thumbOf(f) : '';
+    if (el.dataset.f !== f || (src && !el.querySelector('img'))) {
+      el.dataset.f = f;
+      el.innerHTML = f ? (src ? `<img alt="" src="${src}">` : '') : `<b>${p + 1}</b>`;
+    }
+    el.classList.toggle('next', p === layAt && laySel < 0);
+    el.classList.toggle('sel', p === laySel);
+    el.setAttribute('aria-label', `${p + 1}페이지${f ? '' : ' 비어 있음'}`);
+  }
+  function paintBook() {
+    lay.forEach((_, p) => paintPage(p));
+    const n = layIn(lay), N = lay.length, pool = layPool().length;
+    $('bookGrid').querySelectorAll('.sl-cell').forEach((c) => {
+      const p = lay.indexOf(files[Number(c.dataset.i)]);
+      c.classList.toggle('used', p >= 0);
+      let b = c.querySelector('.rt-bn');
+      if (p < 0) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('i'); b.className = 'rt-bn'; c.appendChild(b); }
+      b.textContent = p + 1;
+    });
+    const btn = (id, t) => `<button type="button" class="rt-link" data-bk="${id}">${t}</button>`;
+    $('bookTool').innerHTML = !canEdit() ? ''
+      : layMove ? `<span><b>${laySel + 1}페이지</b> 사진을 옮길 페이지를 눌러 주세요.</span>${btn('stop', '취소')}`
+      : laySel >= 0 ? `<span><b>${laySel + 1}페이지</b></span>${btn('big', '크게 보기')}${btn('out', '빼기')}${btn('move', '옮기기')}`
+      : layAt >= 0 ? `<span>아래 사진을 누르면 <b>${layAt + 1}페이지</b>에 들어갑니다.</span>`
+      : '<span>모두 채웠습니다. 페이지를 눌러 고칠 수 있습니다.</span>';
+    $('bookHelp').hidden = !canEdit();
+    $('bookHelp').innerHTML = (pool <= N ? '' : n < N ? `<p>사진 ${num(pool)}장 중 앨범에 넣을 <b>${num(N)}장</b>을 골라 주세요.</p>` : `<p>앨범에 안 넣은 사진 <b>${num(pool - N)}장</b></p>`)
+      + `<p class="rt-book-acts">${layBack ? btn('undo', '방금 한 것 되돌리기') : (n < N ? btn('fill', n ? '나머지 순서대로 채우기' : '순서대로 모두 채우기') : '')}${n && !layBack ? btn('clear', '모두 비우기') : ''}</p>`;
+    $('bookN').innerHTML = `<b>${num(n)}</b> / ${num(N)}페이지`;
+    paintPos();
+  }
+  const curSpread = () => { const r = $('bookRun'); return r.clientWidth ? Math.round(r.scrollLeft / r.clientWidth) : 0; };
+  function paintPos() {
+    const s = curSpread();
+    $('bookPos').textContent = spreadName(s);
+    $('bookPrev').disabled = s <= 0;
+    $('bookNext').disabled = s >= spreads() - 1;
+  }
+  function goSpread(s, now) {
+    const r = $('bookRun'), to = Math.max(0, Math.min(spreads() - 1, s));
+    r.scrollTo({ left: to * r.clientWidth, behavior: now || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  function layChanged() {
+    layDirty = true;
+    $('bookSaved').textContent = '';
+    paintBook();
+    clearTimeout(layT);
+    layT = setTimeout(saveLay, 700);
+  }
+  async function saveLay(keep) {
+    clearTimeout(layT);
+    if (!layDirty || (layBusy && !keep)) return;
+    layBusy = true;
+    layDirty = false;
+    const mine = lay.slice();
+    let bad = false;
+    try {
+      await rpc(fnName('select_rt_layout'), { ...keyArg(), p_pages: mine }, keep === true);
+      rt.layout.pages = layIn(mine) ? mine : null;
+      if (!layDirty) $('bookSaved').textContent = '저장됨';
+    } catch (e) {
+      bad = true;
+      layDirty = true;   // 다음에 누르거나 닫을 때 다시 보낸다
+      $('bookSaved').textContent = '저장 안 됨';
+      toast(whyText(e));
+    }
+    layBusy = false;
+    if (layDirty && !bad) saveLay();   // 보내는 사이 또 바뀌었다
+    if ($('book').hidden) { renderIntro(); paintDock(); }
+  }
+  // 아래 사진을 눌렀다 — 안 쓴 사진이면 다음 페이지에, 넣은 사진이면 그 페이지로
+  function tapPhoto(f) {
+    const at = lay.indexOf(f);
+    clearTimeout(goT);
+    if (at >= 0) { layMove = false; laySel = at; paintBook(); goSpread(spreadOf(at)); return; }
+    if (layAt < 0) { toast('빈 페이지가 없습니다. 바꿀 페이지를 눌러 먼저 빼 주세요.'); return; }
+    const p = layAt;
+    lay[p] = f;
+    laySel = -1; layMove = false; layBack = null;
+    layAt = nextEmpty(p);
+    layChanged();
+    goSpread(spreadOf(p));
+    // 들어간 것을 보고 나서 다음 빈 페이지로 넘긴다
+    if (layAt >= 0 && spreadOf(layAt) !== spreadOf(p)) goT = setTimeout(() => goSpread(spreadOf(layAt)), 900);
+  }
+  function tapPage(p) {
+    if (!canEdit()) { if (lay[p]) openViewer(files.indexOf(lay[p])); return; }
+    clearTimeout(goT);
+    if (layMove && laySel >= 0) {
+      const from = laySel, f = lay[from];
+      layMove = false; laySel = -1; layBack = null;
+      if (from !== p) {
+        if (lay[p]) { lay.splice(from, 1); lay.splice(p, 0, f); } else { lay[p] = f; lay[from] = ''; }   // 사진이 든 자리면 끼워 넣고 사이를 한 칸씩 민다
+        toast(`${p + 1}페이지로 옮겼습니다`);
+      }
+      layAt = lay.indexOf('');
+      if (from !== p) layChanged(); else paintBook();
+      return;
+    }
+    if (lay[p]) laySel = laySel === p ? -1 : p; else { layAt = p; laySel = -1; }
+    paintBook();
+  }
+  function bookAct(b) {
+    const k = b.dataset.bk;
+    clearTimeout(goT);
+    if (k === 'big') { openViewer(files.indexOf(lay[laySel])); return; }
+    if (k === 'move') { layMove = true; paintBook(); return; }
+    if (k === 'stop') { layMove = false; laySel = -1; paintBook(); return; }
+    if (k === 'out') { lay[laySel] = ''; layAt = laySel; laySel = -1; layBack = null; layChanged(); return; }
+    if (k === 'clear' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 모두 비웁니다'; return; }
+    if (k === 'undo') { lay = layBack; layBack = null; }
+    else {
+      layBack = lay.slice();
+      if (k === 'clear') lay = lay.map(() => '');
+      else { const left = layPool().filter((f) => !lay.includes(f)); lay = lay.map((f) => f || left.shift() || ''); }
+    }
+    laySel = -1; layMove = false; layAt = lay.indexOf('');
+    layChanged();
+    goSpread(layAt >= 0 ? spreadOf(layAt) : 0);
+  }
+  // 최종 승인 창 한 줄 — 순서를 정했는지
+  function paintOrdLine() {
+    const el = $('ordLine');
+    if (!el) return;
+    el.hidden = !(bookOn() && canEdit());
+    if (el.hidden) return;
+    const n = layIn(rt.layout.pages), N = layN();
+    el.innerHTML = '<p>' + (n >= N ? `앨범은 <b>지정하신 순서대로</b> 만듭니다. (${num(N)}페이지)`
+      : n ? `앨범 ${num(N)}페이지 중 <b>${num(n)}페이지만</b> 채우셨습니다.<br>빈 페이지는 남은 사진을 시간 순서대로 넣습니다.`
+      : '앨범 순서를 지정하지 않으시면 <b>시간 순서대로</b> 만듭니다.')
+      + `</p><button type="button" class="rt-btn" id="ordGo">${n >= N ? '순서 다시 보기' : n ? '이어서 채우기' : '앨범 순서 지정하기'}</button>`;
   }
 
   async function zip() {
@@ -498,6 +706,7 @@
       const t = e.target;
       if (t.id === 'zipBtn') zip();
       else if (t.id === 'approveOpen') openSheet();
+      else if (t.id === 'bookOpen') openBook();
       else if (t.id === 'albBtn') askAlbum(t);
       else if (t.dataset.alb) { albN = Math.min(10, Math.max(1, albN + Number(t.dataset.alb))); renderAlbum(); }
       else if (t.dataset.copy) {
@@ -528,8 +737,25 @@
     $('agreeBox').addEventListener('change', () => { $('approveBtn').disabled = !$('agreeBox').checked; });
     $('approveBtn').addEventListener('click', () => approve());
     if ($('sureBox')) { $('sureBtn').addEventListener('click', () => approve(true)); $('sureNo').addEventListener('click', () => showSure(false)); }
-    window.addEventListener('popstate', () => { closeViewer(true); closeSheet(true); });
+    // 뒤로 — 맨 위에 떠 있는 것만 닫는다 (앨범 순서 위에서 크게 본 사진)
+    window.addEventListener('popstate', () => { const s = history.state || {}; if (!s.rtv) closeViewer(true); if (!s.rts) closeSheet(true); if (!s.rto) closeBook(true); });
+    if ($('book')) {
+      $('bookGrid').addEventListener('click', (e) => { const c = e.target.closest('.sl-cell'); if (c) tapPhoto(files[Number(c.dataset.i)]); });
+      const page = (e) => { const g = e.target.closest('.rt-pg[data-p]'); if (g) tapPage(Number(g.dataset.p)); };
+      $('bookRun').addEventListener('click', page);
+      $('bookRun').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); page(e); } });
+      $('bookRun').addEventListener('scroll', paintPos, { passive: true });
+      $('book').addEventListener('click', (e) => { const b = e.target.closest('[data-bk]'); if (b) bookAct(b); });
+      $('bookPrev').addEventListener('click', () => { clearTimeout(goT); goSpread(curSpread() - 1); });
+      $('bookNext').addEventListener('click', () => { clearTimeout(goT); goSpread(curSpread() + 1); });
+      $('bookClose').addEventListener('click', () => closeBook(false));
+      $('bookDone').addEventListener('click', () => closeBook(false));
+      $('ordLine').addEventListener('click', (e) => { if (e.target.id === 'ordGo') { closeSheet(true); openBook(true); } });
+      window.addEventListener('resize', () => { if (!$('book').hidden) goSpread(curSpread(), true); });
+      window.addEventListener('pagehide', () => { if (layDirty) saveLay(true); });
+    }
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && $('viewer').hidden && $('book') && !$('book').hidden) { closeBook(false); return; }
       if ($('viewer').hidden || e.target === $('vNote')) return;
       if (e.key === 'ArrowLeft') step(-1);
       else if (e.key === 'ArrowRight') step(1);
