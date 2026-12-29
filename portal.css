@@ -212,6 +212,8 @@ button, input, select, textarea { font-family: inherit; letter-spacing: inherit;
 .pt-bsteps li.done::before { background: var(--ink); }
 .pt-bsteps li.now { color: var(--accent-ink); font-weight: 700; }
 .pt-bsteps li.now::before { background: var(--accent-ink); }
+/* 상대 예약 취소로 짝꿍이 풀렸다는 안내 (대표 2026-12-29) — 짝꿍 칸 맨 위 */
+.pt-buddy-gone { margin: 0 0 14px; line-height: 1.6; border: 1px solid var(--accent-ink); word-break: keep-all; }
 /* 지금 할 일 — 상자 안 한 줄 아래 */
 .pt-next { display: block; margin-top: 6px; font-size: .84rem; line-height: 1.6; color: var(--ink-soft); word-break: keep-all; }
 .pt-state .pt-next b { color: var(--accent-ink); font-weight: 700; }

@@ -372,6 +372,37 @@ const buddySteps = (now, role) => {
   }).join('') + '</ol>';
 };
 
+// 상대 예약이 취소되어 풀린 짝꿍 — 짝꿍 칸 맨 위에 까닭을 적는다 (대표 2026-12-29
+//   «취소되면 상대방에 예약취소로 짝궁 취소됨 안내글을 넣자»). 전에는 짝꿍도 혜택도 말없이 사라졌다.
+// buddies_gone 은 서버가 「예약 취소로 풀린 것」 만 골라 준다. 승인된 것이었으면 빠진 혜택까지,
+// 할인이고 잔금 전이면 잔금이 달라진 것까지. 다시 맺으라는 말은 자리가 있고 예식 전일 때만.
+// 보고 나면 지울 수 있다 (대표 «저 안내글은 지울수도 있게 해줘») — 지웠다는 표시는 서버에 남아 다른 기기로 열어도 다시 안 뜬다
+function buddyGoneHtml(room) {
+  const gone = Array.isArray(info.buddies_gone) ? info.buddies_gone : [];
+  const wed = info.wedding_date ? new Date(String(info.wedding_date).slice(0, 10) + 'T23:59:59') : null;
+  const again = room && (!wed || wed >= new Date());
+  return gone.map((g, i) => {
+    const was = g.was === 'approved';
+    const lost = was && g.reward === '할인'
+      ? '받기로 하신 1만원 할인도 함께 빠졌어요.' + (info.balance_paid ? '' : ' 잔금이 1만원 늘었으니 위의 잔금 금액을 확인해 주세요.')
+      : was && g.reward === '앨범' ? '받기로 하신 앨범 1권도 함께 빠졌어요.' : '';
+    const more = [lost, again && i === gone.length - 1 ? '다른 분과 다시 짝꿍을 맺으실 수 있어요.' : ''].filter(Boolean).join('<br>');
+    return `<div class="pt-state wait pt-buddy-gone"><b>${esc(g.partner_name || '상대')}</b>님의 예약이 취소되어 짝꿍${was ? '도' : ' 신청도'} 함께 취소되었어요.${more ? `<span class="pt-next">${more}</span>` : ''}
+      <div class="pt-buddy-cancel">
+        <button type="button" class="pt-btn ghost sm" id="buddyGone_${i}">안내 지우기</button>
+        <p class="pt-status" id="buddyGoneStatus_${i}"></p>
+      </div></div>`;
+  }).join('');
+}
+
+async function hideBuddyGone(id, i) {
+  const st = $('buddyGoneStatus_' + i), btn = $('buddyGone_' + i);
+  st.className = 'pt-status'; st.textContent = '지우는 중…'; btn.disabled = true;
+  const { error } = await sb.rpc('buddy_gone_hide', { p_buddy_id: id, p_booking: bookingId });
+  if (error) { st.className = 'pt-status err'; st.textContent = '지우지 못했어요. 잠시 뒤 다시 눌러 주세요.'; btn.disabled = false; return; }
+  await reload();
+}
+
 function buddyList() {
   if (Array.isArray(info.buddies)) return info.buddies;
   const b = info.buddy; // 옛 서버 답 — 최근 1건
@@ -436,7 +467,7 @@ function renderBuddy() {
   const cond = list[0] && list[0].partner_new
     ? '<p class="pt-buddy-cond">짝꿍 1이 신규 예약 고객이라 이번 분은 <b>신규 예약 고객이 아니어도</b> 괜찮아요.</p>'
     : '<p class="pt-buddy-cond">이번 분은 <b>예약하신 지 일주일 이내</b>인 신규 예약 고객이어야 해요.</p>';
-  box.innerHTML = newLine + list.map((b, i) => `
+  box.innerHTML = buddyGoneHtml(room) + newLine + list.map((b, i) => `
     <div class="pt-buddy-item">
       ${numbered ? buddyNoHtml(b, i) : ''}
       ${buddyItemHtml(b, i)}
@@ -446,6 +477,7 @@ function renderBuddy() {
       ${cond}` : ''}
       ${buddyFormHtml()}
     </div>` : '');
+  (Array.isArray(info.buddies_gone) ? info.buddies_gone : []).forEach((g, i) => $('buddyGone_' + i).addEventListener('click', () => hideBuddyGone(g.id, i)));
   list.forEach((b, i) => {
     if (b.state === 'incoming_confirm') {
       $('buddyYes_' + i).addEventListener('click', () => confirmBuddy(b.id, true, $('bd_confirm_reward_' + i).value, i));
