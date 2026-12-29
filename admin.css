@@ -2692,6 +2692,18 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 /* 칸 — 상자 없이 칸 사이 진한 선. 맨 위 칸은 탭줄 바로 아래라 선을 안 긋는다 */
 #tab-album .dash-card { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 22px 0 18px; box-shadow: none; margin-bottom: 0; }
 #tab-album > .dash-card:first-child { border-top: 0; padding-top: 8px; }
+#tab-album #abPlanCard[hidden] + .dash-card { border-top: 0; padding-top: 8px; }
+/* 발주 예정 — 「발주했음」 을 누른 분. 확인하면 발주 내역으로 (12/29 대표 4662) */
+#tab-album .ab-plan { padding: 12px 0 14px; border-top: 1px solid var(--line); }
+#tab-album .ab-plan:first-child { border-top: 0; padding-top: 0; }
+#tab-album .ab-plan-h { display: flex; align-items: center; gap: 8px; font-size: 1rem; }
+#tab-album .ab-plan-h i { font-style: normal; font-size: .74rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--panel); color: var(--ink-soft); }
+#tab-album .ab-plan-h span { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#tab-album .ab-plan-i { margin-top: 2px; font-size: .92rem; color: var(--ink-soft); word-break: keep-all; }
+#tab-album .ab-plan-dup { margin-top: 4px; font-size: .86rem; color: var(--red); word-break: keep-all; }
+#tab-album .ab-plan .ab-act { margin-top: 10px; justify-content: flex-start; flex-wrap: wrap; }
+#tab-album .ab-plan-n { color: var(--red); }
+#tab-album #abPlanCard + .dash-card { scroll-margin-top: calc(var(--headh, 79px) + 50px); }   /* 「고쳐서 등록」 — 폼으로 내려갈 때 이름 칸이 붙박이 메뉴에 안 가리게 */
 #tab-album .dash-card-head { margin-bottom: 12px; }
 #tab-album .dash-card-head h3 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
 #tab-album .dash-card-head h3 small { font-size: .8rem; font-weight: 400; color: var(--ink-soft); }

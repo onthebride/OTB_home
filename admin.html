@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="admin.css?v=80f80bbefd" />
+  <link rel="stylesheet" href="admin.css?v=28ad880805" />
 </head>
 <body>
 
@@ -399,6 +399,11 @@
 
       <!-- 앨범 발주. 예약과 잇지 않는다 — 셀렉이 들어와야 작업이 시작돼 시점이 제각각이다 -->
       <div id="tab-album" hidden>
+        <!-- 발주 예정 — 보정 탭 「앨범」 에서 「발주했음」 을 누른 분 (2026-12-29 대표 4662). 없으면 칸이 안 보인다 -->
+        <div class="dash-card ab-card" id="abPlanCard" hidden>
+          <div class="dash-card-head"><h3>발주 예정 <span class="ab-plan-n" id="abPlanN"></span></h3></div>
+          <div id="abPlans"></div>
+        </div>
         <div class="dash-card ab-card">
           <div class="dash-card-head"><h3>새 발주</h3>
             <span class="ab-total" id="abNewSum">0원</span></div>
@@ -561,6 +566,6 @@
   <script src="config.js"></script>
   <script src="digital-album.js?v=c97cdbb9d5"></script>
   <script src="face-focus.js?v=859dd004b1"></script>
-  <script src="admin.js?v=2cb46d2478"></script>
+  <script src="admin.js?v=55b88492a3"></script>
 </body>
 </html>

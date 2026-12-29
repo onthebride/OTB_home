@@ -6061,7 +6061,7 @@ async function albLoad() {
   const todo = rows.filter((x) => !x.ordered_at), fin = rows.filter((x) => x.ordered_at);
   const badge = $('albN');
   if (badge) { badge.hidden = !todo.length; badge.textContent = todo.length; }
-  el.innerHTML = '<div class="rt-head"><h3>앨범</h3><p>최종 승인한 신부님 중 앨범이 있는 분 · 승인한 순서대로 · 발주를 마치면 <b>발주했음</b>을 눌러 주세요</p></div>'
+  el.innerHTML = '<div class="rt-head"><h3>앨범</h3><p>최종 승인한 신부님 중 앨범이 있는 분 · 승인한 순서대로 · 발주를 마치면 <b>발주했음</b>을 눌러 주세요 (발주 탭 「발주 예정」 에 올라가요)</p></div>'
     + (todo.length ? todo.map(albRow).join('') : '<p class="dbx-msg">발주할 앨범이 없어요.</p>')
     + (fin.length ? '<details class="rt-fin"' + (albFinOpen ? ' open' : '') + '><summary>발주한 것 ' + fin.length + '</summary>' + fin.map(albRow).join('') + '</details>' : '');
   albBind(el, rows);
@@ -6112,7 +6112,8 @@ function albBind(el, rows) {
     const on = 'albOn' in b.dataset;
     b.disabled = true;
     const r = await sb.rpc('admin_album_ordered', { p_key: on ? b.dataset.albOn : b.dataset.albOff, p_on: on });
-    toast(r.error ? '못 바꿨어요: ' + r.error.message : (on ? '발주한 것으로 옮겼어요 — 아래 「발주한 것」에 있어요' : '다시 발주할 앨범으로 돌렸어요'));
+    toast(r.error ? '못 바꿨어요: ' + r.error.message : (on ? ((r.data || {}).registered ? '발주한 것으로 옮겼어요 — 발주 내역에는 이미 있어요' : '발주 탭 「발주 예정」 에 올렸어요 — 거기서 확인하면 등록돼요')
+      : '다시 발주할 앨범으로 돌렸어요' + ((r.data || {}).registered ? ' — 발주 내역에 넣은 것은 그대로 있어요' : '')));
     if (r.error) b.disabled = false; else albLoad();
   }));
 }
@@ -8179,6 +8180,8 @@ let abStatMonth = null;     // 통계에서 보는 달 (없으면 이번 달)
 let abPaid = 'all';
 let abQ = '';
 let abLoaded = false;
+let abPlans = [];           // 발주 예정 — 보정 탭 「앨범」 에서 「발주했음」 을 누른 분 (DB 20261229d)
+let abPlanKey = null;       // 「고쳐서 등록」 으로 아래 폼에 올려 둔 분
 
 async function renderAlbum() {
   if (!$('abList')) return;
@@ -8189,7 +8192,67 @@ async function renderAlbum() {
   abPrices = Array.isArray(pr.data) ? pr.data : [];
   abLoaded = true;
   abRenderGrid();
-  await Promise.all([abRenderList(), abRenderStats()]);
+  await Promise.all([abPlanLoad(), abRenderList(), abRenderStats()]);
+}
+
+/* ── 발주 예정 (2026-12-29 대표 4662 «발주 했음 누르면 발주 칸에 … 예식 날짜 성함 해서 발주 예정으로 새 발주 위에 띄워주고 내가 확인하면 자동발주 등록되게») ──
+   권수·페이지 수로 상품을 미리 고른다 — 화보 40 (1~3권) · 4권은 3권 + 화보 추가 · 40쪽 넘는 만큼 페이지 추가 × 권수 (대표 4668 «한권에 4페이지가 느는거고 3권이니까 12페이지지»)
+   단가표에서 이름으로 찾는다. 못 찾거나 권수를 모르면 (또는 5권부터) 「상품 골라서 등록」 만 */
+function abPlanLines(x) {
+  const n = Number(x.albums) || 0, over = Math.max(0, (Number(x.pages) || 40) - 40);
+  const find = (re) => abPrices.find((p) => re.test(String(p.name || '').replace(/\s/g, '')));
+  if (n < 1 || n > 4) return null;
+  const want = [[find(new RegExp('^화보40.*\\(' + Math.min(n, 3) + '권\\)')), 1]];
+  if (n === 4) want.push([find(/^화보추가/), 1]);
+  if (over) want.push([find(/^페이지추가/), over * n]);
+  return want.every(([p]) => p) ? want.map(([p, q]) => ({ price_item_id: p.id, name: p.name, unit: p.unit, qty: q, item_type: p.type, kind: 'item' })) : null;
+}
+async function abPlanLoad() {
+  const card = $('abPlanCard');
+  if (!card) return;
+  const { data, error } = await sb.rpc('admin_album_plans');
+  abPlans = Array.isArray(data) ? data : [];
+  card.hidden = !error && !abPlans.length;
+  $('abPlanN').textContent = abPlans.length || '';
+  $('abPlans').innerHTML = error ? '<p class="empty sm">발주 예정을 불러오지 못했습니다. (' + esc(error.message) + ')</p>' : abPlans.map(abPlanRow).join('');
+}
+function abPlanRow(x) {
+  const l = abPlanLines(x), pg = Number(x.pages) || 0;
+  return '<div class="ab-plan">'
+    + '<p class="ab-plan-h"><b>' + esc(x.customer) + '</b>' + (x.demo ? '<i>시험</i>' : '')
+    + '<span>' + (l ? abWon(l.reduce((n, i) => n + i.unit * i.qty, 0)) : '') + '</span></p>'
+    + '<p class="ab-plan-i">' + (l ? abLineText(l) : '앨범 ' + (Number(x.albums) > 0 ? Number(x.albums) + '권' : '있음 (권수 모름)') + (pg ? ' · ' + pg + '페이지' : '') + ' — 상품을 골라 주세요') + '</p>'
+    + (x.dup ? '<p class="ab-plan-dup">발주 내역에 같은 이름이 이미 있습니다 (' + esc(ymdDot(x.dup)) + ')</p>' : '')
+    + '<div class="ab-act">' + (l ? '<button type="button" class="btn-sm dl-save" data-abplan="go" data-k="' + esc(x.key) + '">발주 등록</button>' : '')
+    + '<button type="button" class="btn-sm" data-abplan="edit" data-k="' + esc(x.key) + '">' + (l ? '고쳐서 등록' : '상품 골라서 등록') + '</button>'
+    + '<button type="button" class="btn-sm" data-abplan="skip" data-k="' + esc(x.key) + '">빼기</button></div></div>';
+}
+// 등록한 뒤 — 발주 내역·매입·홈 순이익까지 새로
+async function abPlanDone(r) {
+  toast(r.demo ? '시험용이라 발주 내역에는 넣지 않았습니다. 실제 신부님은 바로 들어갑니다.' : r.already ? '이미 발주 내역에 있습니다.' : '발주 내역에 넣었습니다. ' + abWon(r.total));
+  await Promise.all([abPlanLoad(), abRenderList(), abRenderStats()]);
+  if (!r.demo) { renderHomeStats(true); salesLoaded = false; }
+}
+async function abPlanTap(b) {
+  const x = abPlans.find((p) => p.key === b.dataset.k), act = b.dataset.abplan;
+  if (!x) return;
+  if (act === 'edit') {
+    abClear();
+    (abPlanLines(x) || []).forEach((l) => { abPick[l.price_item_id] = l.qty; });
+    abPlanKey = x.key;
+    $('abCust').value = x.customer; $('abDate').value = x.date;
+    abRenderGrid();
+    $('abCust').closest('.dash-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast('여기서 고친 뒤 [발주 등록]을 누르세요.');
+    return;
+  }
+  if (act === 'skip' && !confirm(x.customer + ' — 발주 예정에서 뺄까요?\n발주 내역에는 넣지 않습니다. 보정 탭 「앨범」 에서 되돌린 뒤 「발주했음」 을 다시 누르면 또 올라옵니다.')) return;
+  b.disabled = true;
+  const { data, error } = act === 'skip' ? await sb.rpc('admin_album_plan_skip', { p_key: x.key })
+    : await sb.rpc('admin_album_plan_save', { p_key: x.key, p_customer: x.customer, p_date: x.date, p_lines: abPlanLines(x).map((l) => ({ kind: 'item', price_item_id: l.price_item_id, qty: l.qty })) });
+  if (error) { b.disabled = false; toast('하지 못했습니다. ' + error.message); return; }
+  if (abPlanKey === x.key) abClear();
+  if (act === 'skip') { toast('발주 예정에서 뺐습니다.'); await abPlanLoad(); } else await abPlanDone(data || {});
 }
 
 /* ── 새 발주 ── */
@@ -8232,12 +8295,12 @@ function abSum() {
   abPrices.forEach((p) => { const q = Number(abPick[p.id]) || 0; if (q > 0) t += p.unit * q; });
   abExtra.forEach((x) => { t += (Number(x.unit) || 0) * (Number(x.qty) || 0); });
   if ($('abNewSum')) $('abNewSum').textContent = abWon(t);
-  if ($('abSave')) $('abSave').textContent = abEditId ? '고쳐 저장' : '발주 저장';
+  if ($('abSave')) $('abSave').textContent = abEditId ? '고쳐 저장' : abPlanKey ? '발주 등록' : '발주 저장';
   return t;
 }
 
 function abClear() {
-  abPick = {}; abExtra = []; abEditId = null;
+  abPick = {}; abExtra = []; abEditId = null; abPlanKey = null;
   if ($('abCust')) $('abCust').value = '';
   if ($('abDate')) $('abDate').value = abYmd(new Date());
   abRenderGrid();
@@ -8260,10 +8323,12 @@ async function abSave() {
   if (!lines.length) { toast('상품을 하나 이상 고르세요.'); return; }
 
   $('abSave').disabled = true;
-  const { data, error } = await sb.rpc('admin_album_order_save',
+  const { data, error } = abPlanKey ? await sb.rpc('admin_album_plan_save', { p_key: abPlanKey, p_customer: cust, p_date: date, p_lines: lines })
+    : await sb.rpc('admin_album_order_save',
     { p_id: abEditId, p_customer: cust, p_date: date, p_lines: lines });
   $('abSave').disabled = false;
   if (error) { toast('저장하지 못했습니다. ' + error.message); return; }
+  if (abPlanKey) { abClear(); await abPlanDone(data || {}); return; }
   toast((abEditId ? '고쳤습니다. ' : '넣었습니다. ') + abWon(data && data.total));
   abClear();
   await Promise.all([abRenderList(), abRenderStats()]);
@@ -8423,6 +8488,7 @@ if ($('abAddExtra')) $('abAddExtra').addEventListener('click', () => {
   abExtra.push({ name: '', unit: 0, qty: 1 }); abRenderExtras(); abSum();
 });
 if ($('abReset')) $('abReset').addEventListener('click', abClear);
+if ($('abPlans')) $('abPlans').addEventListener('click', (e) => { const b = e.target.closest('[data-abplan]'); if (b) abPlanTap(b); });
 if ($('abSave')) $('abSave').addEventListener('click', abSave);
 
 if ($('abMonths')) $('abMonths').addEventListener('click', (e) => {
@@ -8459,7 +8525,7 @@ if ($('abList')) $('abList').addEventListener('click', async (e) => {
     if (r.error) { toast('지우지 못했습니다.'); return; }
     toast('지웠습니다.');
     salesLoaded = false;
-    await Promise.all([abRenderList(), abRenderStats()]);
+    await Promise.all([abPlanLoad(), abRenderList(), abRenderStats()]);   // 「발주 예정」 에서 넣은 것이면 거기로 다시 올라온다
     renderHomeStats(true);
   }
 });
@@ -8469,7 +8535,7 @@ async function abLoadForEdit(id) {
   const { data } = await sb.rpc('admin_album_orders', { p_month: 'all', p_paid: 'all', p_q: null, p_limit: 2000 });
   const o = ((data || {}).items || []).find((x) => x.id === id);
   if (!o) { toast('그 발주를 찾지 못했습니다.'); return; }
-  abEditId = id;
+  abEditId = id; abPlanKey = null;
   abPick = {}; abExtra = [];
   (o.lines || []).forEach((l) => {
     if (l.kind === 'extra') abExtra.push({ name: l.name, unit: l.unit, qty: l.qty });
