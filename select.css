@@ -286,7 +286,7 @@ body.has-foot { --foot: 68px; }
 .sl-strength span { display: block; text-align: center; padding: 9px 0; border-radius: 999px; font-size: .95rem; color: var(--ink-soft); cursor: pointer; }
 .sl-strength input:checked + span { background: var(--ink); color: #fff; font-weight: 600; }
 .sl-strength input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
-#memoBox { width: 100%; border: 1px solid #d4d4d8; border-radius: 10px; padding: 11px 12px; font: inherit; font-size: .92rem; resize: vertical; background: var(--paper); color: var(--ink); }
+#memoBox { width: 100%; border: 1px solid #d4d4d8; border-radius: 10px; padding: 11px 12px; font: inherit; font-size: 16px; resize: vertical; background: var(--paper); color: var(--ink); }
 #memoBox::placeholder { color: #8b8b93; }
 #memoBox:focus { outline: none; border-color: var(--ink); }
 .sl-sheet-note { font-size: .84rem; color: var(--ink-soft); margin: 12px 0 12px; word-break: keep-all; }

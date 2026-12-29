@@ -92,7 +92,7 @@ button, input, select, textarea { font-family: inherit; letter-spacing: inherit;
 .pt-reward-lbl { font-size: .86rem; color: var(--ink-soft); white-space: nowrap; }
 .pt-reward-sel {
   flex: 1; border: 1px solid var(--edge); border-radius: 10px; padding: 10px 12px;
-  font-size: .9rem; color: var(--ink); background: var(--paper);
+  font-size: 16px; color: var(--ink); background: var(--paper);
 }
 .pt-reward-sel:focus { outline: none; border-color: var(--ink); }
 
@@ -172,7 +172,7 @@ button, input, select, textarea { font-family: inherit; letter-spacing: inherit;
 .pt-field label { display: block; font-size: .82rem; color: var(--ink-soft); margin-bottom: 5px; }
 .pt-field input, .pt-field select {
   width: 100%; border: 1px solid var(--edge); border-radius: 10px;
-  padding: 11px 12px; font-size: .92rem; color: var(--ink);
+  padding: 11px 12px; font-size: 16px; color: var(--ink);   /* 16px 보다 작으면 아이폰이 누를 때 화면을 키운다 (12/29 대표 4654) */
   background: var(--paper);
 }
 .pt-field input:focus, .pt-field select:focus { outline: none; border-color: var(--ink); }

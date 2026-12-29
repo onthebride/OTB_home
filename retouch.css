@@ -81,14 +81,15 @@ body.has-dock { --foot: 68px; }
 .rt-note { display: flex; flex-direction: column; gap: 4px; }
 .rt-note span { font-size: .92rem; font-weight: 600; color: #fff; }
 .rt-note textarea { width: 100%; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; border-radius: 10px;
-  padding: 9px 11px; font: inherit; font-size: .92rem; resize: none; }
+  padding: 9px 11px; font: inherit; font-size: 16px; resize: none; }
 .rt-note textarea::placeholder { color: #8b8b93; }
 .rt-note small { font-size: .74rem; color: #8b8b93; min-height: 1em; }
 
 /* 최종 승인 창 */
 .rt-warn-big { font-size: .9rem; color: var(--accent-ink); line-height: 1.6; margin: 4px 0 12px; word-break: keep-all; }
 .rt-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: .82rem; color: var(--ink-soft); }
-.rt-field input, .rt-field textarea { border: 1px solid #d4d4d8; border-radius: 10px; padding: 11px 12px; font: inherit; font-size: .95rem; color: var(--ink); background: var(--paper); }
+/* ⚠ 적는 칸의 글자는 16px — 그보다 작으면 아이폰이 누를 때 화면을 키우고, 다 적은 뒤에도 안 돌아온다 (12/29 대표 4653 «가로 스크롤이 생기는데» · 4654 «약간 확대된것처럼») */
+.rt-field input, .rt-field textarea { border: 1px solid #d4d4d8; border-radius: 10px; padding: 11px 12px; font: inherit; font-size: 16px; color: var(--ink); background: var(--paper); }
 .rt-field input:focus, .rt-field textarea:focus { outline: none; border-color: var(--ink); }
 .rt-agree { display: flex; gap: 8px; align-items: flex-start; font-size: .86rem; line-height: 1.55; margin: 6px 0 14px; cursor: pointer; word-break: keep-all; }
 .rt-agree input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--ink); flex-shrink: 0; }
