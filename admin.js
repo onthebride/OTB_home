@@ -5921,7 +5921,7 @@ const ALB_DPI = 200, ALB_W = 14 * ALB_DPI, ALB_H = 11 * ALB_DPI;
 /* 만드는 중인 것 { key, kind, text } · 다 됐는데 아직 저장 전이면 url·name 도 — 목록을 다시 그려도 단추에 남는다.
    폰은 한참 뒤에 저절로 받기를 막아서(아이폰) 다 되면 단추가 「저장하기」 로 바뀌고 한 번 더 누른다. 컴퓨터는 바로 받는다 */
 let albMake = null;
-const ALB_KIND = { files: '앨범 파일 받기', pdf: '디지털 앨범 받기' };
+const ALB_KIND = { files: '앨범 파일 받기', book: '디지털 앨범 받기' };
 const albBtn = (key, kind) => { const m = albMake && albMake.key === key && albMake.kind === kind ? albMake : null; return { text: m ? m.text : ALB_KIND[kind], off: !!(m && !m.url) }; };
 const albBtnHtml = (x, kind) => { const b = albBtn(x.key, kind); return '<button type="button" class="btn-sm" data-alb-' + kind + '="' + esc(x.key) + '"' + (b.off ? ' disabled' : '') + '>' + esc(b.text) + '</button>'; };
 function albPaint(key, kind) {
@@ -6046,10 +6046,10 @@ const albFiles = (x) => albRun(x, 'files', async ({ u, all, v, pg, say }) => {
   return { blob: albZip(out), name: albFileName(x, pg.length) + '.zip',
     said: '앨범 파일 ' + pg.length + '장과 주소를 받았어요' + (small.length ? ' — 원본이 작아 늘린 페이지 ' + (small.length > 8 ? small.length + '장' : small.sort((m, n) => m - n).join(', ')) : '') };
 });
-// 디지털 앨범 (대표 4631) — 신부님이 받는 것과 같은 PDF (digital-album.js)
-const albPdf = (x) => albRun(x, 'pdf', async ({ u, all, v, pg, say }) => {
+// 디지털 앨범 (대표 4631 · 4689) — 신부님이 받는 것과 같은, 책장을 넘겨 보는 HTML 파일 (digital-album.js). 표지에 성함이 같이 들어간다
+const albBook = (x) => albRun(x, 'book', async ({ u, all, v, pg, say }) => {
   const name = albName(ymdDot(x.day), x.name, '디지털앨범');
-  return { blob: await window.OTB_ALBUM.make({ u, files: all, v, pages: pg, title: name, step: (a, n) => say('만드는 중 ' + a + '/' + n) }), name: name + '.pdf', said: '디지털 앨범 ' + pg.length + '쪽을 받았어요' };
+  return { blob: await window.OTB_ALBUM.make({ u, files: all, v, pages: pg, title: name, name: x.name, date: String(x.day || '').split('-').join('. '), step: (a, n) => say('만드는 중 ' + a + '/' + n) }), name: name + '.html', said: '디지털 앨범 ' + pg.length + '쪽을 받았어요' };
 });
 const albShip = (x) => '주소 : ' + x.ship.addr + '\n연락처 : ' + telDash(x.ship.phone) + '\n성함 : ' + x.ship.name;
 async function albLoad() {
@@ -6081,7 +6081,7 @@ function albRow(x) {
     + '<div class="rt-btns">'
     + (x.ordered_at ? '<button type="button" class="btn-sm muted" data-alb-off="' + esc(x.key) + '">되돌리기</button>'
       : '<button type="button" class="btn-sm btn-primary-sm" data-alb-on="' + esc(x.key) + '">발주했음</button>')
-    + (x.layout && x.layout.n && !x.gone ? albBtnHtml(x, 'files') + albBtnHtml(x, 'pdf') : '')
+    + (x.layout && x.layout.n && !x.gone ? albBtnHtml(x, 'files') + albBtnHtml(x, 'book') : '')
     + '<button type="button" class="btn-sm" data-alb-copy="' + esc(x.key) + '">주소 복사</button>'
     + (x.gone ? '' : '<a class="btn-sm" href="retouch?' + (x.raw ? 'r=' : 'b=') + encodeURIComponent(x.key) + '&adm=1" target="_blank" rel="noopener">신부 화면 보기</a>')
     + '</div></div>';
@@ -6100,9 +6100,9 @@ function albBind(el, rows) {
     const x = rows.find((r) => r.key === b.dataset.albNames);
     if (x) copySchedText(albNames(x), '앨범 순서대로 파일 이름을 복사했어요');
   }));
-  el.querySelectorAll('[data-alb-files], [data-alb-pdf]').forEach((b) => b.addEventListener('click', () => {
-    const pdf = 'albPdf' in b.dataset, x = rows.find((r) => r.key === (pdf ? b.dataset.albPdf : b.dataset.albFiles));
-    if (x) (pdf ? albPdf : albFiles)(x);
+  el.querySelectorAll('[data-alb-files], [data-alb-book]').forEach((b) => b.addEventListener('click', () => {
+    const book = 'albBook' in b.dataset, x = rows.find((r) => r.key === (book ? b.dataset.albBook : b.dataset.albFiles));
+    if (x) (book ? albBook : albFiles)(x);
   }));
   el.querySelectorAll('[data-alb-copy]').forEach((b) => b.addEventListener('click', () => {
     const x = rows.find((r) => r.key === b.dataset.albCopy);
