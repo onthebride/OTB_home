@@ -6,6 +6,7 @@
    · 「사진 추가」(select?b=…&add=1) · 「앨범 사진 교체」(&add=swap, 앨범이 있을 때만) → 셀렉 화면에서 원본을 새로 골라 접수 (장당 금액·계좌 바로 안내, 입금 뒤 작업)
    · 「앨범 추가」 — 권수를 골라 신청하면 금액·계좌. 입금이 확인되면 접수 (12/28 대표 4524). 앨범이 없던 분도 · 최종 승인 전까지
    · 「앨범 순서 지정하기」 — 앨범이 있을 때만. 펼친 앨범(한 페이지 14×11)에 사진을 누르는 차례대로 들어간다 (12/29 대표 4601). 안 정해도 승인은 된다
+   · 「디지털 앨범 받기」 — 최종 승인 뒤, 앨범이 있을 때만. 정한 순서대로 넘겨 보는 PDF 한 파일 (12/29 대표 4631, digital-album.js)
    · 고칠 곳이 없으면 「최종 승인」 — 열린 수정·추가가 없을 때만. 앨범이 있으면 받는 분·연락처·주소가 있어야 한다.
      승인 2주 뒤 원본·보정본이 지워진다 (대표 3616 «기한안에 필요하면 다시 받아라 그 뒤는 없다», 3671 앨범도 같게)
    · ?adm=1 — 관리자가 확인하러 열 때. 아무것도 바꾸지 않는다 */
@@ -157,7 +158,8 @@
       + (canEdit() && !RAW ? `<a class="rt-btn" href="select?b=${encodeURIComponent(bid)}&add=1">사진 추가</a>` : '')
       + (canEdit() && !RAW && Number(rt.albums) > 0 ? `<a class="rt-btn" href="select?b=${encodeURIComponent(bid)}&add=swap">앨범 사진 교체</a>` : '')
       + (bookOn() ? `<button type="button" class="rt-btn" id="bookOpen">앨범 순서 ${canEdit() ? '지정하기' : '보기'}${layDone()}</button>` : '')
-      + (canEdit() ? '<button type="button" class="rt-btn primary" id="approveOpen">최종 승인</button><p class="rt-acts-note" id="approveNote" hidden></p>' : '');
+      + (canEdit() ? '<button type="button" class="rt-btn primary" id="approveOpen">최종 승인</button><p class="rt-acts-note" id="approveNote" hidden></p>' : '')
+      + (digOn() ? '<button type="button" class="rt-btn" id="digBtn">디지털 앨범 받기</button><p class="rt-acts-note" id="digNote">' + DIG_NOTE + '</p>' : '');
     $('roundsBox').innerHTML = roundsHtml();
     renderAlbum();
   }
@@ -661,6 +663,41 @@
       + `</p><button type="button" class="rt-btn" id="ordGo">${n >= N ? '순서 다시 보기' : n ? '이어서 채우기' : '앨범 순서 지정하기'}</button>`;
   }
 
+  /* ===== 디지털 앨범 (2026-12-29 대표 4631 «앨범 페이지 확정되면 디지털앨범으로도 다운로드 … 언제든 열어볼 수 있게») =====
+     누르면 사진을 받아 PDF 하나로 묶고(15초쯤), 단추가 「저장하기」 로 바뀐다 — 기다렸다 저절로 받게 하면 아이폰이 막는다 (계약사항 받기와 같다).
+     카톡 안에서는 파일 저장이 안 되어 이 화면을 휴대폰 브라우저로 연다 */
+  const digOn = () => !!(window.OTB_ALBUM && rt && !sent() && layN());
+  const IN_KAKAO = /KAKAOTALK/i.test(navigator.userAgent);
+  const DIG_NOTE = '앨범 순서 그대로 넘겨 보는 파일(PDF)입니다. 받아 두시면 인터넷 없이도 언제든 열어 보실 수 있습니다.'
+    + (IN_KAKAO ? '<br>카카오톡 안에서는 저장이 안 되어, 누르시면 휴대폰 브라우저로 열립니다. 거기서 한 번 더 눌러 주세요.'
+      : /NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent) ? '<br>저장이 안 되면 오른쪽 위 ⋯ 에서 「다른 브라우저로 열기」를 고른 뒤 다시 눌러 주세요.' : '');
+  let digUrl = '';
+  async function digital(b) {
+    if (IN_KAKAO) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); return; }
+    const day = info.wedding_date ? ' ' + ymdDot(info.wedding_date) : '';
+    if (digUrl) {
+      const a = document.createElement('a');
+      a.href = digUrl; a.download = '온더브라이드 디지털앨범' + day + '.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
+      $('digNote').innerHTML = '저장했습니다. 아이폰은 <b>「파일」 앱의 다운로드</b>, 안드로이드는 <b>「내 파일」의 다운로드</b>에 있습니다.';
+      return;
+    }
+    b.disabled = true;
+    b.textContent = '준비하는 중…';
+    try {
+      const pdf = await window.OTB_ALBUM.make({ u: `${FN}?${KQ}`, files, v: ver, pages: window.OTB_ALBUM.plan(rt.layout, files), title: '온더브라이드 디지털앨범' + day,
+        step: (n, all) => { b.textContent = `만드는 중 ${n}/${all}`; } });
+      digUrl = URL.createObjectURL(pdf);
+      b.textContent = '디지털 앨범 저장하기';
+      b.classList.add('primary');
+      $('digNote').innerHTML = `다 만들었습니다 (${Math.max(1, Math.round(pdf.size / 1e6))}MB). <b>한 번 더 눌러</b> 저장해 주세요.`;
+    } catch (e) {
+      b.textContent = '디지털 앨범 받기';
+      toast(e && e.message === 'changed' ? '사진이 새로 바뀌었습니다. 새로고침한 뒤 받아 주세요.' : '지금은 받을 수 없습니다. 조금 뒤 다시 눌러 주세요.');
+    }
+    b.disabled = false;
+  }
+
   async function zip() {
     const b = $('zipBtn');
     b.disabled = true;
@@ -707,6 +744,7 @@
       if (t.id === 'zipBtn') zip();
       else if (t.id === 'approveOpen') openSheet();
       else if (t.id === 'bookOpen') openBook();
+      else if (t.id === 'digBtn') digital(t);
       else if (t.id === 'albBtn') askAlbum(t);
       else if (t.dataset.alb) { albN = Math.min(10, Math.max(1, albN + Number(t.dataset.alb))); renderAlbum(); }
       else if (t.dataset.copy) {
