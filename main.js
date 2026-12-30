@@ -755,6 +755,24 @@ if (bookingForm) {
       setStatus('필수 항목을 입력해 주세요: ' + missing.join(', '), 'error');
       return;
     }
+    /* 번호를 덜 적은 채로는 안 받는다 (대표 2026-12-30). 두 자리만 적힌 채 접수됐다가 고치려고 또 신청하셔서 두 건이 됐다.
+       010 은 열한 자리. 그 밖(지역번호·해외 번호)은 짧은 것만 걸러낸다 — 진짜 번호를 막으면 신청이 안 된다 */
+    const phoneOk = (v) => {
+      const d = String(v).replace(/\D/g, '');
+      if (d.startsWith('010')) return d.length === 11;
+      if (d.startsWith('02')) return d.length >= 9;
+      if (d.startsWith('0')) return d.length >= 10;
+      return d.length >= 8;
+    };
+    const shortPhone = [
+      ['f_contractor_phone', '계약자 연락처'],
+      ['f_groom_phone', '신랑님 연락처'],
+      ['f_bride_phone', '신부님 연락처'],
+    ].filter(([id]) => !phoneOk(val(id))).map(([, label]) => label);
+    if (shortPhone.length) {
+      setStatus(['번호가 덜 적혀 있어요: ' + shortPhone.join(', '), '010-0000-0000 처럼 끝까지 적어 주세요.'].join('\n'), 'error');
+      return;
+    }
     // 예식 시간은 오전 9시 ~ 오후 8시만 — 예전 화면을 받아둔 폰에서 범위 밖이 올 수 있다 (DB 도 막는다)
     const wtm = /^(\d{1,2}):(\d{2})/.exec(val('f_wedding_time'));
     if (wtm && (wtm[1] * 60 + Number(wtm[2]) < 9 * 60 || wtm[1] * 60 + Number(wtm[2]) > 20 * 60)) {
