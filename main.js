@@ -842,7 +842,19 @@ if (bookingForm) {
     if (data && data.ok === false) {
       dupPending = true;
       submitBtn.textContent = '카카오톡 채팅 열기 →';
-      if (anywayBtn) anywayBtn.hidden = false;
+      /* 적은 것이 모두 같으면 새로 넣을 까닭이 없다 — 접수됐다고만 알리고 빠져나갈 단추는 안 낸다
+         (대표 2026-12-30 «다 같으면 접수되었으니 조금 기다려달라고 메세지»). 서버도 force 를 안 받는다 */
+      if (anywayBtn) anywayBtn.hidden = data.same === true;
+      if (data.same === true) {
+        setStatus([
+          '이미 접수되었습니다.',
+          (data.at_txt ? data.at_txt + '에 ' : '') + '같은 내용으로 들어와 있습니다.',
+          '다시 신청하지 않으셔도 됩니다.',
+          '순서대로 확인해서 연락드리고 있으니 조금만 기다려 주세요.',
+          '바꾸실 내용이 있으면 카카오톡으로 말씀해 주세요.',
+        ].join('\n'), 'warn');
+        return;
+      }
       setStatus([
         '이미 접수된 신청이 있어요.',
         (data.at_txt ? data.at_txt + '에 ' : '') + '같은 연락처·같은 예식일로 들어와 있습니다.',
