@@ -1257,12 +1257,67 @@ function renderView(b, flash) {
       : `지정을 취소했어요 (${won(data.fee / 10000)} 뺌).`);
   });
 
+  /* 우선순위 바꾸기 (대표 2026-12-30) — 우선순위만 바뀐다. 배정·금액·작가 알림은 그대로 */
+  if ($('mWishSet')) $('mWishSet').addEventListener('click', async () => {
+    const box = $('mWishBox');
+    if (!box) return;
+    if (!box.hidden) { box.hidden = true; return; }      // 다시 누르면 닫힌다
+    if ($('mPickBox')) $('mPickBox').hidden = true;        // 상자는 하나만 연다
+    box.hidden = false;
+    box.innerHTML = '<p class="mpb-note">작가 목록 불러오는 중…</p>';
+    const { data, error } = await sb.rpc('admin_wish_choices', { p_id: b.id });
+    if (error || !data || !data.ok) {
+      box.innerHTML = '<p class="mpb-note">목록을 못 불러왔어요. ' + esc((error && error.message) || (data && WISH_WHY[data.reason]) || '') + '</p>';
+      return;
+    }
+    const was = data.wish || [];
+    let cur = was.slice();
+    box.innerHTML = wishBox(b, data.list || [], cur);
+    const paint = () => {
+      box.querySelectorAll('.mpb-opt').forEach((el) => {
+        const no = cur.indexOf(el.dataset.id) + 1;
+        el.dataset.no = no || '';
+        el.setAttribute('aria-pressed', String(no > 0));
+      });
+      $('mWishGo').disabled = cur.join() === was.join();
+      $('mWishGo').textContent = !cur.length && was.length ? '우선순위 비우기' : '저장';
+    };
+    box.querySelectorAll('.mpb-opt').forEach((el) => el.addEventListener('click', () => {
+      const i = cur.indexOf(el.dataset.id);
+      if (i >= 0) cur.splice(i, 1);
+      else if (cur.length < WISH_MAX) cur.push(el.dataset.id);
+      else { toast('세 분까지예요. 먼저 한 분을 눌러 빼 주세요.'); return; }
+      paint();
+    }));
+    $('mWishNo').addEventListener('click', () => { box.hidden = true; });
+    $('mWishGo').addEventListener('click', async () => {
+      if (!cur.length && !confirm('작가 우선순위를 비웁니다.\n배정은 그대로 둡니다.')) return;
+      $('mWishGo').disabled = true;
+      const r = await sb.rpc('admin_set_wish', { p_id: b.id, p_wish: cur });
+      const d = r.data || {};
+      if (r.error || !d.ok) {
+        $('mWishGo').disabled = false;
+        alert(r.error ? '우선순위를 바꾸지 못했어요: ' + r.error.message
+          : (WISH_WHY[d.reason] || '우선순위를 바꾸지 못했어요.') + (d.name ? `\n(${d.name} 작가님)` : ''));
+        return;
+      }
+      const nb = d.b || b;
+      const i = allBookings.findIndex((x) => x.id === b.id);
+      if (i >= 0) allBookings[i] = nb;
+      render();
+      renderDashboard();
+      renderView(nb);
+      toast(cur.length ? '작가 우선순위를 바꿨어요.' : '작가 우선순위를 비웠어요.');
+    });
+  });
+
   /* 지정으로 바꾸기 (대표 2026-12-09) — 지정·지정비·메인 배정·작가 알림을 한 번에.
      ⚠ 배정이 바뀌는 자리다. 대표가 고르고 누르고 한 번 더 확인하셔야 바뀐다. 서버 UPDATE 라 배정 이력에 남는다 */
   if ($('mPickSet')) $('mPickSet').addEventListener('click', async () => {
     const box = $('mPickBox');
     if (!box) return;
     if (!box.hidden) { box.hidden = true; return; }      // 다시 누르면 닫힌다
+    if ($('mWishBox')) $('mWishBox').hidden = true;        // 상자는 하나만 연다
     box.hidden = false;
     box.innerHTML = '<p class="mpb-note">작가 목록 불러오는 중…</p>';
     const { data, error } = await sb.rpc('admin_pick_choices', { p_id: b.id });
@@ -7197,7 +7252,8 @@ if (stRange) {
      ⚠ 폰 경보는 취소로 안 울린다 — 경보는 취소·날짜와 무관한 수로 본다(20260830a) */
 const AUDIT_ACT = { set: '배정', change: '작가 변경', clear: '배정 해제', booking_deleted: '예약 삭제',
   booking_cancelled: '예식 취소', booking_restored: '취소 해제' };
-const AUDIT_FIELD = { assignee_id: '메인', sub_assignee_id: '서브' };
+// 'booking' = 배정된 작가 없이 지운 예약 (admin_delete_booking 이 남긴다, 2026-12-30)
+const AUDIT_FIELD = { assignee_id: '메인', sub_assignee_id: '서브', booking: '' };
 
 /* ===== 신부님이 고르신 작가 (대표 2026-09-17 «배정때 내가 참고할 수 있게 알려줘야해») =====
    ⚠ **배정 고르개 바로 위**에 둔다 — 고르고 나서 보면 늦다.
@@ -7233,14 +7289,41 @@ function pickLine(b) {
      ⚠ 취소된 예약·지난 예식에는 안 단다 (서버도 막는다) */
   const w = Array.isArray(b.pick_wish) ? b.pick_wish : [];
   const can = b.status !== '취소' && !!wDate(b) && wDate(b) >= startOfToday();
-  const btn = can ? '<button type="button" class="md-pick-x" id="mPickSet">지정으로 바꾸기</button>' : '';
-  const box = can ? '<div class="md-pick-box" id="mPickBox" hidden></div>' : '';
+  /* 우선순위 바꾸기 (대표 2026-12-30 «그냥 관리자에서 바꾸기 하자 우선순위») — 단추가 둘이라 한 줄로 묶는다 */
+  const btn = can ? '<span class="md-pick-bs"><button type="button" class="md-pick-x" id="mWishSet">우선순위 ' + (w.length ? '바꾸기' : '고르기') + '</button>'
+    + '<button type="button" class="md-pick-x" id="mPickSet">지정으로 바꾸기</button></span>' : '';
+  const box = can ? '<div class="md-pick-box mpw" id="mWishBox" hidden></div><div class="md-pick-box" id="mPickBox" hidden></div>' : '';
   if (!w.length) return can ? '<p class="md-pick none">작가 지정 없음' + btn + '</p>' + box : '';
   return '<p class="md-pick wish"><b>작가 우선순위</b> — '
     + w.map((id, i) => (i + 1) + '. ' + esc(pickName(id))).join(' · ')
-    + btn
-    + '<em>무료이고 약속은 아닙니다. 가능하면 맞춰 주세요</em></p>' + box;
+    + '<em>무료이고 약속은 아닙니다. 가능하면 맞춰 주세요</em>' + btn + '</p>' + box;
 }
+
+/* 우선순위 바꾸기 — 누른 차례가 곧 1·2·3순위다. 다시 누르면 빠지고 뒤가 당겨진다.
+   목록은 서버가 준다(admin_wish_choices): 손님 예약 폼과 같은 분들(대표 제외).
+   그날 다른 촬영이 있는 분도 고를 수 있다 — 우선순위는 약속이 아니라 참고라서 까닭만 옆에 적는다.
+   ⚠ 배정·금액은 안 바뀐다. 「저장」 을 눌러야 바뀐다 */
+const WISH_MAX = 3;
+const WISH_HINT = '원하시는 차례대로 눌러 주세요. 세 분까지 고를 수 있고, 다시 누르면 빠집니다.';
+function wishBox(b, list, cur) {
+  return '<p class="mpb-t">작가 우선순위</p><div class="mpb-list">'
+    + list.map((s) => {
+      const no = cur.indexOf(s.id) + 1;
+      return `<button type="button" class="mpb-opt" data-id="${esc(s.id)}" data-no="${no || ''}" aria-pressed="${no > 0}">`
+        + `<span class="mpb-nm">${esc(s.name)}${s.note ? `<i>${esc(s.note)}</i>` : ''}</span></button>`;
+    }).join('') + '</div>'
+    + `<p class="mpb-note" id="mWishNote">${WISH_HINT}${b.assignee_id ? ' 배정된 작가님은 그대로입니다.' : ''}</p>`
+    + '<div class="mpb-acts"><button type="button" class="btn-sm btn-primary-sm" id="mWishGo" disabled>저장</button>'
+    + '<button type="button" class="btn-sm mpb-no" id="mWishNo">닫기</button></div>';
+}
+const WISH_WHY = {
+  too_many: '세 분까지 고를 수 있어요.',
+  not_pickable: '우선순위로 고를 수 없는 작가님이에요.',
+  pinned: '작가 지정 예약이라 우선순위를 둘 수 없어요.',
+  cancelled: '취소된 예약이에요.',
+  past: '지난 예식이에요.',
+  no_booking: '예약을 찾지 못했어요.',
+};
 
 /* 지정으로 바꾸기 — 고르개 상자. 목록은 서버가 준다(admin_pick_choices): 손님 예약 폼과 같은 사람만,
    그날 안 되는 분은 까닭을 붙여 잠근다. ⚠ 고르는 것만으로는 아무것도 안 바뀐다 — 「지정하기」 를 눌러야 한다.
@@ -7322,7 +7405,7 @@ async function renderAudit() {
     const risky = x.action === 'clear' || x.action === 'booking_deleted';
     /* 들어오는 줄(배정·취소 해제)은 new 칸에, 빠지는 줄(해제·삭제·예식 취소)은 old 칸에 이름이 있다.
        DB 쪽(private.log_booking_cancel_assignment)이 그 규칙으로 넣는다 */
-    const who = x.action === 'change' ? esc(x.old_staff_name || '-') + ' → ' + esc(x.new_staff_name || '-')
+    const who = x.field === 'booking' ? '배정 없음' : x.action === 'change' ? esc(x.old_staff_name || '-') + ' → ' + esc(x.new_staff_name || '-')
       : (x.action === 'set' || x.action === 'booking_restored') ? esc(x.new_staff_name || '-')
         : esc(x.old_staff_name || '-');
     /* 작가가 확인 눌렀나 (대표 2026-09-08 «확인을 거기 넣지 말고 배정이력에 넣어»).
@@ -7337,7 +7420,7 @@ async function renderAudit() {
         : '<span class="ackm no">확인 전</span>';
     return '<div class="au-row' + (risky ? ' risky' : '') + '">'
       + '<span class="au-at">' + esc(dt) + '</span>'
-      + '<span class="au-act">' + esc((AUDIT_FIELD[x.field] || '') + ' ' + (AUDIT_ACT[x.action] || x.action)) + '</span>'
+      + '<span class="au-act">' + esc(((AUDIT_FIELD[x.field] || '') + ' ' + (AUDIT_ACT[x.action] || x.action)).trim()) + '</span>'
       + '<span class="au-who">' + who + ackHtml + '</span>'
       + '<span class="au-bk">' + esc(x.contractor_name || '-') + (wd ? ' · ' + esc(wd) : '') + '</span>'
       + '</div>';

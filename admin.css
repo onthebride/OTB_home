@@ -1989,8 +1989,16 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 /* 일반 → 지정으로 바꾸기 (대표 2026-12-09 «만들어야해 배정하고 작가한테 바로 알림이가고 지정이라는것도 알려야하니까»).
    지정이 없는 예약은 조용한 한 줄로만 둔다 — 단추만 보이면 된다.
    ⚠ 고르개 상자는 폰에서 줄을 통째로 쓴다. 단추 둘은 반씩 */
-.md-pick.none { background: #faf8f5; border: 1px dashed #e0d6ca; color: #8a7a6a; padding: 7px 13px; }
+.md-pick.none { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+  background: #faf8f5; border: 1px dashed #e0d6ca; color: #8a7a6a; padding: 7px 13px; }
 .md-pick.none .md-pick-x { margin-top: 0; }
+/* 단추가 둘(우선순위·지정)이라 한 줄로 묶는다. 우선순위 줄에서는 글 아래, 지정 없는 줄에서는 오른쪽 */
+.md-pick-bs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.md-pick-bs .md-pick-x { float: none; margin: 0; padding: 7px 12px; }
+.md-pick.none .md-pick-bs { margin-top: 0; }
+/* 우선순위 고르개 — 동그라미 자리에 1·2·3 이 뜬다 */
+.md-pick-box.mpw .mpb-opt::before { flex-basis: 24px; height: 24px; line-height: 21px; text-align: center; font-size: .78rem; font-weight: 700; }
+.md-pick-box.mpw .mpb-opt[aria-pressed="true"]::before { content: attr(data-no); border: 1.5px solid #a0713f; background: #a0713f; color: #fff; }
 .md-pick-box { margin: -4px 0 12px; padding: 10px 12px; border: 1px solid #e6cdb8; border-radius: 8px; background: #fffaf6; }
 .md-pick-box .mpb-t { margin: 0 0 6px; font-size: .86rem; font-weight: 700; color: #8a5a2b; }
 /* 작가 카드 — 누르면 그 분이 골라진다(동그라미가 찬다). 폰 손가락 크기로 한 줄에 한 분 */
@@ -2019,7 +2027,7 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
   border-top: 1px dashed #eee2d5; font-size: .8rem; color: #a99a8b; }
 .md-pick-box .mpb-off li b { font-weight: 500; color: #8f8070; }
 .md-pick-box .mpb-off li span { text-align: right; }
-.md-pick-box .mpb-note { margin: 10px 0 0; font-size: .8rem; line-height: 1.6; color: #8a7a6a; }
+.md-pick-box .mpb-note { margin: 10px 0 0; font-size: .8rem; line-height: 1.6; color: #8a7a6a; word-break: keep-all; }
 .md-pick-box .mpb-note.on { padding: 9px 11px; border: 1px solid #efdfcf; border-radius: 8px; background: #fff; color: #5a4836; }
 .md-pick-box .mpb-note.on span { display: block; padding-left: .8em; text-indent: -.8em; }
 .md-pick-box .mpb-acts { display: flex; gap: 8px; margin-top: 10px; }
@@ -2911,6 +2919,7 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 #modal .md-pick-box .mpb-opt:hover { border-color: var(--rule); }
 #modal .md-pick-box .mpb-opt[aria-pressed="true"] { border-color: var(--ink); background: #fff; box-shadow: inset 0 0 0 1px var(--ink); }
 #modal .md-pick-box .mpb-opt[aria-pressed="true"]::before { border: 5.5px solid var(--ink); }
+#modal .md-pick-box.mpw .mpb-opt[aria-pressed="true"]::before { border: 1.5px solid var(--ink); background: var(--ink); }
 #modal .md-pick-box .mpb-nm small { background: var(--panel); color: var(--ink-soft); }
 #modal .md-pick-box .mpb-nm i, #modal .md-pick-box .mpb-more, #modal .md-pick-box .mpb-note, #modal .md-pick-box .mpb-off li b { color: var(--ink-soft); }
 #modal .md-pick-box .mpb-fee { color: var(--ink); }
