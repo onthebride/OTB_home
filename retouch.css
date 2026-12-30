@@ -25,7 +25,7 @@
 .rt-btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
 .rt-btn:disabled { opacity: .4; cursor: default; }
 .rt-btn:active:not(:disabled) { transform: scale(.98); }
-.rt-acts-note { flex-basis: 100%; font-size: .8rem; color: var(--ink-soft); margin-top: 2px; word-break: keep-all; }
+.rt-acts-note { flex-basis: 100%; font-size: .8rem; color: var(--ink-soft); margin-top: 2px; word-break: keep-all; text-wrap: pretty; }
 
 /* 앨범 추가 (대표 4524) — 고치는 법(회색 칸)과 갈라 보이게 테두리만 */
 .rt-alb { margin-top: 18px; padding: 16px 18px; border: 1px solid var(--rule); border-radius: 12px; word-break: keep-all; }
@@ -144,6 +144,8 @@ body.has-dock { --foot: 68px; }
 @media (min-width: 900px) { .rt-book .sl-grid { --rowh: 120px; } .rt-book-list { padding: 0 10px 12px; } .rt-book-help { padding: 6px 8px 4px; } }
 /* 최종 승인 창 안 — 앨범 순서 */
 .rt-ordline { margin: 4px 0 14px; padding: 12px 14px; background: var(--panel); border-radius: 12px; }
-.rt-ordline p { font-size: .9rem; line-height: 1.6; word-break: keep-all; }
+.rt-ordline p { font-size: .9rem; line-height: 1.6; word-break: keep-all; text-wrap: pretty; }
 .rt-ordline .rt-btn { margin-top: 8px; }
+.rt-ordline .rt-ordline-d { margin-top: 4px; }
+.rt-ordline-d b { white-space: nowrap; }
 #sheet { z-index: 85; }   /* 승인 창에서 연 앨범 순서(.rt-book 90)가 그 위에 */
