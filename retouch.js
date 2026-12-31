@@ -298,8 +298,34 @@
   /* ===== 크게 보기 + 수정 요청 ===== */
   let vPos = 0;
   let vToken = 0;
-  const phone = () => Math.min(window.innerWidth, window.innerHeight) < 700;
-  const bigUrl = (i) => `${FN}?${KQ}&rtbig=${i}&v=${ver}` + (phone() && Number(ratios.get(i) || 0) > 1.05 ? '&sz=m' : '');
+  /* 크게 보기 화질 (2026-12-31 대표 4836 «웹으로 보정파일 보는게 화질 이슈가 있네»)
+     폰도 PC 도 2048 을 먼저 보이고, 화면 점이 그보다 많거나(고해상도 PC) 손가락으로 키우면 3200 으로 바꾼다.
+     오는 동안은 불러오는 중이라고 적고, 못 받으면 두 번 더 해 본 뒤 못 받았다고 적는다 — 작은 그림이 늘어난 채로 말없이 있지 않게 */
+  const bigUrl = (i, l) => `${FN}?${KQ}&rtbig=${i}&v=${ver}` + (l ? '&sz=l' : '');
+  const zoomed = () => (window.visualViewport ? window.visualViewport.scale : 1);
+  let vLv = 0;     // 지금 보이는 것 — 0 작은 그림 · 1 = 2048 · 2 = 3200
+  let vAsk = 0;    // 이 사진에서 부른 가장 큰 단계
+  function needLarge(i) {
+    const r = Number(ratios.get(i) || 0) || 1.5, s = $('vStage');
+    const w = Math.min(s.clientWidth, s.clientHeight * r);   // 화면에 맞춘 사진의 폭
+    return Math.max(w, w / r) * (window.devicePixelRatio || 1) * zoomed() > 2048 * 1.1;
+  }
+  function vSay(text) { $('vLoad').textContent = text; $('vLoad').hidden = !text; }
+  function loadBig(lv, my, tries) {
+    const pre = new Image();
+    pre.onload = () => { if (my !== vToken || lv <= vLv) return; vLv = lv; $('vImg').src = pre.src; vSay(''); };
+    pre.onerror = () => {
+      if (my !== vToken) return;
+      if (tries < 2) { setTimeout(() => { if (my === vToken) loadBig(lv, my, tries + 1); }, 1500 * (tries + 1)); return; }
+      if (lv === 1 && !vLv) vSay('선명한 사진을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
+    };
+    pre.src = bigUrl(vPos, lv === 2);
+  }
+  function sharpen() {
+    if ($('viewer').hidden || vAsk >= 2 || !needLarge(vPos)) return;
+    vAsk = 2;
+    loadBig(2, vToken, 0);
+  }
   function showV() {
     const i = vPos;
     const my = ++vToken;
@@ -309,12 +335,11 @@
     const img = $('vImg');
     const t = thumbs.get(i);
     img.src = t ? 'data:image/jpeg;base64,' + t : '';
-    img.classList.toggle('soft', !!t);
-    $('vLoad').hidden = !!t;
-    const pre = new Image();
-    pre.onload = () => { if (my === vToken) { img.src = pre.src; img.classList.remove('soft'); $('vLoad').hidden = true; } };
-    pre.onerror = () => { if (my === vToken) $('vLoad').hidden = true; };
-    pre.src = bigUrl(i);
+    vLv = 0;
+    vAsk = 1;
+    vSay(t ? '선명한 사진 불러오는 중…' : '불러오는 중…');
+    loadBig(1, my, 0);
+    sharpen();
     [i + 1, i - 1].forEach((p) => { if (p >= 0 && p < files.length) new Image().src = bigUrl(p); });
     $('vPrev').disabled = i <= 0;
     $('vNext').disabled = i >= files.length - 1;
@@ -809,9 +834,13 @@
       else if (e.key === 'ArrowRight') step(1);
       else if (e.key === 'Escape') closeViewer(false);
     });
+    // 손가락으로 키우거나 화면을 돌리면 더 큰 사진으로
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', sharpen);
+    window.addEventListener('resize', sharpen);
     let sx = 0, sy = 0, st = 0;
     const stage = $('vStage');
-    stage.addEventListener('touchstart', (e) => { if (e.touches.length !== 1) { st = 0; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, { passive: true });
+    // 키워 놓고 옆을 보려고 미는 것은 사진 넘기기가 아니다
+    stage.addEventListener('touchstart', (e) => { if (e.touches.length !== 1 || zoomed() > 1.05) { st = 0; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, { passive: true });
     stage.addEventListener('touchend', (e) => {
       if (!st) return;
       const t = e.changedTouches[0];

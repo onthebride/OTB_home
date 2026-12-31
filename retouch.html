@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="select.css?v=df466f4afb" />
-  <link rel="stylesheet" href="retouch.css?v=5ea5118a37" />
+  <link rel="stylesheet" href="retouch.css?v=1d28dd9d4a" />
 </head>
 <body class="sl-page">
   <!-- 보정본 확인 (2026-12-18, 대표 3616·3669) — 관리자가 「신부에게 보내기」를 누르면 열린다. /retouch?b=<예약 id>
@@ -38,6 +38,8 @@
       <!-- 앨범 추가 (대표 4524) — 최종 승인 전까지. 신청하면 위 목록에 계좌가 적힌 줄로 -->
       <div class="rt-alb" id="albumBox" hidden></div>
       <p class="sl-admin" id="adminNote" hidden>관리자 보기 — 아무것도 바꾸지 않습니다</p>
+      <!-- 화질 안내 (2026-12-31 대표 4843) — 사진 바로 위. 크게 보기 안에도 짧게 -->
+      <p class="rt-lowq">미리보기는 속도를 위해 저화질로 압축된 사진이라 이미지 퀄리티가 낮을 수 있습니다.<br />자세히 보고 싶으시면 다운로드하셔서 확인하세요.</p>
     </section>
   </main>
 
@@ -66,6 +68,7 @@
     <button type="button" class="sl-view-nav next" id="vNext" aria-label="다음 사진">›</button>
     <div class="sl-view-bot rt-view-bot">
       <span class="sl-view-name" id="vName"></span>
+      <p class="rt-lowq">미리보기는 저화질로 압축된 사진입니다.<br />자세히 보고 싶으시면 「이 사진 받기」로 확인하세요.</p>
       <div class="rt-past" id="vPast"></div>
       <label class="rt-note" id="vNoteWrap">
         <span>이 사진 수정 요청</span>
@@ -133,6 +136,6 @@
 
   <script src="config.js"></script>
   <script src="digital-album.js?v=8612475c1f"></script>
-  <script src="retouch.js?v=7450fd4163"></script>
+  <script src="retouch.js?v=d34398f980"></script>
 </body>
 </html>

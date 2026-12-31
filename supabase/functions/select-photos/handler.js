@@ -12,6 +12,7 @@
 export const CHUNK = 24;                  // 한 묶음 — 3·4·6·8칸 어디서나 줄이 딱 떨어지게
 export const GRID_SIZE = 'w640h480';      // 바둑판 썸네일 (세로 사진도 폰 3칸에서 흐리지 않게)
 export const BIG_SIZE = 'w2048h1536';     // 크게 보기
+export const LARGE_SIZE = 'w3200h2400';   // 보정본 크게 — 화면 점이 촘촘하거나 손가락으로 키웠을 때 (sz=l, 2026-12-31 대표 4836)
 export const MID_SIZE = 'w1024h768';      // 크게 보기 — 폰에서 가로 사진 (sz=m). 세로 사진은 512×768 이 되어 흐려서 안 쓴다
 // 드롭박스 폴더 링크(우리가 만든 것) · zip 이 실제로 내려오는 곳 — 이 두 모양만 받아 이 모양만 돌려준다
 const FOLDER_LINK = /^https:\/\/www\.dropbox\.com\/(?:scl\/fo|sh)\/[\w\-/%.]+\?(?:[\w\-=&%.]*&)?dl=1$/;
@@ -469,7 +470,10 @@ export function makeHandler({ rpc, fetchImpl = fetch, secret = '', selRoot = (y)
           return o.status === 429 ? busy(o.retry) : json({ error: 'dbx', status: o.status }, 502, NOSTORE);
         }
         if (rtbig != null) {
-          const t = await thumbs(x.token, x.dir, [paths[0]], u.searchParams.get('sz') === 'm' ? MID_SIZE : BIG_SIZE);
+          // 보정본은 화질을 보는 자리라 언제나 2048 이상 — 예전 화면이 sz=m 을 붙여 와도 줄이지 않는다.
+          // 3200 은 드롭박스 설명서에 없는 크기라, 안 되는 날이 오면 2048 로 물러선다 (바쁨 429 는 그대로 바쁨)
+          let t = u.searchParams.get('sz') === 'l' ? await thumbs(x.token, x.dir, [paths[0]], LARGE_SIZE) : null;
+          if (!t || (t.err ? t.err !== 429 : !t.items[0])) t = await thumbs(x.token, x.dir, [paths[0]], BIG_SIZE);
           if (t.err) return t.err === 429 ? busy(t.retry) : json({ error: 'dbx', status: t.err }, 502, NOSTORE);
           if (!t.items[0]) return json({ error: 'thumb' }, 502, NOSTORE);
           return new Response(b64bytes(t.items[0]), { status: 200, headers: { 'Content-Type': 'image/jpeg', ...CORS, ...KEEP } });

@@ -334,6 +334,12 @@ html.no-pull, html.no-pull body { overscroll-behavior: none; }
   color: rgba(255,255,255,.85); font-size: .84rem; letter-spacing: .04em;
   background: rgba(0,0,0,.35); border-radius: 999px; padding: 4px 12px;
 }
+/* 큰 사진이 오는 동안 (2026-12-31 대표 4836) — 금방 오면 안 깜박이게 조금 있다 나타난다 */
+.sv-lb-wait {
+  position: absolute; bottom: 52px; left: 50%; transform: translateX(-50%); max-width: 90%; text-align: center;
+  color: #fff; font-size: .84rem; background: rgba(0,0,0,.6); border-radius: 8px; padding: 6px 12px; animation: svLbWait .2s .35s both;
+}
+@keyframes svLbWait { from { opacity: 0; } to { opacity: 1; } }
 .sv-lb-x {
   position: absolute; top: 10px; right: 12px; width: 42px; height: 42px;
   border: none; background: none; color: rgba(255,255,255,.8);

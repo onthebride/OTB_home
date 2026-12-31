@@ -1481,13 +1481,23 @@ function openRefLightbox(list, start, big) {
     + (list.length > 1 ? '<button type="button" class="sv-lb-nav prev" aria-label="이전">‹</button>'
       + '<button type="button" class="sv-lb-nav next" aria-label="다음">›</button>'
       + '<span class="sv-lb-n"></span>' : '')
+    + (big ? '<span class="sv-lb-wait" role="status" hidden></span>' : '')
     + '<button type="button" class="sv-lb-x" aria-label="닫기">&times;</button>';
   const img = lb.querySelector('img');
+  const wait = lb.querySelector('.sv-lb-wait');
   const cnt = lb.querySelector('.sv-lb-n');
   if (big) lb.className += ' big';
   const draw = () => {
     img.src = list[i];
-    if (big) { const at = i; big(at).then((s) => { if (s && at === i) img.src = s; }); }
+    if (big) {   // 큰 사진이 오는 2~3초 동안은 작은 그림이 늘어난 것이라고 적는다 (2026-12-31 대표 4836)
+      const at = i;
+      wait.textContent = '선명한 사진 불러오는 중…';
+      wait.hidden = false;
+      big(at).catch(() => null).then((s) => {
+        if (at !== i) return;
+        if (s) { img.src = s; wait.hidden = true; } else wait.textContent = '선명한 사진을 못 불러왔어요 — 닫았다 다시 열면 또 받아요';
+      });
+    }
     if (cnt) cnt.textContent = `${i + 1} / ${list.length}`;
   };
   const go = (step) => { i = (i + step + list.length) % list.length; draw(); };
@@ -1507,7 +1517,8 @@ function openRefLightbox(list, start, big) {
   // 좌우로 밀어 넘기기 — 세로로 긁는 손짓과 헷갈리지 않게 가로가 더 클 때만
   let x0 = null, y0 = null;
   lb.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1) { x0 = null; return; }
+    // 손가락으로 키워 놓고 옆을 보려고 미는 것은 넘기기가 아니다
+    if (e.touches.length !== 1 || (window.visualViewport && window.visualViewport.scale > 1.05)) { x0 = null; return; }
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
   }, { passive: true });
   lb.addEventListener('touchend', (e) => {
@@ -5610,7 +5621,7 @@ function rtThBind(el) {
       }
       const c = e.target.closest('.rt-th-c');
       if (!c) return;
-      // 크게 — 작은 그림을 먼저 띄우고 큰 그림(1024)이 오면 바꾼다
+      // 크게 — 작은 그림을 먼저 띄우고 큰 그림(2048)이 오면 바꾼다
       const list = rtThSee(t, rtThV(box)).filter((f) => t.img.has(rtThKey(f)));
       const at = list.findIndex((f) => f.name === c.dataset.n);
       if (at < 0) return;
@@ -6222,7 +6233,7 @@ function rvThStale(id, names) {
   [rvTh.img, rvTh.big].forEach((m) => [...m.keys()].forEach((k) => { if (k.startsWith(id + '|') && up.has(rtThNm(k.slice(id.length + 1)))) m.delete(k); }));
   rvThLoad();
 }
-// 누르면 크게 — 같은 요청 안의 사진끼리 넘긴다. 작은 그림 먼저, 큰 그림(1024)이 오면 바꾼다
+// 누르면 크게 — 같은 요청 안의 사진끼리 넘긴다. 작은 그림 먼저, 큰 그림(2048)이 오면 바꾼다
 function rvThOpen(c) {
   const id = c.dataset.b;
   const fs = [...c.closest('.rv-notes').querySelectorAll('.rv-th')].map((x) => x.dataset.f).filter((f) => rvTh.img.has(rvThKey(id, f)));

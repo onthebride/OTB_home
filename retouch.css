@@ -149,3 +149,12 @@ body.has-dock { --foot: 68px; }
 .rt-ordline .rt-ordline-d { margin-top: 4px; }
 .rt-ordline-d b { white-space: nowrap; }
 #sheet { z-index: 85; }   /* 승인 창에서 연 앨범 순서(.rt-book 90)가 그 위에 */
+/* 큰 사진이 오는 동안 (2026-12-31 대표 4836) — 사진 위에서도 읽히게 검은 바탕 · 금방 오면 안 깜박이게 조금 있다 나타난다 */
+#vLoad { left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: 90%; color: #fff; background: rgba(0,0,0,.6); border-radius: 8px; padding: 6px 12px; word-break: keep-all; animation: rtWait .2s .35s both; }
+#vLoad[hidden] { display: none; }
+@keyframes rtWait { from { opacity: 0; } to { opacity: 1; } }
+/* 화질 안내 (2026-12-31 대표 4843) — 목록 위에는 왼쪽 세로줄 · 크게 보기에서는 파일 이름 아래 작게, 적는 동안에는 사진 자리를 위해 감춘다 */
+.rt-lowq { margin-top: 18px; padding-left: 12px; border-left: 3px solid var(--rule); font-size: .88rem; line-height: 1.6; color: var(--ink-soft); word-break: keep-all; }
+.rt-view-bot .rt-lowq { margin: 0; padding: 0; border: 0; font-size: .78rem; line-height: 1.5; color: #b4b4bb; }
+@media (max-width: 420px) { .rt-view-bot .rt-lowq { text-align: center; } }
+.rt-view-bot:focus-within .rt-lowq { display: none; }
