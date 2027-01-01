@@ -5068,6 +5068,7 @@ if ($('rtWorkMore')) $('rtWorkMore').addEventListener('click', () => goRetouch(n
 
 /* ===== 홈 「원본·보정본 삭제」 (2026-12-27 대표 4275 «2주뒤 자동삭제는 말고 관리자에서 승인 2주 되었고 삭제할지 알림을 띄워줘») =====
    최종 승인 2주가 된 웹 셀렉만 한 줄씩. 저절로 지우는 것은 없다 — 여기서 눌러야 지워진다.
+   보정본 보낸 지 4주가 되면 최종 승인 전이라도 「원본만」 (2027-01-01 대표 4871, 20270101b purge_kind 'src') — 보정본·셀렉 폴더는 남아 수정·앨범을 이어서 한다.
    「삭제」 → 지울 폴더 이름을 보여 주고 「지우기」 를 한 번 더 → 드롭박스 휴지통으로. 「일주일 뒤 다시」 는 그날부터 다시 뜬다.
    무엇을 지울지는 서버가 정한다 (20261227b rt_purge_paths). 화면은 보여 준 폴더를 그대로 돌려보낼 뿐이다.
    같은 단추가 보정 탭 「끝난 작업」 줄에도 있다 (rtpHtml · rtpBind) */
@@ -5076,41 +5077,43 @@ const rtpBusy = new Set();   // 끝났는지 묻고 있는 줄
 const rtpSeen = new Set();   // 이 화면에서 한 번 물어본 줄 — 안 끝났다고 끝없이 되묻지 않게
 const rtpRunning = (x) => rtpBusy.has(x.id) || !!(x.purge && ['launch', 'check', 'verify'].includes(x.purge.state));
 const rtpAlbums = (x) => (x.albums || 0) + (x.albums_add || 0);
+const rtpKind = (x) => x.purge_kind || (x.purge_due ? 'all' : null);   // all 원본·보정본 · src 원본만
+const rtpDay = (x) => (rtpKind(x) === 'src' ? Date.parse(x.src_at) : Date.parse(x.delete_at)) || 0;
 function rtpHtml(x) {
   const id = esc(x.id);
   if (rtpRunning(x)) return '<div class="rtp-acts"><p class="rtp-msg">지우는 중이에요… 창을 닫아도 이어서 지워져요</p></div>';
-  const ask = rtpAsk.get(x.id);
+  const ask = rtpAsk.get(x.id), src = rtpKind(x) === 'src';
   if (ask) {
     return '<div class="rtp-acts rtp-ask"><p class="rtp-t">이 폴더를 지울까요?</p><ul>'
       + ask.map((p) => '<li><b>' + (/ 자동셀렉\//.test(p) ? '셀렉·보정본' : '원본') + '</b> ' + esc(String(p).split('/').pop()) + '</li>').join('') + '</ul>'
-      + (rtpAlbums(x) > 0 ? '<p class="rtp-msg warn">앨범 ' + rtpAlbums(x) + '권이 있어요. 발주를 마치셨는지 먼저 봐 주세요</p>' : '')
-      + '<p class="rtp-msg">드롭박스 휴지통으로 가고, 신부님은 더 받을 수 없어요</p>'
+      + (!src && rtpAlbums(x) > 0 ? '<p class="rtp-msg warn">앨범 ' + rtpAlbums(x) + '권이 있어요. 발주를 마치셨는지 먼저 봐 주세요</p>' : '')
+      + '<p class="rtp-msg">' + (src ? '원본만 드롭박스 휴지통으로 가고, 신부님은 원본을 더 받을 수 없어요.<br />보정본과 셀렉 폴더는 남아서 수정·앨범은 그대로 하실 수 있어요' : '드롭박스 휴지통으로 가고, 신부님은 더 받을 수 없어요') + '</p>'
       + '<div class="rtp-btns"><button type="button" class="btn-sm rtp-go" data-rtp-go="' + id + '">지우기</button>'
       + '<button type="button" class="btn-sm" data-rtp-no="' + id + '">그만두기</button></div></div>';
   }
   return '<div class="rtp-acts">'
     + (x.purge && x.purge.state === 'failed' ? '<p class="rtp-msg warn">다 못 지웠어요 — ' + esc(x.purge.err || '') + '</p>' : '')
-    + '<div class="rtp-btns"><button type="button" class="btn-sm" data-rtp-del="' + id + '">삭제</button>'
+    + '<div class="rtp-btns"><button type="button" class="btn-sm" data-rtp-del="' + id + '">' + (src ? '원본 삭제' : '삭제') + '</button>'
     + '<button type="button" class="btn-sm" data-rtp-later="' + id + '">일주일 뒤 다시</button></div></div>';
 }
 function renderHomePurge() {
   const box = $('listRtPurge'), card = $('card-rtpurge');
   if (!box || !card) return;
   const list = (homeRtRows || []).filter((x) => !x.raw && x.purge_due && (x.purge_ask || rtpRunning(x)))
-    .sort((a, b) => (Date.parse(a.approved_at) || 0) - (Date.parse(b.approved_at) || 0));   // 오래된 승인부터
+    .sort((a, b) => rtpDay(a) - rtpDay(b));   // 지울 날이 먼저 된 것부터
   card.hidden = list.length === 0;
   const cnt = $('dcRtPurge');
   if (cnt) cnt.textContent = list.length;
   if (!list.length) { box.innerHTML = ''; return; }
   const today = startOfToday();
   box.innerHTML = list.map((x) => {
-    const a = new Date(x.approved_at);
+    const src = rtpKind(x) === 'src', a = new Date(x.approved_at);
     const days = Math.round((today - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
     const badges = (rtpAlbums(x) > 0 ? '<i class="rtw-b">앨범 ' + rtpAlbums(x) + '권</i>' : '') + (x.demo ? '<i class="rtw-b">시험</i>' : '');
     return '<div class="rtp-item"><button type="button" class="rtp-row" data-rtp-open="' + esc(x.id) + '">'
       + '<span class="rtw-main"><span class="rtw-name">' + esc(x.name || '-') + badges + '</span>'
-      + '<span class="rtw-meta">' + esc(ymdDot(x.day)) + ' 예식 · ' + esc(ymdDot(x.approved_at)) + ' 최종 승인</span></span>'
-      + '<span class="rtw-due"><b>' + days + '일 지남</b></span></button>' + rtpHtml(x) + '</div>';
+      + '<span class="rtw-meta">' + esc(ymdDot(x.day)) + ' 예식 · ' + (src ? '보정본 보낸 지 4주 지남' + (x.approved_at ? '' : ' · 최종 승인 전') : esc(ymdDot(x.approved_at)) + ' 최종 승인') + '</span></span>'
+      + '<span class="rtw-due"><b>' + (src ? '원본만' : days + '일 지남') + '</b></span></button>' + rtpHtml(x) + '</div>';
   }).join('');
   box.querySelectorAll('[data-rtp-open]').forEach((b) => b.addEventListener('click', () => { rtFinOpen = true; goRetouch(b.dataset.rtpOpen); }));
   rtpBind(box);
@@ -5124,7 +5127,7 @@ async function rtpWait(id) {
   rtpBusy.add(id); rtpSeen.add(id);
   const d = await dbxWait('admin_rt_purge_step', { p_booking_id: id }, 240000);
   rtpBusy.delete(id);
-  if (d.done) toast(d.missing && d.missing.length ? '지웠어요 — ' + d.missing.length + '개 폴더는 이미 그 자리에 없었어요' : '지웠어요');
+  if (d.done) toast(d.missing && d.missing.length ? '지웠어요 — ' + d.missing.length + '개 폴더는 이미 그 자리에 없었어요' : d.kind === 'src' ? '원본을 지웠어요' : '지웠어요');
   else toast('다 못 지웠어요: ' + (d.error || ''));
   rtpReload();
 }
@@ -5368,11 +5371,16 @@ function rtRow(x, no) {
       + (x.rounds_open > 0 ? ' · <b class="rt-red">열린 수정 요청 ' + x.rounds_open + '</b>' : '') + '</p>' : '')
     // 사진 추가·교체는 처음 보낸 날부터 2주까지 (대표 1/1 4854) — 수정 요청·최종 승인은 기한이 없다
     + (x.status === 'sent' && x.swap_until ? '<p class="rt-info">사진 추가·교체 ' + (x.swap_open ? '<b>' + esc(ymdDot(x.swap_until)) + '</b> 까지' : '<b>마감</b> (' + esc(ymdDot(x.swap_until)) + ')')
-      + ' <button type="button" class="btn-sm muted" data-rt-swmore="' + esc(x.id) + '">2주 더 열기</button></p>' : '')
+      + (x.src_deleted_at ? '' : ' <button type="button" class="btn-sm muted" data-rt-swmore="' + esc(x.id) + '">2주 더 열기</button>') + '</p>' : '')
+    // 원본은 보정본 보낸 지 4주가 되면 최종 승인 전이라도 지울지 여쭤본다 (대표 4871). 승인 2주가 먼저면 아래 줄 하나로
+    + (!gone && !x.demo && (x.src_deleted_at || (x.src_at && (x.status === 'sent' || ymdDot(x.src_at) !== ymdDot(x.delete_at))))
+      ? '<p class="rt-info">원본 ' + (x.src_deleted_at ? '<b>' + esc(ymdDot(x.src_deleted_at)) + '</b> 지움 (보정본·셀렉 폴더는 그대로)'
+        : rtpKind(x) !== 'src' ? '<b>' + esc(ymdDot(x.src_at)) + '</b> 에 지울지 알림'
+        : !x.purge_ask && x.purge && x.purge.snooze ? '<b>' + esc(ymdDot(x.purge.snooze)) + '</b> 에 지울지 다시 알림' : '보정본 보낸 지 4주 지남') + '</p>' : '')
     // 2주가 되면 홈에서 지울지 여쭤본다 — 저절로 지워지지 않는다 (대표 4275)
     + (x.approved_at ? '<p class="rt-info">✓ 최종 승인 ' + esc(fmtDateTime(x.approved_at)) + (gone ? ' · <b>' + esc(ymdDot(x.deleted_at)) + '</b> 원본·보정본 지움'
-      : x.purge_due && !x.purge_ask && x.purge && x.purge.snooze ? ' · <b>' + esc(ymdDot(x.purge.snooze)) + '</b> 에 지울지 다시 알림'
-      : x.purge_due ? ' · 2주 지남' : ' · 2주 되는 <b>' + esc(ymdDot(x.delete_at)) + '</b> 에 지울지 알림') + '</p>' : '')
+      : rtpKind(x) === 'all' && !x.purge_ask && x.purge && x.purge.snooze ? ' · <b>' + esc(ymdDot(x.purge.snooze)) + '</b> 에 지울지 다시 알림'
+      : rtpKind(x) === 'all' ? ' · 2주 지남' : ' · 2주 되는 <b>' + esc(ymdDot(x.delete_at)) + '</b> 에 지울지 알림') + '</p>' : '')
     + (x.purge_due ? rtpHtml(x) : '')
     + (x.ship ? '<p class="rt-memo">주소 : ' + esc(x.ship.addr) + '<br />연락처 : ' + esc(x.ship.phone) + '<br />성함 : ' + esc(x.ship.name) + '</p>' : '')
     + (x.fast ? '<label class="rt-paid"><input type="checkbox" data-rt-paid="' + esc(x.id) + '"' + (x.fast_paid_at ? ' checked' : '') + ' /> 빠른 작업 입금 확인</label>' : '')
@@ -5385,8 +5393,9 @@ function rtRow(x, no) {
     + (x.copy_dest && ['wait', 'working', 'sent'].includes(x.status) ? '<button type="button" class="btn-sm btn-primary-sm" data-rt-send="' + esc(x.id) + '">' + (x.status === 'sent' ? '보정본 다시 보내기' : '신부에게 보내기') + '</button>' : '')
     + (x.sent_n > 0 ? '<a class="btn-sm" href="retouch?b=' + encodeURIComponent(x.id) + '&adm=1" target="_blank" rel="noopener">신부 화면 보기</a>'
       + '<button type="button" class="btn-sm" data-rt-copylink="' + esc(x.id) + '">신부 링크 복사</button>' : '')
-    + '<a class="btn-sm" href="select?b=' + encodeURIComponent(x.id) + '&adm=1" target="_blank" rel="noopener">고른 사진 보기</a>'
-    + (copyBad || x.copy_status === 'done' ? '<button type="button" class="btn-sm" data-selweb-recopy="' + esc(x.id) + '">다시 복사</button>' : '')
+    // 이 둘은 원본 폴더를 읽는다 — 원본을 지웠으면 뺀다
+    + (x.src_deleted_at ? '' : '<a class="btn-sm" href="select?b=' + encodeURIComponent(x.id) + '&adm=1" target="_blank" rel="noopener">고른 사진 보기</a>')
+    + (!x.src_deleted_at && (copyBad || x.copy_status === 'done') ? '<button type="button" class="btn-sm" data-selweb-recopy="' + esc(x.id) + '">다시 복사</button>' : '')
     + (x.submitted_at && (x.status === 'wait' || x.status === 'working') ? '<button type="button" class="btn-sm muted" data-selweb-reopen="' + esc(x.id) + '">접수 되돌리기</button>' : '')
     + '</div>')
     + (x.copy_dest && ['wait', 'working', 'sent'].includes(x.status)

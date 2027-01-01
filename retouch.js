@@ -9,7 +9,7 @@
    · 「앨범 순서 지정하기」 — 앨범이 있을 때만. 펼친 앨범(한 페이지 14×11)에 사진을 누르는 차례대로 들어간다 (12/29 대표 4601). 안 정해도 승인은 된다
    · 「디지털 앨범 받기」 — 최종 승인 뒤, 앨범 순서를 정했을 때 (12/30 대표 4760). 정한 순서대로 책장을 넘겨 보는 HTML 한 파일 (12/29 대표 4631 · 4689, digital-album.js)
    · 고칠 곳이 없으면 「최종 승인」 — 열린 수정·추가가 없을 때만. 앨범이 있으면 받는 분·연락처·주소가 있어야 한다.
-     승인 2주 뒤 원본·보정본이 지워진다 (대표 3616 «기한안에 필요하면 다시 받아라 그 뒤는 없다», 3671 앨범도 같게)
+     원본은 보정본을 보내 드린 날부터 4주 뒤(대표 4871), 나머지는 승인 2주 뒤 지워진다 (대표 3616 «기한안에 필요하면 다시 받아라 그 뒤는 없다», 3671 앨범도 같게)
    · ?adm=1 — 관리자가 확인하러 열 때. 아무것도 바꾸지 않는다 */
 (function () {
   const cfg = window.OTB_CONFIG || {};
@@ -147,8 +147,19 @@
     return '<p class="rt-acts-note" id="swapNote">' + (swapOn() ? `${what} <b>${d}까지</b> 하실 수 있습니다.<br>그 뒤에는 수정 요청과 최종 승인만 하실 수 있습니다.`
       : `${what} <b>${d}</b>에 마감됐습니다.<br>수정 요청과 최종 승인은 그대로 하실 수 있습니다.`) + '</p>';
   }
+  // 원본은 보정본을 처음 보내 드린 날부터 4주 뒤, 최종 승인 전이라도 지워진다 (2027-01-01 대표 4871, DB 20270101b). 보정본은 지금처럼 최종 승인 2주 뒤
+  const srcGone = () => !RAW && !!rt.src_deleted_at;
+  const srcDay = () => (!RAW && !srcGone() && rt.src_at ? new Date(String(rt.src_at).slice(0, 10) + 'T00:00:00+09:00') : null);
+  const delWhat = () => (srcGone() ? '보정본' : '원본·보정본');
+  const srcWhen = () => (srcDay() > new Date() ? `<b>${ymdDot(rt.src_at)}</b>에 삭제됩니다.` : '<b>곧 삭제됩니다.</b>');
+  function srcNote() {
+    if (!sent() || (!srcGone() && !srcDay())) return '';
+    return '<p class="rt-acts-note" id="srcNote">' + (srcGone() ? '원본은 삭제됐습니다.<br>보정본은 최종 승인 2주 뒤까지 받으실 수 있습니다.'
+      : `<b>원본은 ${srcWhen()}</b><br>필요하시면 그 전에 「내 예약」에서 꼭 받아 두세요.`) + '</p>';
+  }
   function renderIntro() {
     const del = rt.delete_at ? ymdDot(rt.delete_at) : null;
+    const srcFirst = srcDay() && srcDay() < new Date(rt.delete_at) && ymdDot(rt.src_at) !== del ? `<p class="rt-del-s">원본은 먼저 ${srcWhen()}</p>` : '';
     if (sent()) {
       $('leadText').innerHTML = `보정본 <b>${num(files.length)}장</b>이 도착했습니다.`;
     } else {
@@ -158,8 +169,8 @@
     $('statusBox').innerHTML = sent()
       ? '<div class="rt-how"><p class="rt-how-t">수정사항이 있으면 사진을 눌러 크게 보시고 아래에 적어 주세요!</p><p class="rt-how-s">수정사항은 모아서 <b>한 번에</b> 보내셔야 합니다.<br>따로 보내시면 <b>순서가 밀립니다.</b></p><p class="rt-how-s rt-how-ok">더 이상 수정사항이 없으면 <b>최종 승인</b>을 눌러 주세요.</p></div>'
       : (rt.status === 'approved' || rt.status === 'shipped') && del   // RAW(예전 신부님)는 삭제일이 없다
-      ? (new Date(rt.delete_at) > new Date() ? `<p class="rt-del"><b>${del}</b>에 원본·보정본이 삭제됩니다.</p><p class="rt-del-s">그 전에 꼭 받아 두세요.<br>삭제된 뒤에는 다시 받을 수 없습니다.</p>`
-        : '<p class="rt-del">원본·보정본이 <b>곧 삭제됩니다.</b></p><p class="rt-del-s">아직 안 받으셨다면 지금 받아 두세요.<br>삭제된 뒤에는 다시 받을 수 없습니다.</p>')
+      ? (new Date(rt.delete_at) > new Date() ? `<p class="rt-del"><b>${del}</b>에 ${delWhat()}이 삭제됩니다.</p>${srcFirst}<p class="rt-del-s">그 전에 꼭 받아 두세요.<br>삭제된 뒤에는 다시 받을 수 없습니다.</p>`
+        : `<p class="rt-del">${delWhat()}이 <b>곧 삭제됩니다.</b></p>` + '<p class="rt-del-s">아직 안 받으셨다면 지금 받아 두세요.<br>삭제된 뒤에는 다시 받을 수 없습니다.</p>')
       : '';
     const open = openRounds();
     $('actsBox').innerHTML =
@@ -169,7 +180,7 @@
       + (bookOn() ? `<button type="button" class="rt-btn" id="bookOpen">앨범 순서 ${canEdit() ? '지정하기' : '보기'}${layDone()}</button>` : '')
       + (canEdit() ? '<button type="button" class="rt-btn primary" id="approveOpen">최종 승인</button><p class="rt-acts-note" id="approveNote" hidden></p>' : '')
       // 디지털 앨범도 받을 수 있다는 안내 — 승인 전부터 (2026-12-30 대표 4754 «앨범순서 지정하면 디지털앨범을 다운로드 할수 있다고 안내를»)
-      + swapNote()
+      + swapNote() + srcNote()
       + (sent() && layN() ? '<p class="rt-acts-note" id="digHint">' + (layIn(rt.layout.pages) ? '최종 승인을 하시면 지정하신 순서 그대로 <b>디지털 앨범</b>도 받으실 수 있습니다.' : '앨범 순서를 지정하시면 최종 승인 뒤 그 순서 그대로 <b>디지털 앨범</b>도 받으실 수 있습니다.') + '</p>' : '')
       + (digOn() ? '<button type="button" class="rt-btn" id="digBtn">디지털 앨범 받기</button><p class="rt-acts-note" id="digNote">' + DIG_NOTE + '</p>' : '');
     $('roundsBox').innerHTML = roundsHtml();
@@ -444,7 +455,8 @@
   function openSheet() {
     const until = new Date(Date.now() + 14 * 86400000);
     if ($('agreeDate')) $('agreeDate').textContent = ymdDot(until.toISOString()) + ' 무렵';   // 예전 신부님은 아래에서 이 글을 통째로 바꿔 없다 — 두 번째 열 때 여기서 멈췄었다
-    $('delWarn').innerHTML = '<b>승인 2주 뒤 원본·보정본이 삭제됩니다.</b><br>그 전에 꼭 받아 두세요.<br>삭제된 뒤에는 다시 받을 수 없습니다.';
+    $('delWarn').innerHTML = `<b>승인 2주 뒤 ${delWhat()}이 삭제됩니다.</b>` + (srcDay() && srcDay() < until ? `<br>원본은 그보다 먼저 ${srcWhen()}` : '') + '<br>그 전에 꼭 받아 두세요.<br>삭제된 뒤에는 다시 받을 수 없습니다.';
+    ['agreeWhat', 'sureWhat'].forEach((k) => { if ($(k)) $(k).textContent = delWhat(); });
     $('shipBox').hidden = !(Number(rt.albums) > 0);
     if (RAW) {
       // 예전 신부님 — 승인 뒤 삭제 없음 · 앨범 권수를 모르면(예약 없음) 받는 곳은 적고 싶을 때만

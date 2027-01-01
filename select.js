@@ -135,6 +135,8 @@
       return;
     }
     if (info.rt && info.rt.status === 'deleted') { msg('작업이 모두 끝나 원본·보정본이 삭제됐어요.<br>함께해 주셔서 감사합니다.'); return; }
+    // 원본만 먼저 지운 분 (대표 4871) — 이 화면의 사진은 원본 폴더에서 온다
+    if (info.rt && info.rt.src_deleted_at) { msg('원본이 삭제되어 고르신 사진을 여기서 보실 수 없어요.<br><a href="retouch?b=' + esc(bid) + (readOnly ? '&adm=1' : '') + '">보정본 확인하기</a>'); return; }
     renderIntro();
     msg('사진 목록을 불러오는 중이에요…<br><small>처음 한 번은 10초쯤 걸려요</small>');
     let L = null;
@@ -792,7 +794,8 @@
       + row('계좌', esc(BANK))
       + '</ul>'
       + (info.new_rule && info.deadline && info.state !== 'done' ? '<p class="sl-guide-warn">원본 링크를 보내 드린 날부터 <b>셀렉 접수 없이 7개월이 지나면 모든 데이터가 삭제돼요.</b></p>' : '')
-      + '<p class="sl-guide-warn"><b>최종 승인 2주 뒤 원본·보정본이 삭제돼요.</b> 그 전에 꼭 받아 두세요. 삭제된 뒤에는 다시 받을 수 없어요.</p>'
+      // 원본은 보정본을 보낸 날부터 4주, 최종 승인 전이라도 (2027-01-01 대표 4871)
+      + '<p class="sl-guide-warn"><b>원본은 보정본을 보내 드린 날부터 4주 뒤, 보정본은 최종 승인 2주 뒤 삭제돼요.</b> 먼저 승인하시면 남은 원본도 그때 같이 삭제돼요. 그 전에 꼭 받아 두세요. 삭제된 뒤에는 다시 받을 수 없어요.</p>'
       + guideMore(unit);
   }
   function guideMore(unit) {

@@ -231,10 +231,16 @@ async function pickToRetouch() {
       $('downloadBox').innerHTML = '<p class="pt-sub">작업이 모두 끝나 원본·보정본이 삭제됐어요.<br />함께해 주셔서 감사합니다.</p>';
       return;
     }
+    // 원본이 지워지는 날 · 이미 지웠으면 빈 링크를 접는다 (대표 4871)
+    const srcEnd = rt.src_at ? new Date(String(rt.src_at).slice(0, 10) + 'T00:00:00+09:00') : null;
+    if (rt.src_deleted_at && $('srcBox')) $('srcBox').innerHTML = '<p class="pt-sub">보정본을 보내 드린 지 4주가 지나 <b>원본은 삭제됐어요.</b></p>';
+    if (rt.src_deleted_at && $('dlNotes')) $('dlNotes').innerHTML = '<li>보정본은 <b>최종 승인 2주 뒤</b> 서버에서 삭제됩니다.</li>';   // 원본 링크 이야기는 이제 뜻이 없다
+    const srcTxt = srcEnd ? `<br /><b>원본은 ${srcEnd > new Date() ? ymdDot(rt.src_at) + '에' : '곧'} 삭제돼요.</b> 필요하시면 그 전에 꼭 받아 두세요.` : '';
     if (['sent', 'approved', 'shipped'].includes(rt.status)) {
       a.href = 'retouch?b=' + encodeURIComponent(bookingId || '');
       a.textContent = '보정본 확인하기';
-      if (p) p.innerHTML = rt.status === 'sent' ? '보정본이 도착했어요. 확인하시고 고칠 곳이 있으면 사진마다 적어 주세요.' : '최종 승인을 마쳤어요. 삭제되기 전에 꼭 받아 두세요.';
+      if (p) p.innerHTML = rt.status === 'sent' ? '보정본이 도착했어요. 확인하시고 고칠 곳이 있으면 사진마다 적어 주세요.' : '최종 승인을 마쳤어요. 보정본도 삭제되기 전에 꼭 받아 두세요.';
+      if (p) p.innerHTML += srcTxt;
     } else if (rt.status === 'working' && p) {
       p.innerHTML = '지금 <b>보정 작업 중</b>이에요. 끝나면 알려 드릴게요.';
     }
@@ -273,12 +279,14 @@ function renderDownload() {
   const web = String(info.wedding_date || '') >= '2027-01-01';
   // 원본 링크·삭제 안내 — 2027 예식은 새 규칙 (12/18 대표 3712 «셀렉 기한 6개월» · 3714 «6개월이 지나도 작업이 끝난 게 아니면
   // 원본은 지우면 안 돼 / 그냥 링크만 지우는 거야» · 3721 «바꿔줘»). 2026 예식은 이미 나간 안내 그대로.
+  // 보정본을 보냈으면 끝난 것으로 본다 — 4주 뒤 원본 (2027-01-01 대표 4871 «보정을 보냈다는건 끝났다는거랑 같아»)
   // 7개월은 셀렉 접수가 없는 분만 (12/27 대표 4320 «7개월 후에는 모든 데이터는 삭제된다고») — 접수한 분은 보정(약 130일)이 7개월을 넘길 수 있다
   const notes = web
-    ? `<ul class="pt-dl-notes">
+    ? `<ul class="pt-dl-notes" id="dlNotes">
     <li>링크는 보내 드린 날부터 <b>6개월</b> 동안 유지됩니다.<br />셀렉 접수 없이 <b>7개월</b>이 지나면 모든 데이터가 삭제됩니다.</li>
     <li>다운로드가 어려우시면 USB 구매로 받으실 수 있습니다. (10만원)</li>
-    <li>원본과 보정본은 <b>최종 승인 2주 뒤</b> 서버에서 삭제됩니다.<br />6개월 내에는 작업이 끝나기 전에는 삭제하지 않습니다.</li>
+    <li>원본은 <b>보정본을 보내 드린 날부터 4주 뒤</b> 서버에서 삭제됩니다.<br />6개월이 안 됐어도 삭제되니 그 전에 꼭 받아 두세요.</li>
+    <li>보정본은 <b>최종 승인 2주 뒤</b> 서버에서 삭제됩니다.<br />남아 있는 원본도 그때 같이 삭제됩니다.</li>
   </ul>`
     : `<ul class="pt-dl-notes">
     <li>링크는 <b>3개월</b> 동안 유지됩니다.</li>
@@ -291,11 +299,13 @@ function renderDownload() {
   const ready = !!(info.download_ready && info.download_link);
   if (ready) {
     box.innerHTML = `
+      <div id="srcBox">
       <p class="pt-sub">촬영본 원본파일이 준비됐어요.<br />PC에서 받으시려면 아래 링크를 복사해 PC 브라우저에 붙여넣어 주세요.</p>
       <a class="pt-btn ${web ? 'ghost ' : ''}full" href="${esc(info.download_link)}" target="_blank" rel="noopener">원본파일 다운로드</a>
       <div class="pt-dl-url">
         <input type="text" class="pt-dl-urlinput" readonly value="${esc(info.download_link)}" />
         <button type="button" class="pt-dl-copy" id="dlCopyBtn">복사</button>
+      </div>
       </div>
       ${notes}${pickLink}${web ? '' : selectLink}${web ? '' : '<div id="rawRtBox"></div>'}`;
     // 보정본이 오면 같은 자리 단추가 「보정본 확인하기」로 (2026-12-18 2단계 — 알림톡 H·I 단추가 이 페이지로 온다)
