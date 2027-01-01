@@ -5366,6 +5366,9 @@ function rtRow(x, no) {
     + (copyNote ? '<p class="rt-warn">' + esc(copyNote) + '</p>' : '')
     + (x.sent_n > 0 ? '<p class="rt-info">신부에게 보낸 보정본 <b>' + (x.files_n || 0) + '장</b> · ' + esc(fmtDateTime(x.sent_at)) + (x.sent_n > 1 ? ' (' + x.sent_n + '번째)' : '')
       + (x.rounds_open > 0 ? ' · <b class="rt-red">열린 수정 요청 ' + x.rounds_open + '</b>' : '') + '</p>' : '')
+    // 사진 추가·교체는 처음 보낸 날부터 2주까지 (대표 1/1 4854) — 수정 요청·최종 승인은 기한이 없다
+    + (x.status === 'sent' && x.swap_until ? '<p class="rt-info">사진 추가·교체 ' + (x.swap_open ? '<b>' + esc(ymdDot(x.swap_until)) + '</b> 까지' : '<b>마감</b> (' + esc(ymdDot(x.swap_until)) + ')')
+      + ' <button type="button" class="btn-sm muted" data-rt-swmore="' + esc(x.id) + '">2주 더 열기</button></p>' : '')
     // 2주가 되면 홈에서 지울지 여쭤본다 — 저절로 지워지지 않는다 (대표 4275)
     + (x.approved_at ? '<p class="rt-info">✓ 최종 승인 ' + esc(fmtDateTime(x.approved_at)) + (gone ? ' · <b>' + esc(ymdDot(x.deleted_at)) + '</b> 원본·보정본 지움'
       : x.purge_due && !x.purge_ask && x.purge && x.purge.snooze ? ' · <b>' + esc(ymdDot(x.purge.snooze)) + '</b> 에 지울지 다시 알림'
@@ -5780,6 +5783,14 @@ function rtBind(el) {
     b.disabled = true;
     const r = await sb.rpc('admin_select_reopen', { p_booking_id: b.dataset.selwebReopen });
     toast(r.error ? '되돌리지 못했어요' : '신부님이 다시 고를 수 있게 열었어요 (복사된 폴더는 그대로)');
+    rtLoad();
+  }));
+  // 사진 추가·교체 기한 2주 더 (DB 20270101a)
+  el.querySelectorAll('[data-rt-swmore]').forEach((b) => b.addEventListener('click', async () => {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 2주 늘려요'; return; }
+    b.disabled = true;
+    const r = await sb.rpc('admin_rt_swap_more', { p_booking_id: b.dataset.rtSwmore });
+    toast(r.error ? '늘리지 못했어요: ' + r.error.message : '사진 추가·교체를 ' + ymdDot(r.data.until) + '까지 열었어요');
     rtLoad();
   }));
 }

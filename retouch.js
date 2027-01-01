@@ -4,6 +4,7 @@
    · 사진을 눌러 크게 보고, 고칠 곳이 있으면 그 사진에 수정 요청을 적는다 (적는 대로 저장 — 초안).
      다 적으면 아래 「수정 요청 보내기」 → 대표 관리자 「수정 요청」 목록으로. 수정이 시작되면 여기에 「수정 작업 중」.
    · 「사진 추가」(select?b=…&add=1) · 「앨범 사진 교체」(&add=swap, 앨범이 있을 때만) → 셀렉 화면에서 원본을 새로 골라 접수 (장당 금액·계좌 바로 안내, 입금 뒤 작업)
+     두 가지 모두 보정본을 처음 보내 드린 날부터 2주까지 (1/1 대표 4854)
    · 「앨범 추가」 — 권수를 골라 신청하면 금액·계좌. 입금이 확인되면 접수 (12/28 대표 4524). 앨범이 없던 분도 · 최종 승인 전까지
    · 「앨범 순서 지정하기」 — 앨범이 있을 때만. 펼친 앨범(한 페이지 14×11)에 사진을 누르는 차례대로 들어간다 (12/29 대표 4601). 안 정해도 승인은 된다
    · 「디지털 앨범 받기」 — 최종 승인 뒤, 앨범 순서를 정했을 때 (12/30 대표 4760). 정한 순서대로 책장을 넘겨 보는 HTML 한 파일 (12/29 대표 4631 · 4689, digital-album.js)
@@ -138,6 +139,14 @@
 
   const openRounds = () => (rt.rounds || []).filter((r) => r.status !== 'done' && r.status !== 'cancel');
 
+  // 사진 추가 · 앨범 사진 교체는 보정본을 처음 보내 드린 날부터 2주까지 (2027-01-01 대표 4854, DB 20270101a) — 지나면 단추를 접고 수정 요청 · 최종 승인만
+  function swapOn() { return !RAW && rt.swap_open !== false; }
+  function swapNote() {
+    if (RAW || !sent() || !rt.swap_until) return '';
+    const what = Number(rt.albums) > 0 ? '사진 추가와 앨범 사진 교체는' : '사진 추가는', d = ymdDot(rt.swap_until);
+    return '<p class="rt-acts-note" id="swapNote">' + (swapOn() ? `${what} <b>${d}까지</b> 하실 수 있습니다.<br>그 뒤에는 수정 요청과 최종 승인만 하실 수 있습니다.`
+      : `${what} <b>${d}</b>에 마감됐습니다.<br>수정 요청과 최종 승인은 그대로 하실 수 있습니다.`) + '</p>';
+  }
   function renderIntro() {
     const del = rt.delete_at ? ymdDot(rt.delete_at) : null;
     if (sent()) {
@@ -155,11 +164,12 @@
     const open = openRounds();
     $('actsBox').innerHTML =
       `<button type="button" class="rt-btn" id="zipBtn">보정본 모두 받기</button>`
-      + (canEdit() && !RAW ? `<a class="rt-btn" href="select?b=${encodeURIComponent(bid)}&add=1">사진 추가</a>` : '')
-      + (canEdit() && !RAW && Number(rt.albums) > 0 ? `<a class="rt-btn" href="select?b=${encodeURIComponent(bid)}&add=swap">앨범 사진 교체</a>` : '')
+      + (canEdit() && swapOn() ? `<a class="rt-btn" href="select?b=${encodeURIComponent(bid)}&add=1">사진 추가</a>` : '')
+      + (canEdit() && swapOn() && Number(rt.albums) > 0 ? `<a class="rt-btn" href="select?b=${encodeURIComponent(bid)}&add=swap">앨범 사진 교체</a>` : '')
       + (bookOn() ? `<button type="button" class="rt-btn" id="bookOpen">앨범 순서 ${canEdit() ? '지정하기' : '보기'}${layDone()}</button>` : '')
       + (canEdit() ? '<button type="button" class="rt-btn primary" id="approveOpen">최종 승인</button><p class="rt-acts-note" id="approveNote" hidden></p>' : '')
       // 디지털 앨범도 받을 수 있다는 안내 — 승인 전부터 (2026-12-30 대표 4754 «앨범순서 지정하면 디지털앨범을 다운로드 할수 있다고 안내를»)
+      + swapNote()
       + (sent() && layN() ? '<p class="rt-acts-note" id="digHint">' + (layIn(rt.layout.pages) ? '최종 승인을 하시면 지정하신 순서 그대로 <b>디지털 앨범</b>도 받으실 수 있습니다.' : '앨범 순서를 지정하시면 최종 승인 뒤 그 순서 그대로 <b>디지털 앨범</b>도 받으실 수 있습니다.') + '</p>' : '')
       + (digOn() ? '<button type="button" class="rt-btn" id="digBtn">디지털 앨범 받기</button><p class="rt-acts-note" id="digNote">' + DIG_NOTE + '</p>' : '');
     $('roundsBox').innerHTML = roundsHtml();

@@ -26,6 +26,7 @@
 .rt-btn:disabled { opacity: .4; cursor: default; }
 .rt-btn:active:not(:disabled) { transform: scale(.98); }
 .rt-acts-note { flex-basis: 100%; font-size: .8rem; color: var(--ink-soft); margin-top: 2px; word-break: keep-all; text-wrap: pretty; }
+#swapNote b { color: var(--ink); }   /* 추가·교체 기한 날짜 */
 
 /* 앨범 추가 (대표 4524) — 고치는 법(회색 칸)과 갈라 보이게 테두리만 */
 .rt-alb { margin-top: 18px; padding: 16px 18px; border: 1px solid var(--rule); border-radius: 12px; word-break: keep-all; }

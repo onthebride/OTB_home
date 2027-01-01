@@ -87,11 +87,12 @@
     const m = String((e && e.message) || '');
     if (m.includes('select_too_few')) return `사진 ${BASE}장을 채워 주세요.`;
     if (m.includes('select_no_strength')) return '보정 강도를 골라 주세요.';
-    if (m.includes('select_cannot_edit:retouch')) return '보정 작업이 시작되어 접수를 고칠 수 없어요. 보정본을 받으신 뒤 보정본 확인 화면에서 추가하거나 바꾸실 수 있어요.';
+    if (m.includes('select_cannot_edit:retouch')) return '보정 작업이 시작되어 접수를 고칠 수 없어요. 보정본을 받으신 뒤 2주 안에 보정본 확인 화면에서 추가하거나 바꾸실 수 있어요.';
     if (m.includes('select_cannot_edit')) return '셀렉 기한이 지나 수정할 수 없어요. 채팅으로 말씀해 주세요.';
     if (m.includes('select_closed')) return '지금은 셀렉을 바꿀 수 없어요. 페이지를 새로 열어 주세요.';
     if (m.includes('select_too_many')) return '너무 많이 담으셨어요. 접수는 400장까지예요. 몇 장을 빼 주세요.';
     if (m.includes('rt_already')) return '이미 보정했거나 추가한 사진이 있어요. 페이지를 새로 열어 주세요.';
+    if (m.includes('rt_swap_closed')) return '사진을 추가하거나 바꾸실 수 있는 기간이 지났어요. 수정 요청은 보정본 확인 화면에서 그대로 하실 수 있어요.';
     if (m.includes('rt_swap')) return '앨범에서 뺄 보정본을 고른 사진과 같은 장수로 골라 주세요.';
     if (m.includes('rt_album_mode')) return '앨범에 넣는 방법을 골라 주세요.';
     if (m.includes('rt_too_many')) return '한 번에 100장까지 추가할 수 있어요.';
@@ -116,9 +117,9 @@
     (info.picks || []).forEach((k) => cart.add(k));
     // 접수된 것을 볼 때는 접수한 그대로
     if (info.state === 'done' && (info.finals || []).length) { cart.clear(); info.finals.forEach((k) => cart.add(k)); }
-    // 사진 추가 · 앨범 사진 교체 — 보정본을 보낸 뒤(sent)에만 · 교체는 앨범이 있어야. 아니면 보정본 화면으로
+    // 사진 추가 · 앨범 사진 교체 — 보정본을 보낸 뒤(sent) 2주까지 · 교체는 앨범이 있어야. 아니면 보정본 화면으로
     if (wantAdd) {
-      if (readOnly || !(info.state === 'done' && info.rt && info.rt.status === 'sent')) { location.replace('retouch?b=' + encodeURIComponent(bid)); return; }
+      if (readOnly || !(info.state === 'done' && info.rt && info.rt.status === 'sent' && info.rt.swap_open !== false)) { location.replace('retouch?b=' + encodeURIComponent(bid)); return; }
       addMode = params.get('add') === 'swap' ? 'swap' : 'add';
       if (addMode === 'swap' && !(Number(info.rt.albums) > 0)) { location.replace('retouch?b=' + encodeURIComponent(bid)); return; }
       if (addMode === 'swap') addModeSel = 'swap';
@@ -821,7 +822,7 @@
       + sec('수정 · 교체',
         '<ul>'
         + li('보정 수정은 횟수 제한 없이 해 드려요. (한 번에 1~2주)')
-        + li(`보정본을 받은 뒤 다른 사진으로 바꾸시면 장당 ${unit}`)
+        + li(`보정본을 받은 뒤 사진을 추가하거나 다른 사진으로 바꾸시면 장당 ${unit}이에요. <b>보정본을 보내 드린 날부터 2주 안에</b>만 하실 수 있어요.`)
         + '</ul>')
       + sec('앨범',
         '<ul>'
