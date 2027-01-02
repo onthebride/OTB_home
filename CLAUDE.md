@@ -90,7 +90,11 @@
      배정은 접수 때 그대로 하고(그날은 잡힌다), 작가 쪽 화면·알림·톡만 `private.pick_hold(pick_pin, deposit_paid)` 로 거른다.
      계약금을 확인하는 순간 `private.pick_release_notify`(trg_pick_release)가 배정 알림을 그때 보낸다.
      작가 쪽 함수를 새로 만들거나 고칠 때 `status <> '취소'` 옆에 이 판정을 같이 붙인다 — 빠지면 거기로 샌다
-   시험: `.backups/tests/pgrun/pinassign.test.mjs` · `pickhold.test.mjs`
+   · **그날 일반 배정(메인·서브)만 있는 작가님도 지정을 받는다** (2027-01-02 대표 «지정이면 기존 스케줄이랑 바꿔야할거 같은데» ·
+     «나한테 그냥 알려줘 / 그리고 스케줄을 바꾸고 계약카톡을 눌러서 보내게», `private.pick_day_ok`, 20270102a).
+     먼저 있던 예식의 배정은 **저절로 안 바꾼다** — 대표 폰 알림에 적고, 홈 「신규 예약」 에서 대표가 「바꾸기」 를 누르신다.
+     지정끼리 · 작가님 일정이 있는 날 · 예식 2주 안은 그대로 안 받는다
+   시험: `.backups/tests/pgrun/pinassign.test.mjs` · `pickhold.test.mjs` · `pickover.test.mjs` · `.backups/tests/pinswap.test.mjs`
 
 3. **감시 장치를 끄거나 우회하지 않는다.**
    - `trg_assignment_audit_upd`·`trg_assignment_audit_del` — 배정이 바뀌면 누가 바꾸든 기록이 남는다

@@ -2223,6 +2223,19 @@ body.gl-lb-on { overflow: hidden; }          /* 뒤 목록이 같이 굴러다�
 .rtp-acts .rtp-msg.warn { color: var(--red); }
 .rtp-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 #tab-dashboard .btn-sm.rtp-go, #tab-select .btn-sm.rtp-go { background: var(--red); border-color: var(--red); color: #fff; }
+/* 지정 작가님의 그날 다른 예식 (대표 2027-01-02) — 「신규 예약」 줄 아래 한 칸. 고르개는 폭을 다 쓰고 「바꾸기」 는 오른쪽 */
+#tab-dashboard #listNew:has(.pinsw) { max-height: none; overflow: visible; }   /* 「바꾸기」 가 칸 안쪽 스크롤에 가리지 않게 */
+#listNew .dl-item.has-sw { flex-wrap: wrap; }
+#listNew .dl-item.has-sw .dl-main { flex: 1 1 0; min-width: 0; }
+.pinsw { flex: 1 1 100%; min-width: 0; box-sizing: border-box; background: var(--panel); border-radius: 12px; padding: 12px 14px; }
+.pinsw p { margin: 0; font-size: .84rem; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
+.pinsw .pinsw-t { font-size: .92rem; font-weight: 600; }
+.pinsw .pinsw-n { color: var(--ink-soft); }
+.pinsw-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.pinsw-row select { flex: 1 1 auto; width: 100%; min-width: 0; border: 1px solid var(--edge); border-radius: 10px; background: #fff; color: var(--ink); padding: 8px 10px; font: inherit; font-size: .88rem; text-overflow: ellipsis; }
+.pinsw-row .pinsw-go { flex: none; }
+#tab-dashboard .pinsw-go:disabled { opacity: .4; cursor: default; }
+#tab-dashboard .pinsw-go.on { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 /* 안의 탭(다가오는 예식 / 다운로드 링크 · 배정 확인 / 월요일 체크 / 설문 확인) */
 #tab-dashboard .sched-tabs { border-bottom: 1px solid var(--line); margin: -4px 0 4px; gap: 16px; }

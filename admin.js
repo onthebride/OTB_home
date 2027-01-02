@@ -382,19 +382,28 @@ let confMap = {};
    ⚠ 폰을 다시 켰을 때는 expireConf() — 시각만 지운다. 표를 버리면 화면이 한 번 깜빡인다 */
 const confAt = new Map();               // 달 → 언제 받았나
 const CONF_FRESH = 2 * 60e3;            // 이만큼은 그대로 쓴다
+const confWait = new Map();             // 달 → 받는 중에 또 부른 화면들 (오면 같이 채운다)
 let allowConf = false;                  // '겹쳐도 배정' 스위치
 const monthKey = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`;
 async function ensureConf(y, m, onLoad) {
   const key = monthKey(y, m);
   const at = confAt.get(key);
-  if (at && Date.now() - at < CONF_FRESH) return;
+  if (at && Date.now() - at < CONF_FRESH) {
+    // 아직 오는 중이면 줄을 선다 — 안 그러면 그 사이 다시 그린 화면은 「불가·겹침」 이 안 채워진 채로 남는다 (2027-01-02)
+    if (onLoad && confWait.has(key)) confWait.get(key).push(onLoad);
+    return;
+  }
   confAt.set(key, Date.now());          // 먼저 적어야 다시 그릴 때 또 부르지 않는다
+  if (!confWait.has(key)) confWait.set(key, []);
   const last = new Date(y, m + 1, 0).getDate();
   const { data, error } = await sb.rpc('admin_assign_conflicts',
     { p_from: `${key}-01`, p_to: `${key}-${String(last).padStart(2, '0')}` });
+  const wait = confWait.get(key) || [];
+  confWait.delete(key);
   if (error) { confAt.delete(key); return; }
   Object.assign(confMap, data || {});
   if (onLoad) onLoad();
+  wait.forEach((f) => f());
 }
 function invalidateConf() { confMap = {}; confAt.clear(); }
 // 폰을 다시 켰을 때 — 표는 두고 「오래됐다」 로만 표시한다. 다음에 쓸 때 새로 받는다
@@ -2072,11 +2081,81 @@ function cWithFDays(b) {
   const n = Math.round((d.getTime() - startOfToday().getTime()) / 86400000);
   return n >= 1 && n <= 7 ? n : 0;
 }
+/* 지정이 들어왔는데 그 작가님이 그날 다른 예식을 일반 배정으로 맡고 계신 것
+     (대표 2027-01-02 «지정으로 예약이 들어오면 나한테 그냥 알려줘 그리고 스케줄을 바꾸고 계약카톡을 눌러서 보내게»).
+   ⚠ 저절로 바꾸지 않는다. 홈 「신규 예약」 줄에서 먼저 있던 예식의 작가님을 고르고 「바꾸기」 를 누르실 때만 바뀐다.
+   이미 지정받은 예식이 있는 날은 서버가 접수에서 막는다 (private.pick_day_ok) — 그래도 지정끼리는 여기 안 올린다 */
+function pinClash(b) {
+  if (!b || !b.pick_pin || b.assignee_id !== b.pick_pin || !b.wedding_date || b.status === '취소') return [];
+  return allBookings.filter((o) => o.id !== b.id && o.status !== '취소' && o.wedding_date === b.wedding_date
+    && (o.sub_assignee_id === b.pick_pin
+      || (o.assignee_id === b.pick_pin && o.pick_pin !== b.pick_pin && !o.rep_designation)));
+}
+// 그 예식에서 지정 작가님이 맡고 계신 자리 (대표 2027-01-02 «서브로 들어간날도 지정할 수 있게 해야지»)
+const pinSlot = (o, pin) => (o.assignee_id === pin ? 'main' : 'sub');
+// 시작 시각이 4시간 이상 떨어져 있나 (서버 too_close 와 같은 자). 시간을 모르면 아니라고 본다
+function pinFar(a, b) {
+  const m = (x) => { const r = /^(\d{1,2}):(\d{2})/.exec(x.wedding_time || ''); return r ? r[1] * 60 + Number(r[2]) : null; };
+  const x = m(a), y = m(b);
+  return x != null && y != null && Math.abs(x - y) >= 240;
+}
+function pinSwapHtml(b) {
+  return pinClash(b).map((o) => { const slot = pinSlot(o, b.pick_pin); return `
+        <div class="pinsw" data-pinsw="${esc(o.id)}" data-slot="${slot}">
+          <p class="pinsw-t">${esc(pickName(b.pick_pin))} 작가님의 그날 다른 예식${slot === 'sub' ? ' (서브)' : ''}</p>
+          <p class="pinsw-m">${esc([kTimeShort(o.wedding_time) || '시간 미정', o.wedding_venue, o.contractor_name].filter(Boolean).join(' · '))}</p>
+          <div class="pinsw-row"><select aria-label="대신할 작가님">${assigneeOptions(b.pick_pin, confOf(o), slot, o)}</select><button type="button" class="btn-sm pinsw-go" disabled>바꾸기</button></div>
+          <p class="pinsw-n">${pinFar(o, b)
+            ? '시작 시간이 4시간 이상 떨어져 있어 둘 다 맡기셔도 돼요. 바꾸시려면 계약안내를 보내기 전에 해 주세요.'
+            : `이 예식${slot === 'sub' ? '의 서브작가를' : '을'} 다른 작가님으로 바꾸신 뒤 계약안내를 보내 주세요.`}</p>
+        </div>`; }).join('');
+}
+function bindPinSwap() {
+  document.querySelectorAll('#listNew .pinsw').forEach((box) => {
+    const o = allBookings.find((x) => x.id === box.dataset.pinsw);
+    const sel = box.querySelector('select'), btn = box.querySelector('.pinsw-go');
+    if (!o || !sel || !btn) return;
+    const slot = box.dataset.slot === 'sub' ? 'sub' : 'main';
+    const now = slot === 'sub' ? o.sub_assignee_id : o.assignee_id, other = slot === 'sub' ? o.assignee_id : o.sub_assignee_id;
+    // 고른 것이 지금 작가님과 다를 때만 「바꾸기」 가 살아난다. 비우는 것(미배정)과 이 예식의 다른 자리 작가님은 안 된다
+    const sync = () => {
+      const ok = !!sel.value && sel.value !== now && sel.value !== other;
+      btn.disabled = !ok;
+      btn.classList.toggle('on', ok);
+    };
+    sel.addEventListener('change', sync);
+    sync();
+    const d = wDate(o);
+    if (d) ensureConf(d.getFullYear(), d.getMonth(), () => {      // 그날 되는 분이 누구인지 늦게 오면 선택칸만 갈아끼운다
+      if (!confOf(o)) return;
+      const keep = sel.value;
+      sel.innerHTML = assigneeOptions(now || '', confOf(o), slot, o);
+      sel.value = keep;
+      sync();
+    });
+    btn.addEventListener('click', async () => {
+      const who = sel.value;
+      if (slot === 'main' && !pickOk(o, who)
+        && !confirm(`이 예식 신부님이 고르신 우선순위에 없는 작가님입니다.\n(${(o.pick_wish || []).map(pickName).join(' · ')})\n그래도 바꿀까요?`)) return;
+      btn.disabled = true;                      // 두 번 눌리지 않게
+      const { error } = await sb.rpc('admin_set_assignees', { p_id: o.id, p_main: slot === 'main' ? who : (o.assignee_id || null), p_sub: slot === 'sub' ? who : (o.sub_assignee_id || null) });
+      if (error) { alert('배정 실패: ' + error.message); sync(); return; }
+      if (slot === 'sub') o.sub_assignee_id = who; else o.assignee_id = who;
+      invalidateConf();
+      renderDashboard();
+      toast(`${o.contractor_name ? o.contractor_name + '님 예식' + (slot === 'sub' ? '의 서브작가를 ' : '을 ') : ''}${pickName(who)} 작가님으로 바꿨어요. 작가님들 캘린더에도 알림이 갑니다.`);
+    });
+  });
+}
+
 async function sendAlimtalk(id, tpl) {
   const b = allBookings.find((x) => x.id === id);
   const withC = tpl === 'F' ? cWithFDays(b) : 0;
+  // 지정 작가님의 그날 다른 예식을 아직 안 바꾸셨으면 계약안내를 보내기 전에 한 번 짚는다
+  const clash = tpl === 'A' ? pinClash(b).filter((o) => !pinFar(o, b)) : [];
   const ask = `${b ? b.contractor_name + '님께 ' : ''}"${ATK_NAME[tpl] || tpl}" 알림톡을 실제로 발송할까요?`
-    + (withC ? `\n\n예식이 ${withC}일 뒤라 "${ATK_NAME.C}" 알림톡도 이어서 같이 나갑니다.` : '');
+    + (withC ? `\n\n예식이 ${withC}일 뒤라 "${ATK_NAME.C}" 알림톡도 이어서 같이 나갑니다.` : '')
+    + (clash.length ? `\n\n⚠ ${pickName(b.pick_pin)} 작가님이 그날 다른 예식에도 배정돼 있습니다. 아직 바꾸지 않으셨습니다.` : '');
   if (!confirm(ask)) return;
   const { data, error } = await sb.rpc('admin_send_alimtalk', { p_booking_id: id, p_template: tpl });
   if (error) { alert('발송 실패: ' + error.message); return; }
@@ -2478,16 +2557,16 @@ function renderDashboard() {
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   $('dcNew').textContent = news.length;
   $('listNew').innerHTML = news.length
-    ? news.slice(0, 40).map((b) => `
-      <div class="dl-item" data-id="${b.id}">
+    ? news.slice(0, 40).map((b) => { const sw = pinSwapHtml(b); return `
+      <div class="dl-item${sw ? ' has-sw' : ''}" data-id="${b.id}">
         <div class="dl-main">
           <span class="dl-name">${esc(b.contractor_name || '-')}${phBadge(b)}</span>
           <span class="dl-meta">${esc(fmtDate(b.wedding_date))} · ${esc(b.wedding_venue || '-')} · ${esc(won(b.total_price))}</span>
         </div>
         <div class="dl-actions">
           <button class="btn-sm btn-kakao-sm" data-send="${b.id}" data-tpl="A">계약안내 전송</button>
-        </div>
-      </div>`).join('')
+        </div>${sw}
+      </div>`; }).join('')
     : '<p class="dash-empty">새 예약이 없어요.</p>';
 
   // 📅 다가오는 예식 (오늘 ~ 일주일)
@@ -2768,6 +2847,7 @@ function bindDashEvents() {
   document.querySelectorAll('#tab-dashboard .dl-main').forEach((m) =>
     m.addEventListener('click', () => openDetail(m.closest('.dl-item').dataset.id))
   );
+  bindPinSwap();        // 지정 작가님의 그날 다른 예식 — 「바꾸기」
   // 카톡 전송
   document.querySelectorAll('#tab-dashboard [data-send]').forEach((btn) =>
     btn.addEventListener('click', (e) => { e.stopPropagation(); sendAlimtalk(btn.dataset.send, btn.dataset.tpl); })
